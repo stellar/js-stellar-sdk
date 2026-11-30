@@ -26,6 +26,12 @@ import * as jsonrpc from "./jsonrpc.js";
 import { Api } from "./api.js";
 import { assembleTransaction } from "./transaction.js";
 import {
+  type PaymentPreflightRequest,
+  type PaymentPreflightResult,
+  checkPayment,
+  parsePaymentRequest,
+} from "./payment_preflight.js";
+import {
   parseRawSendTransaction,
   parseRawSimulation,
   parseRawLedgerEntries,
@@ -43,16 +49,19 @@ import { clientMethodNames } from "../bindings/utils.js";
 import type { HttpClient } from "../http-client/index.js";
 import {
   AccountEntry,
+  type AccountId,
   ClaimableBalanceEntry,
   ClaimableBalanceId,
   ContractDataDurability,
   ContractExecutableExternalRef,
   Hash,
+  LedgerHeader,
   LedgerKey,
   LedgerKeyAccount,
   LedgerKeyClaimableBalance,
   LedgerKeyContractCode,
   LedgerKeyContractData,
+  LedgerKeyData,
   LedgerKeyTrustLine,
   OperationMeta,
   ScAddress,
@@ -608,6 +617,134 @@ export class RpcServer {
     assertNotMuxed(addr, "has no balance of its own; use its base address");
 
     throw new Error(`invalid address: ${address}`);
+  }
+
+  /**
+   * Checks a classic `payment` operation against the current ledger before
+   * you sign and submit it. Classic payments get no simulation. Without a
+   * check, failures such as `op_no_trust` show up only after submission.
+   *
+   * It makes one `getLedgerEntries` call for the accounts, their trustlines
+   * and the destination's SEP-29 `config.memo_required` entry. It reads the
+   * base reserve from `getLatestLedger`.
+   *
+   * The result is advisory. Ledger state can change before the transaction
+   * applies. On a load-balanced RPC, the two calls can read different
+   * ledgers. The XLM check leaves out the transaction fee. For a contract
+   * (`C...`) transfer, use {@link simulateTransaction} instead.
+   *
+   * @param request - the payment: `source`, `destination` (`G...` or
+   *    `M...`), `asset`, `amount` as for `Operation.payment`, and the `memo`
+   *    the transaction will carry, if any
+   * @returns `ok`, and the issues found, each with a `code` and a `fix`
+   * @throws `TypeError` if an address is not a `G...` or `M...` account, if
+   *    the asset is not an `Asset`, if the amount is not a valid payment
+   *    amount, or if the `getLatestLedger` response has no `headerXdr`
+   * @throws `RangeError` if RPC returns an account entry with more sponsored
+   *    reserves than it owes
+   *
+   * @example
+   * ```ts
+   * const check = await server.preflightPayment({
+   *   source: "GA...",
+   *   destination: "GB...",
+   *   asset: new Asset("USDC", "GA5Z..."),
+   *   amount: "25",
+   * });
+   * for (const issue of check.issues) {
+   *   console.log(issue.code, issue.fix);
+   * }
+   * ```
+   */
+  public async preflightPayment(
+    request: PaymentPreflightRequest,
+  ): Promise<PaymentPreflightResult> {
+    const parsed = parsePaymentRequest(request);
+    const { asset, source, destination } = parsed;
+    const issuer = asset.getIssuer();
+
+    // Keyed by XDR so a self-payment sends each key once and results match
+    // by key, whatever order RPC returns them in.
+    const keys = new Map<string, LedgerKey>();
+    const addKey = (key: LedgerKey) => {
+      const id = key.toXdr("base64");
+      keys.set(id, key);
+      return id;
+    };
+    const sourceAccountId = Keypair.fromPublicKey(source).xdrAccountId();
+    const destinationAccountId =
+      Keypair.fromPublicKey(destination).xdrAccountId();
+    const accountKey = (accountId: AccountId) =>
+      addKey(LedgerKey.account(new LedgerKeyAccount({ accountId })));
+    const trustlineKey = (accountId: AccountId) =>
+      addKey(
+        LedgerKey.trustline(
+          new LedgerKeyTrustLine({
+            accountId,
+            asset: asset.toTrustLineXdrObject(),
+          }),
+        ),
+      );
+
+    const sourceId = accountKey(sourceAccountId);
+    const destinationId = accountKey(destinationAccountId);
+    const nonNative = !asset.isNative();
+    const sourceLineId =
+      nonNative && source !== issuer
+        ? trustlineKey(sourceAccountId)
+        : undefined;
+    const destinationLineId =
+      nonNative && destination !== issuer
+        ? trustlineKey(destinationAccountId)
+        : undefined;
+    const memoId =
+      !parsed.hasMemo && !parsed.destinationMuxed
+        ? addKey(
+            LedgerKey.data(
+              new LedgerKeyData({
+                accountId: destinationAccountId,
+                dataName: "config.memo_required",
+              }),
+            ),
+          )
+        : undefined;
+
+    // The raw call, so only the header is decoded: decoding the latest
+    // ledger's close meta costs milliseconds and the preflight never reads it.
+    const [{ entries }, latest] = await Promise.all([
+      this.getLedgerEntries(...keys.values()),
+      this._getLatestLedger(),
+    ]);
+    if (!latest.headerXdr) {
+      throw new TypeError(
+        "invalid getLatestLedger response missing fields: headerXdr",
+      );
+    }
+    const header = LedgerHeader.fromXdr(latest.headerXdr, "base64");
+    const found = new Map(entries.map((e) => [e.key.toXdr("base64"), e.val]));
+    const get = (id: string | undefined) =>
+      id === undefined ? undefined : found.get(id);
+
+    const sourceVal = get(sourceId);
+    const destinationVal = get(destinationId);
+    const sourceLineVal = get(sourceLineId);
+    const destinationLineVal = get(destinationLineId);
+    const memoVal = get(memoId);
+
+    return checkPayment(parsed, {
+      baseReserve: header.baseReserve,
+      sourceAccount:
+        sourceVal?.type === "account" ? sourceVal.value : undefined,
+      destinationAccount:
+        destinationVal?.type === "account" ? destinationVal.value : undefined,
+      sourceTrustline:
+        sourceLineVal?.type === "trustline" ? sourceLineVal.value : undefined,
+      destinationTrustline:
+        destinationLineVal?.type === "trustline"
+          ? destinationLineVal.value
+          : undefined,
+      memoEntry: memoVal?.type === "data" ? memoVal.value : undefined,
+    });
   }
 
   /**
