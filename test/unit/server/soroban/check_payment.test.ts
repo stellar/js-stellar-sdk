@@ -36,9 +36,15 @@ function account(
     numSponsoring?: number;
     numSponsored?: number;
     selling?: bigint;
+    buying?: bigint;
   } = {},
 ): xdr.AccountEntry {
-  const { numSponsoring = 0, numSponsored = 0, selling = 0n } = opts;
+  const {
+    numSponsoring = 0,
+    numSponsored = 0,
+    selling = 0n,
+    buying = 0n,
+  } = opts;
   return new xdr.AccountEntry({
     accountId: Keypair.fromPublicKey(g).xdrPublicKey(),
     balance,
@@ -51,7 +57,7 @@ function account(
     signers: [],
     ext: xdr.AccountEntryExt.v1(
       new xdr.AccountEntryExtensionV1({
-        liabilities: new xdr.Liabilities({ buying: 0n, selling }),
+        liabilities: new xdr.Liabilities({ buying, selling }),
         ext: xdr.AccountEntryExtensionV1Ext.v2(
           new xdr.AccountEntryExtensionV2({
             numSponsored,
@@ -189,8 +195,31 @@ describe("parsePaymentRequest", () => {
   );
 
   it("treats a null memo from JS callers as no memo", () => {
+    // Cast: a plain JS caller can pass `null`, which the type does not allow.
     const memo = JSON.parse("null") as Memo | undefined;
     expect(parsePaymentRequest({ ...base, memo }).hasMemo).toBe(false);
+  });
+
+  it("treats a plain { type } object as a memo, as Memo itself is read", () => {
+    const none = JSON.parse('{ "type": "none" }') as Memo;
+    const id = JSON.parse('{ "type": "id" }') as Memo;
+    expect(parsePaymentRequest({ ...base, memo: none }).hasMemo).toBe(false);
+    expect(parsePaymentRequest({ ...base, memo: id }).hasMemo).toBe(true);
+  });
+
+  // An invalid memo must not silently skip the SEP-29 check.
+  it.each([
+    ["an empty string", ""],
+    ["a string", "hello"],
+    ["a number", 0],
+    ["false", false],
+    ["an empty object", {}],
+    ["an unknown type", { type: "bogus" }],
+  ])("rejects %s as the memo, naming the field", (_, memo) => {
+    // Cast: a plain JS caller can pass any value here.
+    expect(() => parsePaymentRequest({ ...base, memo: memo as Memo })).toThrow(
+      /memo/,
+    );
   });
 
   it.each([
@@ -198,6 +227,7 @@ describe("parsePaymentRequest", () => {
     ["null", null],
     ["a string", "USD"],
   ])("rejects %s as the asset, naming the field", (_, asset) => {
+    // Cast: a plain JS caller can pass any value here.
     expect(() =>
       parsePaymentRequest({ ...base, asset: asset as Asset }),
     ).toThrow(/asset/);
@@ -300,6 +330,51 @@ describe("checkPayment", () => {
       );
       expect(codes(result)).not.toContain("destination-no-trustline");
       expect(codes(result)).not.toContain("source-no-trustline");
+    });
+
+    // Core's addBalance caps a native balance at INT64_MAX minus buying
+    // liabilities and returns PAYMENT_LINE_FULL above it.
+    describe("destination at the int64 limit", () => {
+      const INT64_MAX = 2n ** 63n - 1n;
+      const source = account(SOURCE, 100n * XLM);
+
+      it("passes when the amount exactly fits", () => {
+        const result = check(
+          {},
+          {
+            sourceAccount: source,
+            destinationAccount: account(DESTINATION, INT64_MAX - 15n * XLM, {
+              buying: 5n * XLM,
+            }),
+          },
+        );
+        expect(result.ok).toBe(true);
+      });
+
+      it("reports a full line one stroop over the limit", () => {
+        const result = check(
+          {},
+          {
+            sourceAccount: source,
+            destinationAccount: account(DESTINATION, INT64_MAX - 15n * XLM, {
+              buying: 5n * XLM + 1n,
+            }),
+          },
+        );
+        expect(codes(result)).toEqual(["destination-line-full"]);
+      });
+    });
+
+    it("needs the base reserve, and throws without it", () => {
+      const parsed = parsePaymentRequest({
+        source: SOURCE,
+        destination: DESTINATION,
+        asset: Asset.native(),
+        amount: "1",
+      });
+      expect(() =>
+        checkPayment(parsed, { sourceAccount: account(SOURCE, 100n * XLM) }),
+      ).toThrow(/baseReserve/);
     });
   });
 

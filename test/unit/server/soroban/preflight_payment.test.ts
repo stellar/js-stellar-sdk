@@ -288,6 +288,19 @@ describe("Server#preflightPayment", () => {
     expect(result.issues.map((i) => i.code)).toEqual(["source-underfunded"]);
   });
 
+  // getLatestLedger carries the whole close meta (about 1 s on mainnet), and
+  // only the XLM balance check reads the base reserve.
+  it("does not call getLatestLedger for a non-native asset", async () => {
+    await server.preflightPayment({ ...nativeRequest, asset: USD });
+    expect(callsTo("getLedgerEntries")).toHaveLength(1);
+    expect(callsTo("getLatestLedger")).toHaveLength(0);
+  });
+
+  it("does not call getLatestLedger for an XLM self-payment", async () => {
+    await server.preflightPayment({ ...nativeRequest, destination: SOURCE });
+    expect(callsTo("getLatestLedger")).toHaveLength(0);
+  });
+
   it("throws a clear TypeError when the response has no headerXdr", async () => {
     rpcState.headerXdr = undefined;
     await expect(server.preflightPayment(nativeRequest)).rejects.toThrow(

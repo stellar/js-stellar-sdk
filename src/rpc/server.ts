@@ -625,13 +625,15 @@ export class RpcServer {
    * check, failures such as `op_no_trust` show up only after submission.
    *
    * It makes one `getLedgerEntries` call for the accounts, their trustlines
-   * and the destination's SEP-29 `config.memo_required` entry. It reads the
-   * base reserve from `getLatestLedger`.
+   * and the destination's SEP-29 `config.memo_required` entry. For an XLM
+   * payment to another account, it also reads the base reserve from
+   * `getLatestLedger`, in parallel.
    *
    * The result is advisory. Ledger state can change before the transaction
    * applies. On a load-balanced RPC, the two calls can read different
-   * ledgers. The XLM check leaves out the transaction fee. For a contract
-   * (`C...`) transfer, use {@link simulateTransaction} instead.
+   * ledgers. The check does not include the transaction fee, because the fee
+   * is set at submission and a fee bump can pay it. For a contract (`C...`)
+   * transfer, use {@link simulateTransaction} instead.
    *
    * @param request - the payment: `source`, `destination` (`G...` or
    *    `M...`), `asset`, `amount` as for `Operation.payment`, and the `memo`
@@ -709,18 +711,23 @@ export class RpcServer {
           )
         : undefined;
 
-    // The raw call, so only the header is decoded: decoding the latest
-    // ledger's close meta costs milliseconds and the preflight never reads it.
-    const [{ entries }, latest] = await Promise.all([
+    // Only the XLM balance check reads the base reserve. getLatestLedger also
+    // carries the whole close meta (about 1 s on mainnet), so skip it
+    // otherwise, and decode only the header when it is needed.
+    const readBaseReserve = async (): Promise<number> => {
+      const latest = await this._getLatestLedger();
+      if (!latest.headerXdr) {
+        throw new TypeError(
+          "invalid getLatestLedger response missing fields: headerXdr",
+        );
+      }
+      return LedgerHeader.fromXdr(latest.headerXdr, "base64").baseReserve;
+    };
+    const needsReserve = !nonNative && source !== destination;
+    const [{ entries }, baseReserve] = await Promise.all([
       this.getLedgerEntries(...keys.values()),
-      this._getLatestLedger(),
+      needsReserve ? readBaseReserve() : Promise.resolve(undefined),
     ]);
-    if (!latest.headerXdr) {
-      throw new TypeError(
-        "invalid getLatestLedger response missing fields: headerXdr",
-      );
-    }
-    const header = LedgerHeader.fromXdr(latest.headerXdr, "base64");
     const found = new Map(entries.map((e) => [e.key.toXdr("base64"), e.val]));
     const get = (id: string | undefined) =>
       id === undefined ? undefined : found.get(id);
@@ -732,7 +739,7 @@ export class RpcServer {
     const memoVal = get(memoId);
 
     return checkPayment(parsed, {
-      baseReserve: header.baseReserve,
+      baseReserve,
       sourceAccount:
         sourceVal?.type === "account" ? sourceVal.value : undefined,
       destinationAccount:

@@ -1,6 +1,11 @@
 import {
   type Asset,
   type Memo,
+  MemoHash,
+  MemoID,
+  MemoNone,
+  MemoReturn,
+  MemoText,
   StrKey,
   extractBaseAddress,
   minimumBalance,
@@ -51,7 +56,8 @@ export interface PaymentPreflightRequest {
  * - `destination-not-authorized`: the issuer has not authorized the
  *   destination's trustline (`PAYMENT_NOT_AUTHORIZED`)
  * - `destination-line-full`: the amount does not fit under the destination
- *   trustline's limit after its buying liabilities (`PAYMENT_LINE_FULL`)
+ *   trustline's limit, or for XLM under the int64 maximum, after the
+ *   destination's buying liabilities (`PAYMENT_LINE_FULL`)
  * - `memo-required`: the destination requires a memo under SEP-29, and the
  *   payment has none
  */
@@ -66,15 +72,19 @@ export type PaymentPreflightIssueCode =
   | "destination-line-full"
   | "memo-required";
 
+/** One likely failure that `rpc.Server.preflightPayment` found. */
 export interface PaymentPreflightIssue {
+  /** what would fail, named after the result code it predicts */
   code: PaymentPreflightIssueCode;
   /** a human-readable way to resolve the issue */
   fix: string;
 }
 
+/** The result of `rpc.Server.preflightPayment`. */
 export interface PaymentPreflightResult {
   /** `true` when `issues` is empty */
   ok: boolean;
+  /** the likely failures, source-side issues first */
   issues: PaymentPreflightIssue[];
 }
 
@@ -94,8 +104,8 @@ export interface ParsedPaymentRequest {
 
 /** The ledger state a payment check reads. A missing entry is `undefined`. */
 export interface PaymentLedgerState {
-  /** the network base reserve in stroops */
-  baseReserve: number;
+  /** the network base reserve in stroops; needed only for an XLM payment */
+  baseReserve?: number;
   sourceAccount?: AccountEntry;
   destinationAccount?: AccountEntry;
   sourceTrustline?: TrustLineEntry;
@@ -108,8 +118,8 @@ export interface PaymentLedgerState {
  * Validates a payment request and resolves its addresses to base accounts.
  *
  * @throws `TypeError` if an address is not a `G...` or `M...` account, if
- *    the asset is not an `Asset`, or if the amount is not a valid payment
- *    amount
+ *    the asset is not an `Asset`, if the memo is not a `Memo`, or if the
+ *    amount is not a valid payment amount
  */
 export function parsePaymentRequest(
   request: PaymentPreflightRequest,
@@ -134,12 +144,28 @@ export function parsePaymentRequest(
     destinationMuxed: destination.muxed,
     asset: request.asset,
     amount: BigInt(xdrAmount.toString()),
-    // JS callers often pass `memo: null` for "no memo".
-    hasMemo:
-      request.memo !== undefined &&
-      request.memo !== null &&
-      request.memo.type !== "none",
+    hasMemo: hasMemo(request.memo),
   };
+}
+
+const MEMO_TYPES: readonly string[] = [
+  MemoNone,
+  MemoID,
+  MemoText,
+  MemoHash,
+  MemoReturn,
+];
+
+// An invalid memo throws: treating it as present would skip the SEP-29 check.
+function hasMemo(memo: Memo | undefined): boolean {
+  // JS callers often pass `memo: null` for "no memo".
+  if (memo === undefined || memo === null) {
+    return false;
+  }
+  if (typeof memo !== "object" || !MEMO_TYPES.includes(memo.type)) {
+    throw new TypeError(`memo must be a Memo, got ${String(memo)}`);
+  }
+  return memo.type !== MemoNone;
 }
 
 // Structural, not `instanceof`: the CJS and ESM builds have distinct `Asset`
@@ -179,6 +205,7 @@ function resolveAccount(
 }
 
 const AUTHORIZED_FLAG = TrustLineFlags.authorizedFlag.value;
+const INT64_MAX = 2n ** 63n - 1n;
 // SEP-29 value "1" as raw bytes; Horizon's `ACCOUNT_REQUIRES_MEMO` is the
 // base64 form of the same value.
 const MEMO_REQUIRED_VALUE = 0x31;
@@ -207,6 +234,9 @@ export function checkPayment(
   } else if (selfPayment) {
     // Checked on the destination side below.
   } else if (native) {
+    if (state.baseReserve === undefined) {
+      throw new TypeError("checkPayment needs baseReserve for an XLM payment");
+    }
     const spendable =
       sourceAccount.balance -
       minimumBalance(sourceAccount, state.baseReserve) -
@@ -270,6 +300,18 @@ export function checkPayment(
         add(
           "destination-line-full",
           `The destination's ${assetName} trustline can take at most ${formatStroops(room)} more. It must raise its limit or close buy offers.`,
+        );
+      }
+    } else if (native && !selfPayment) {
+      // Core caps a native balance at INT64_MAX minus buying liabilities.
+      const room =
+        INT64_MAX -
+        state.destinationAccount.balance -
+        accountLiabilities(state.destinationAccount).buying;
+      if (room < amount) {
+        add(
+          "destination-line-full",
+          `The destination can take at most ${formatStroops(room)} more XLM. It must close buy offers for XLM.`,
         );
       }
     }
