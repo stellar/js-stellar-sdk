@@ -143,7 +143,7 @@ export function parsePaymentRequest(
     destination: destination.address,
     destinationMuxed: destination.muxed,
     asset: request.asset,
-    amount: BigInt(xdrAmount.toString()),
+    amount: xdrAmount,
     hasMemo: hasMemo(request.memo),
   };
 }
@@ -163,7 +163,7 @@ function hasMemo(memo: Memo | undefined): boolean {
     return false;
   }
   if (typeof memo !== "object" || !MEMO_TYPES.includes(memo.type)) {
-    throw new TypeError(`memo must be a Memo, got ${String(memo)}`);
+    throw new TypeError(`memo must be a Memo, got ${typeof memo}`);
   }
   return memo.type !== MemoNone;
 }
@@ -182,7 +182,9 @@ function assertAsset(asset: Asset): void {
     asset === null ||
     methods.some((name) => typeof asset[name] !== "function")
   ) {
-    throw new TypeError(`asset must be an Asset, got ${String(asset)}`);
+    throw new TypeError(
+      `asset must be an Asset, got ${asset === null ? "null" : typeof asset}`,
+    );
   }
 }
 

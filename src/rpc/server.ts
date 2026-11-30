@@ -640,8 +640,9 @@ export class RpcServer {
    *    the transaction will carry, if any
    * @returns `ok`, and the issues found, each with a `code` and a `fix`
    * @throws `TypeError` if an address is not a `G...` or `M...` account, if
-   *    the asset is not an `Asset`, if the amount is not a valid payment
-   *    amount, or if the `getLatestLedger` response has no `headerXdr`
+   *    the asset is not an `Asset`, if the memo is not a `Memo`, if the amount
+   *    is not a valid payment amount, or if the `getLatestLedger` response has
+   *    no `headerXdr`
    * @throws `RangeError` if RPC returns an account entry with more sponsored
    *    reserves than it owes
    *

@@ -215,6 +215,7 @@ describe("parsePaymentRequest", () => {
     ["false", false],
     ["an empty object", {}],
     ["an unknown type", { type: "bogus" }],
+    ["an object with no prototype", Object.create(null)],
   ])("rejects %s as the memo, naming the field", (_, memo) => {
     // Cast: a plain JS caller can pass any value here.
     expect(() => parsePaymentRequest({ ...base, memo: memo as Memo })).toThrow(
@@ -226,6 +227,7 @@ describe("parsePaymentRequest", () => {
     ["a plain object", { code: "USD", issuer: ISSUER }],
     ["null", null],
     ["a string", "USD"],
+    ["an object with no prototype", Object.create(null)],
   ])("rejects %s as the asset, naming the field", (_, asset) => {
     // Cast: a plain JS caller can pass any value here.
     expect(() =>
