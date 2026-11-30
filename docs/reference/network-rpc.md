@@ -1776,7 +1776,7 @@ inspectDiagnosticEvents(response: DiagnosticEventsInput): DiagnosticEventInfo[]
 - **`response`** — `DiagnosticEventsInput` (required) — a parsed `sendTransaction`, `getTransaction` or
   `simulateTransaction` response, or a `getTransactions` entry
 
-**Source:** [src/rpc/diagnostics.ts:39](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L39)
+**Source:** [src/rpc/diagnostics.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L34)
 
 ## rpc.parseRawEvents
 
@@ -5432,7 +5432,7 @@ resultXdr: TransactionResult;
 A diagnostic event with its topics and data converted to native values.
 
 ```ts
-interface DiagnosticEventInfo {
+interface DiagnosticEventInfo extends SorobanEvent {
   contractId?: string;
   data: any;
   inSuccessfulContractCall: boolean;
@@ -5451,15 +5451,17 @@ the emitting contract (`C...`), absent for events from the host itself
 contractId?: string;
 ```
 
-**Source:** [src/rpc/diagnostics.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L22)
+**Source:** [src/base/events.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L14)
 
 #### `diagnosticEventInfo.data`
+
+the event data, converted with [`scValToNative`](/reference/core-soroban-primitives/#scvaltonative)
 
 ```ts
 data: any;
 ```
 
-**Source:** [src/rpc/diagnostics.ts:24](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L24)
+**Source:** [src/base/events.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L18)
 
 #### `diagnosticEventInfo.inSuccessfulContractCall`
 
@@ -5473,19 +5475,23 @@ inSuccessfulContractCall: boolean;
 
 #### `diagnosticEventInfo.topics`
 
+the event topics, each converted with [`scValToNative`](/reference/core-soroban-primitives/#scvaltonative)
+
 ```ts
 topics: any[];
 ```
 
-**Source:** [src/rpc/diagnostics.ts:23](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L23)
+**Source:** [src/base/events.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L16)
 
 #### `diagnosticEventInfo.type`
+
+the kind of event, from the XDR `ContractEventType`
 
 ```ts
 type: "contract" | "system" | "diagnostic";
 ```
 
-**Source:** [src/rpc/diagnostics.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L20)
+**Source:** [src/base/events.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L12)
 
 ### rpc.DiagnosticEventsInput
 
