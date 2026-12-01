@@ -1729,7 +1729,47 @@ a new, cloned transaction with the proper auth and resource (fee, footprint) sim
 - - [`rpc.Server.simulateTransaction`](#serversimulatetransactiontx-addlresources-authmode-useupgradedauth)
  - [`rpc.Server.prepareTransaction`](#serverpreparetransactiontx-useupgradedauth)
 
-**Source:** [src/rpc/transaction.ts:46](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/transaction.ts#L46)
+**Source:** [src/rpc/transaction.ts:31](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/transaction.ts#L31)
+
+## rpc.feeRateFromStats
+
+Picks a per-operation fee rate for `tx` from a `getFeeStats` response: the
+value at `percentile`, at most `maxRate`, and at least [`BASE_FEE`](/reference/core-transactions/#base_fee).
+Use the rate as `fee` for a new transaction, or as `baseFee` for a
+fee-bump. For a fee-bump, use at least the `minRate` of
+[`TransactionBuilder.feeBumpRates`](/reference/core-transactions/#transactionbuilderfeebumpratestx), and at least its `replaceRate`
+while `tx` waits in the queue. This function does not apply either one.
+
+It makes no network calls and changes nothing, so it is safe to call again.
+It does not pay anything: it only returns a number.
+
+Classic and Soroban transactions compete for inclusion separately. So the
+rate comes from the distribution of the same kind as `tx`. For a fee-bump,
+that is the kind of its inner transaction. A transaction is Soroban when it
+has exactly one operation, of type `invokeHostFunction`, `extendFootprintTtl` or
+`restoreFootprint`, as Stellar RPC counts it in these statistics. This also
+holds before simulation. The statistics are inclusion fees that recent
+transactions were charged, per operation. They leave out the Soroban
+resource fee.
+
+```ts
+feeRateFromStats(stats: GetFeeStatsResponse, tx: Transaction | FeeBumpTransaction, opts: { maxRate: string; percentile: FeePercentile }): FeeRate
+```
+
+**Parameters**
+
+- **`stats`** — `GetFeeStatsResponse` (required) — a `getFeeStats` response
+- **`tx`** — `Transaction | FeeBumpTransaction` (required) — the transaction to pick a rate for, or the fee-bump that wraps it
+- **`opts`** — `{ maxRate: string; percentile: FeePercentile }` (required) — `percentile` to read, and `maxRate`, the most you will pay per
+  operation, in stroops
+
+**Throws**
+
+- `TypeError` if an argument is missing, if `percentile` is not one
+of [`FeePercentile`](#rpcfeepercentile), if `maxRate` or the value read is not a decimal
+integer string, or if `maxRate` is below [`BASE_FEE`](/reference/core-transactions/#base_fee)
+
+**Source:** [src/rpc/fees.ts:305](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L305)
 
 ## rpc.inspectChargedFees
 
@@ -1755,7 +1795,7 @@ inspectChargedFees(tx: ChargedFeesInput): ChargedFees
 
 - if `tx` has no envelope, result or meta, as a `NOT_FOUND` response
 
-**Source:** [src/rpc/fees.ts:70](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L70)
+**Source:** [src/rpc/fees.ts:73](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L73)
 
 ## rpc.inspectDiagnosticEvents
 
@@ -5345,7 +5385,7 @@ interface ChargedFees {
 }
 ```
 
-**Source:** [src/rpc/fees.ts:21](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L21)
+**Source:** [src/rpc/fees.ts:24](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L24)
 
 #### `chargedFees.charged`
 
@@ -5360,7 +5400,7 @@ total. `rent` is part of `refundable`.
 charged: { inclusion: string | null; resource: { nonRefundable: string; refundable: string; rent: string; total: string } | null; total: string };
 ```
 
-**Source:** [src/rpc/fees.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L36)
+**Source:** [src/rpc/fees.ts:39](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L39)
 
 #### `chargedFees.declared`
 
@@ -5372,7 +5412,7 @@ is the outer fee and `resource` comes from the inner transaction.
 declared: { inclusion: string; max: string; resource: string | null };
 ```
 
-**Source:** [src/rpc/fees.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L27)
+**Source:** [src/rpc/fees.ts:30](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L30)
 
 #### `chargedFees.refunded`
 
@@ -5386,7 +5426,7 @@ by the lost amount.
 refunded: string | null;
 ```
 
-**Source:** [src/rpc/fees.ts:53](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L53)
+**Source:** [src/rpc/fees.ts:56](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L56)
 
 ### rpc.ChargedFeesInput
 
@@ -5401,7 +5441,7 @@ interface ChargedFeesInput {
 }
 ```
 
-**Source:** [src/rpc/fees.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L14)
+**Source:** [src/rpc/fees.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L17)
 
 #### `chargedFeesInput.envelopeXdr`
 
@@ -5409,7 +5449,7 @@ interface ChargedFeesInput {
 envelopeXdr: TransactionEnvelope;
 ```
 
-**Source:** [src/rpc/fees.ts:15](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L15)
+**Source:** [src/rpc/fees.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L18)
 
 #### `chargedFeesInput.resultMetaXdr`
 
@@ -5417,7 +5457,7 @@ envelopeXdr: TransactionEnvelope;
 resultMetaXdr: TransactionMeta;
 ```
 
-**Source:** [src/rpc/fees.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L17)
+**Source:** [src/rpc/fees.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L20)
 
 #### `chargedFeesInput.resultXdr`
 
@@ -5425,7 +5465,7 @@ resultMetaXdr: TransactionMeta;
 resultXdr: TransactionResult;
 ```
 
-**Source:** [src/rpc/fees.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L16)
+**Source:** [src/rpc/fees.ts:19](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L19)
 
 ### rpc.DiagnosticEventInfo
 
@@ -5513,6 +5553,83 @@ enum Durability
  - `Rust SDK Storage docs`
 
 **Source:** [src/rpc/server.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L79)
+
+### rpc.FeePercentile
+
+A percentile of a `getFeeStats` fee distribution.
+
+```ts
+type FeePercentile = "p10" | "p20" | "p30" | "p40" | "p50" | "p60" | "p70" | "p80" | "p90" | "p95" | "p99"
+```
+
+**Source:** [src/rpc/fees.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L233)
+
+### rpc.FeeRate
+
+A per-operation fee rate picked by [`feeRateFromStats`](#rpcfeeratefromstats), with the inputs
+it came from. Amounts are stroops, as decimal integer strings.
+
+```ts
+interface FeeRate {
+  capped: boolean;
+  lane: "classic" | "soroban";
+  observed: string;
+  percentile: FeePercentile;
+  rate: string;
+}
+```
+
+**Source:** [src/rpc/fees.ts:250](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L250)
+
+#### `feeRate.capped`
+
+whether `observed` was above `maxRate`
+
+```ts
+capped: boolean;
+```
+
+**Source:** [src/rpc/fees.ts:260](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L260)
+
+#### `feeRate.lane`
+
+the fee distribution the rate came from
+
+```ts
+lane: "classic" | "soroban";
+```
+
+**Source:** [src/rpc/fees.ts:254](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L254)
+
+#### `feeRate.observed`
+
+the distribution's value at `percentile`
+
+```ts
+observed: string;
+```
+
+**Source:** [src/rpc/fees.ts:258](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L258)
+
+#### `feeRate.percentile`
+
+the percentile that was read
+
+```ts
+percentile: FeePercentile;
+```
+
+**Source:** [src/rpc/fees.ts:256](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L256)
+
+#### `feeRate.rate`
+
+the rate to use as `fee` or `baseFee`
+
+```ts
+rate: string;
+```
+
+**Source:** [src/rpc/fees.ts:252](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L252)
 
 ### rpc.Server.GetEventsRequest
 

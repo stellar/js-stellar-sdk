@@ -8,22 +8,7 @@ import { SorobanTransactionData } from "../xdr/index.js";
 
 import { Api } from "./api.js";
 import { parseRawSimulation } from "./parsers.js";
-
-function isSorobanTransaction(tx: Transaction): boolean {
-  if (tx.operations.length !== 1) {
-    return false;
-  }
-
-  switch (tx.operations[0].type) {
-    case "invokeHostFunction":
-    case "extendFootprintTtl":
-    case "restoreFootprint":
-      return true;
-
-    default:
-      return false;
-  }
-}
+import { isSorobanTransaction } from "./utils.js";
 
 /**
  * Combines the given raw transaction alongside the simulation results.
