@@ -1782,6 +1782,116 @@ describe("Utils", () => {
       );
     });
 
+    it("throws an error if the only signer has zero weight", () => {
+      const challenge = WebAuth.buildChallengeTx(
+        serverKP,
+        clientKP1.publicKey(),
+        "SDF",
+        300,
+        Networks.TESTNET,
+        "testanchor.stellar.org",
+      );
+
+      vi.advanceTimersByTime(200);
+
+      const transaction = new Transaction(challenge, Networks.TESTNET);
+      transaction.sign(clientKP1);
+      const signedChallenge = transaction
+        .toEnvelope()
+        .toXdr("base64")
+        .toString();
+
+      expect(() =>
+        WebAuth.verifyChallengeTxThreshold(
+          signedChallenge,
+          serverKP.publicKey(),
+          Networks.TESTNET,
+          0,
+          [newClientSigner(clientKP1.publicKey(), 0)],
+          "SDF",
+          "testanchor.stellar.org",
+        ),
+      ).toThrow(
+        new WebAuth.InvalidChallengeError(
+          "No verifiable client signers provided, at least one G... address must be provided",
+        ),
+      );
+    });
+
+    it("throws an error if a zero weight signer signs next to a live signer", () => {
+      const challenge = WebAuth.buildChallengeTx(
+        serverKP,
+        clientKP1.publicKey(),
+        "SDF",
+        300,
+        Networks.TESTNET,
+        "testanchor.stellar.org",
+      );
+
+      vi.advanceTimersByTime(200);
+
+      const transaction = new Transaction(challenge, Networks.TESTNET);
+      transaction.sign(clientKP1);
+      const signedChallenge = transaction
+        .toEnvelope()
+        .toXdr("base64")
+        .toString();
+
+      expect(() =>
+        WebAuth.verifyChallengeTxThreshold(
+          signedChallenge,
+          serverKP.publicKey(),
+          Networks.TESTNET,
+          0,
+          [
+            newClientSigner(clientKP1.publicKey(), 0),
+            newClientSigner(clientKP2.publicKey(), 1),
+          ],
+          "SDF",
+          "testanchor.stellar.org",
+        ),
+      ).toThrow(
+        new WebAuth.InvalidChallengeError(
+          "None of the given signers match the transaction signatures",
+        ),
+      );
+    });
+
+    it("ignores a zero weight signer that did not sign", () => {
+      const challenge = WebAuth.buildChallengeTx(
+        serverKP,
+        clientKP1.publicKey(),
+        "SDF",
+        300,
+        Networks.TESTNET,
+        "testanchor.stellar.org",
+      );
+
+      vi.advanceTimersByTime(200);
+
+      const transaction = new Transaction(challenge, Networks.TESTNET);
+      transaction.sign(clientKP2);
+      const signedChallenge = transaction
+        .toEnvelope()
+        .toXdr("base64")
+        .toString();
+
+      expect(
+        WebAuth.verifyChallengeTxThreshold(
+          signedChallenge,
+          serverKP.publicKey(),
+          Networks.TESTNET,
+          0,
+          [
+            newClientSigner(clientKP1.publicKey(), 0),
+            newClientSigner(clientKP2.publicKey(), 1),
+          ],
+          "SDF",
+          "testanchor.stellar.org",
+        ),
+      ).toEqual([clientKP2.publicKey()]);
+    });
+
     it("throws an error if the 'client_domain' operation's source is the server account", () => {
       const challenge = serverSourcedClientDomainChallenge(
         serverKP,

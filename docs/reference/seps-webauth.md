@@ -274,7 +274,8 @@ verifyChallengeTxThreshold(challengeTx: string, serverAccountID: string, network
      this transaction.
 - **`signerSummary`** — `AccountRecordSigners[]` (required) — a map of all
      authorized signers to their weights. It's used to validate if the
-     transaction signatures have met the given threshold.
+     transaction signatures have met the given threshold. Signers with zero
+     weight are ignored.
 - **`homeDomains`** — `string | string[]` (required) — The home domain(s) that should
      be included in the first Manage Data operation's string key. Required in
      `verifyChallengeTxSigners() => readChallengeTx()`.
@@ -349,7 +350,7 @@ WebAuth.verifyChallengeTxThreshold(
 
 - `SEP-10: Stellar Web Auth`
 
-**Source:** [src/webauth/challenge_transaction.ts:671](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L671)
+**Source:** [src/webauth/challenge_transaction.ts:672](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L672)
 
 ## WebAuth.verifyTxSignedBy
 

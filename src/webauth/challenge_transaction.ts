@@ -604,7 +604,8 @@ export function verifyChallengeTxSigners(
  *    this transaction.
  * @param signerSummary - a map of all
  *    authorized signers to their weights. It's used to validate if the
- *    transaction signatures have met the given threshold.
+ *    transaction signatures have met the given threshold. Signers with zero
+ *    weight are ignored.
  * @param homeDomains - The home domain(s) that should
  *    be included in the first Manage Data operation's string key. Required in
  *    `verifyChallengeTxSigners() => readChallengeTx()`.
@@ -677,7 +678,11 @@ export function verifyChallengeTxThreshold(
   homeDomains: string | string[],
   webAuthDomain: string,
 ): string[] {
-  const signers = signerSummary.map((signer) => signer.key);
+  // A signer with zero weight has no authority over the account, so its
+  // signature must not count.
+  const signers = signerSummary
+    .filter((signer) => signer.weight > 0)
+    .map((signer) => signer.key);
 
   const signersFound = verifyChallengeTxSigners(
     challengeTx,
