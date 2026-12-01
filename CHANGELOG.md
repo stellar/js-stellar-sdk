@@ -15,6 +15,7 @@ A breaking change will get clearly marked in this log.
 * The `stellar-js generate` CLI and the `stellar-contract-bindings-typescript` plugin accept the `--network-passphrase`, `--id` and `--rpc-header` flags of the native `stellar contract bindings typescript` command ([#1897](https://github.com/stellar/js-stellar-sdk/pull/1897)).
 * Bindings generated from `--contract-id` export `networks`, with the contract ID and network passphrase, as the native bindings do. `BindingGenerator.generate()` takes the new optional `contractId` and `networkPassphrase` options for this ([#1897](https://github.com/stellar/js-stellar-sdk/pull/1897)).
 * The bindings CLI warns about each contract function without a method in the generated `Client`. `BindingGenerator.generate()` returns these functions in the new `functionDiagnostics` field ([#1896](https://github.com/stellar/js-stellar-sdk/pull/1896)).
+* `SorobanEvent`: the type of each event that `humanizeEvents()` returns is now exported ([#1931](https://github.com/stellar/js-stellar-sdk/pull/1931)).
 
 ### Changed
 * Updated the production `smol-toml` dependency from `^1.6.1` to `^1.9.1`, which fixes a slow `parse()` that a hostile `stellar.toml` can trigger ([GHSA-r4xh-jqrq-34v2](https://github.com/advisories/GHSA-r4xh-jqrq-34v2)). Some parse errors from `StellarToml.Resolver.resolve()` have new wording ([#1887](https://github.com/stellar/js-stellar-sdk/pull/1887)).
