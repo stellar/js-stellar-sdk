@@ -35,15 +35,13 @@ export function minimumBalance(
     ({ numSponsoring, numSponsored } = account.ext.v1.ext.v2);
   }
 
-  const reserves =
-    2n +
-    BigInt(account.numSubEntries) +
-    BigInt(numSponsoring) -
-    BigInt(numSponsored);
-  if (reserves < 0n) {
+  // The counts are uint32, so their sum stays far below 2^53; only the product
+  // with the reserve needs bigint.
+  const reserves = 2 + account.numSubEntries + numSponsoring - numSponsored;
+  if (reserves < 0) {
     throw new RangeError(
       `account entry has more sponsored reserves (${numSponsored}) than it owes`,
     );
   }
-  return reserves * BigInt(baseReserve);
+  return BigInt(reserves) * BigInt(baseReserve);
 }
