@@ -1,4 +1,4 @@
-import { humanizeEvents } from "../base/index.js";
+import { humanizeEvents, type SorobanEvent } from "../base/index.js";
 import type { DiagnosticEvent, TransactionMeta } from "../xdr/index.js";
 import type { Api } from "./api.js";
 
@@ -14,14 +14,9 @@ export type DiagnosticEventsInput =
   | Api.SimulateTransactionResponse;
 
 /** A diagnostic event with its topics and data converted to native values. */
-export interface DiagnosticEventInfo {
+export interface DiagnosticEventInfo extends SorobanEvent {
   /** whether the contract call that emitted the event succeeded */
   inSuccessfulContractCall: boolean;
-  type: "contract" | "diagnostic" | "system";
-  /** the emitting contract (`C...`), absent for events from the host itself */
-  contractId?: string;
-  topics: any[];
-  data: any;
 }
 
 /**
