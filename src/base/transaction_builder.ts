@@ -1254,8 +1254,9 @@ export class TransactionBuilder {
         `expected a 'Transaction' or 'FeeBumpTransaction', got: ${String(tx)}`,
       );
     }
-    // Not `instanceof`: a fee-bump from the CJS build or another SDK copy
-    // fails it, and would be read as a plain transaction.
+    // Not `instanceof`: a fee-bump from the CJS build or a duplicate install
+    // of the same major version fails it, and would be read as a plain
+    // transaction.
     const inner = "innerTransaction" in tx ? tx.innerTransaction : tx;
     if (inner.operations.length === 0) {
       throw new TypeError("the inner transaction has no operations");

@@ -288,9 +288,9 @@ const FEE_PERCENTILES: Record<FeePercentile, true> = {
  * Classic and Soroban transactions compete for inclusion separately. So the
  * rate comes from the distribution of the same kind as `tx`. For a fee-bump,
  * that is the kind of its inner transaction. A transaction is Soroban when it
- * has exactly one operation, of type `invokeHostFunction`, `extendFootprintTtl` or
- * `restoreFootprint`, as Stellar RPC counts it in these statistics. This also
- * holds before simulation. The statistics are inclusion fees that recent
+ * has exactly one operation, of type `invokeHostFunction`,
+ * `extendFootprintTtl` or `restoreFootprint`, as Stellar RPC counts it in
+ * these statistics. This also holds before simulation. The statistics are inclusion fees that recent
  * transactions were charged, per operation. They leave out the Soroban
  * resource fee.
  *
@@ -323,7 +323,10 @@ export function feeRateFromStats(
     );
   }
   const { percentile, maxRate } = opts;
-  if (!hasOwnProperty(FEE_PERCENTILES, percentile)) {
+  if (
+    typeof percentile !== "string" ||
+    !hasOwnProperty(FEE_PERCENTILES, percentile)
+  ) {
     throw new TypeError(`unknown fee percentile: ${String(percentile)}`);
   }
   const max = parseStroops(maxRate, "maxRate");

@@ -259,13 +259,28 @@ describe("rpc.feeRateFromStats", () => {
     );
   });
 
-  it("throws for a percentile the distribution does not have", () => {
+  // "max" and "transactionCount" are keys of the distribution, but not
+  // percentiles.
+  it.each(["p100", "max", "transactionCount"])(
+    "throws for the percentile %j",
+    (percentile) => {
+      expect(() =>
+        rpc.feeRateFromStats(stats(), classicTx(), {
+          // @ts-expect-error testing a JavaScript caller that passes a bad percentile
+          percentile,
+          maxRate: "1000",
+        }),
+      ).toThrow(new TypeError(`unknown fee percentile: ${percentile}`));
+    },
+  );
+
+  it("throws for a percentile that is not a string", () => {
     expect(() =>
       rpc.feeRateFromStats(stats(), classicTx(), {
-        // @ts-expect-error testing a JavaScript caller that passes a bad percentile
-        percentile: "p100",
+        // @ts-expect-error testing a JavaScript caller that passes an array
+        percentile: ["p50"],
         maxRate: "1000",
       }),
-    ).toThrow(TypeError);
+    ).toThrow(new TypeError("unknown fee percentile: p50"));
   });
 });

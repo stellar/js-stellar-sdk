@@ -2809,7 +2809,7 @@ static buildFeeBumpTransaction(feeSource: string | Keypair, baseFee: string, inn
 
 - https://developers.stellar.org/docs/glossary/fee-bumps/#replace-by-fee
 
-**Source:** [src/base/transaction_builder.ts:1307](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1307)
+**Source:** [src/base/transaction_builder.ts:1308](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1308)
 
 ### `TransactionBuilder.cloneFrom(tx, opts)`
 
@@ -2900,7 +2900,7 @@ static fromXdr(envelope: string | TransactionEnvelope, networkPassphrase: string
       Stellar network (e.g. "Public Global Stellar Network ; September
       2015"), see [`Networks`](#networks).
 
-**Source:** [src/base/transaction_builder.ts:1402](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1402)
+**Source:** [src/base/transaction_builder.ts:1403](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1403)
 
 ### `TransactionBuilder.fromXDR(envelope, networkPassphrase)`
 
@@ -2916,7 +2916,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 - **`envelope`** — `string | TransactionEnvelope` (required)
 - **`networkPassphrase`** — `string` (required)
 
-**Source:** [src/base/transaction_builder.ts:1421](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1421)
+**Source:** [src/base/transaction_builder.ts:1422](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1422)
 
 ### `transactionBuilder.baseFee`
 
