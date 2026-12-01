@@ -300,7 +300,8 @@ const FEE_PERCENTILES: Record<FeePercentile, true> = {
  * operation, in stroops
  * @throws `TypeError` if an argument is missing, if `percentile` is not one
  * of {@link FeePercentile}, if `maxRate` or the value read is not a decimal
- * integer string, or if `maxRate` is below {@link BASE_FEE}
+ * integer string of at most 20 digits, or if `maxRate` is below
+ * {@link BASE_FEE}
  */
 export function feeRateFromStats(
   stats: Api.GetFeeStatsResponse,
@@ -350,10 +351,24 @@ export function feeRateFromStats(
   return { rate: rate.toString(), lane, percentile, observed, capped };
 }
 
+// A stroop amount fits in 64 bits, so it has at most 20 digits. The check
+// comes first: `BigInt` on a long string costs more than linear time.
+const MAX_STROOP_DIGITS = 20;
+
 function parseStroops(value: unknown, name: string): bigint {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+  if (typeof value !== "string") {
     throw new TypeError(
       `${name} must be a decimal integer string, got ${String(value)}`,
+    );
+  }
+  if (value.length > MAX_STROOP_DIGITS) {
+    throw new TypeError(
+      `${name} must have at most ${MAX_STROOP_DIGITS} digits, got ${value.length} characters`,
+    );
+  }
+  if (!/^\d+$/.test(value)) {
+    throw new TypeError(
+      `${name} must be a decimal integer string, got ${value}`,
     );
   }
   return BigInt(value);

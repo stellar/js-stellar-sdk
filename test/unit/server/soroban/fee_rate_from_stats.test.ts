@@ -237,6 +237,44 @@ describe("rpc.feeRateFromStats", () => {
     },
   );
 
+  // A stroop amount fits in 64 bits, so it never has more than 20 digits.
+  it("throws for a stats value longer than 20 digits, without echoing it", () => {
+    expect(() =>
+      rpc.feeRateFromStats(stats({ p90: "9".repeat(21) }), classicTx(), {
+        percentile: "p90",
+        maxRate: "1000",
+      }),
+    ).toThrow(
+      new TypeError(
+        "the classic p90 fee must have at most 20 digits, got 21 characters",
+      ),
+    );
+  });
+
+  it("checks the length before the format", () => {
+    expect(() =>
+      rpc.feeRateFromStats(stats({ p90: "x".repeat(1_000_000) }), classicTx(), {
+        percentile: "p90",
+        maxRate: "1000",
+      }),
+    ).toThrow(
+      new TypeError(
+        "the classic p90 fee must have at most 20 digits, got 1000000 characters",
+      ),
+    );
+  });
+
+  it("throws for a maxRate longer than 20 digits", () => {
+    expect(() =>
+      rpc.feeRateFromStats(stats(), classicTx(), {
+        percentile: "p90",
+        maxRate: "1".repeat(21),
+      }),
+    ).toThrow(
+      new TypeError("maxRate must have at most 20 digits, got 21 characters"),
+    );
+  });
+
   it("throws a TypeError for a null input", () => {
     const opts = { percentile: "p90", maxRate: "1000" } as const;
     expect(() =>

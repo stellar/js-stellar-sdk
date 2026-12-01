@@ -1767,9 +1767,10 @@ feeRateFromStats(stats: GetFeeStatsResponse, tx: Transaction | FeeBumpTransactio
 
 - `TypeError` if an argument is missing, if `percentile` is not one
 of [`FeePercentile`](#rpcfeepercentile), if `maxRate` or the value read is not a decimal
-integer string, or if `maxRate` is below [`BASE_FEE`](/reference/core-transactions/#base_fee)
+integer string of at most 20 digits, or if `maxRate` is below
+[`BASE_FEE`](/reference/core-transactions/#base_fee)
 
-**Source:** [src/rpc/fees.ts:305](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L305)
+**Source:** [src/rpc/fees.ts:306](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L306)
 
 ## rpc.inspectChargedFees
 
