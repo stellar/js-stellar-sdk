@@ -964,13 +964,8 @@ a [`AuthEntryReadiness`](#authentryreadiness): `ready`, `expired`, and which
 ## humanizeEvents
 
 Converts raw diagnostic or contract events into something with a flatter,
-human-readable, and understandable structure.
-
-Each element in the returned list has the following properties:
- - `type`: one of `'system'`, `'contract'`, `'diagnostic'`
- - `contractId`: optionally, a `C...` encoded strkey
- - `topics`: a list of [`scValToNative`](#scvaltonative) invocations on the topics
- - `data`: a [`scValToNative`](#scvaltonative) invocation on the raw event data
+human-readable, and understandable structure. See [`SorobanEvent`](#sorobanevent) for
+the properties of each returned element.
 
 ```ts
 humanizeEvents(events: ContractEvent[] | DiagnosticEvent[]): SorobanEvent[]
@@ -981,7 +976,7 @@ humanizeEvents(events: ContractEvent[] | DiagnosticEvent[]): SorobanEvent[]
 - **`events`** — `ContractEvent[] | DiagnosticEvent[]` (required) — either contract events or diagnostic events to parse into a
      friendly format
 
-**Source:** [src/base/events.ts:44](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L44)
+**Source:** [src/base/events.ts:45](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L45)
 
 ## inspectAuthEntry
 
@@ -1198,6 +1193,9 @@ Possible conversions include:
  - symbol → `string`
  - string → `string` IF the underlying buffer can be decoded as ascii/utf8,
              `Uint8Array` of the raw contents in any error case
+ - error → `{ type: "contract", code }` for a contract error, or
+           `{ type: "system", errorType, code, value }` for any other, where
+           `errorType` is the error type's name, such as `"sceStorage"`
 
 If no viable conversion can be determined, this just "unwraps" the smart
 value to return its underlying XDR value.
@@ -1219,7 +1217,7 @@ scValToNative(scv: ScVal): any
 
 - nativeToScVal
 
-**Source:** [src/base/scval.ts:429](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L429)
+**Source:** [src/base/scval.ts:432](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L432)
 
 ## scvSortedMap
 
@@ -1234,7 +1232,7 @@ scvSortedMap(items: ScMapEntry[]): ScVal
 
 - **`items`** — `ScMapEntry[]` (required) — the unsorted map entries
 
-**Source:** [src/base/scval.ts:542](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L542)
+**Source:** [src/base/scval.ts:546](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L546)
 
 ## walkInvocationTree
 
@@ -1958,6 +1956,62 @@ type SigningCallback = (preimage: HashIdPreimage, payload: Uint8Array) => Promis
 ```
 
 **Source:** [src/base/auth.ts:62](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L62)
+
+### SorobanEvent
+
+A contract or diagnostic event in a flat, readable form, as
+[`humanizeEvents`](#humanizeevents) returns it.
+
+```ts
+interface SorobanEvent {
+  contractId?: string;
+  data: any;
+  topics: any[];
+  type: "contract" | "system" | "diagnostic";
+}
+```
+
+**Source:** [src/base/events.ts:10](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L10)
+
+#### `sorobanEvent.contractId`
+
+the emitting contract (`C...`), absent for events from the host itself
+
+```ts
+contractId?: string;
+```
+
+**Source:** [src/base/events.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L14)
+
+#### `sorobanEvent.data`
+
+the event data, converted with [`scValToNative`](#scvaltonative)
+
+```ts
+data: any;
+```
+
+**Source:** [src/base/events.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L18)
+
+#### `sorobanEvent.topics`
+
+the event topics, each converted with [`scValToNative`](#scvaltonative)
+
+```ts
+topics: any[];
+```
+
+**Source:** [src/base/events.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L16)
+
+#### `sorobanEvent.type`
+
+the kind of event, from the XDR `ContractEventType`
+
+```ts
+type: "contract" | "system" | "diagnostic";
+```
+
+**Source:** [src/base/events.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L12)
 
 ### WasmCreateDetails
 

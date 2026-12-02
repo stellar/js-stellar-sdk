@@ -28,7 +28,7 @@ class BindingGenerator {
 ```ts
 // Create from a local WASM file
 const wasmBytes = fs.readFileSync("./my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
 
@@ -36,10 +36,10 @@ const bindings = generator.generate({ contractName: "my-contract" });
 
 ```ts
 // Create from a contract deployed on the network
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromContractId(
   "CABC...XYZ",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
@@ -136,7 +136,7 @@ static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
 
 **Returns**
 
-A Promise resolving to a new BindingGenerator instance
+A new BindingGenerator instance
 
 **Throws**
 
@@ -147,7 +147,7 @@ A Promise resolving to a new BindingGenerator instance
 
 ```ts
 const wasmBytes = fs.readFileSync("./target/wasm32-unknown-unknown/release/my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 ```
 
 **Source:** [src/bindings/generator.ts:219](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L219)
@@ -180,10 +180,10 @@ A Promise resolving to a new BindingGenerator instance
 **Example**
 
 ```ts
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromWasmHash(
   "a1b2c3...xyz",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 ```
 
