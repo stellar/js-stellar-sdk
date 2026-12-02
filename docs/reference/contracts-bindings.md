@@ -15,10 +15,10 @@ and compile-time type checking.
 
 ```ts
 class BindingGenerator {
-  static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   static fromSpec(spec: Spec): BindingGenerator;
   static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
-  static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   generate(options: GenerateOptions): GeneratedBindings;
 }
 ```
@@ -64,13 +64,13 @@ then parses the specification. If the contract is a Stellar Asset Contract (SAC)
 returns a generator with the standard SAC specification.
 
 ```ts
-static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`contractId`** — `string` (required) — The contract ID (C... address) of the deployed contract
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 
@@ -161,13 +161,13 @@ then parses the contract specification from it. Useful when you know
 the hash of an installed WASM but don't have the binary locally.
 
 ```ts
-static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`wasmHash`** — `string` (required) — The hex-encoded hash of the installed WASM blob
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 

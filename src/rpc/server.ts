@@ -1162,7 +1162,7 @@ export class RpcServer {
    * values for the given ledger keys
    *
    * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/getLedgerEntries | getLedgerEntries docs}
-   * @see RpcServer._getLedgerEntries
+   * @see rpc.Server._getLedgerEntries
    * @example
    * ```ts
    * const contractId = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";

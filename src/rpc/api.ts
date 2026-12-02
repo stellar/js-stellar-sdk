@@ -873,7 +873,7 @@ export namespace Api {
 
   /**
    * A callable method declared in a contract's spec, as returned by
-   * `RpcServer.getContractMethods`.
+   * `rpc.Server.getContractMethods`.
    */
   export interface ContractMethod {
     /** the on-chain method name */
