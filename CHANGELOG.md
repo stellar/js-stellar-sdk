@@ -24,6 +24,7 @@ A breaking change will get clearly marked in this log.
 * The `--headers <json>` flag of the `stellar-js generate` CLI and the `stellar-contract-bindings-typescript` plugin is deprecated in favor of `--rpc-header "Name: value"`. It still works and prints a warning ([#1897](https://github.com/stellar/js-stellar-sdk/pull/1897)).
 
 ### Fixed
+* `WebAuth.verifyChallengeTxThreshold()` ignores signers with zero weight ([#1936](https://github.com/stellar/js-stellar-sdk/pull/1936)).
 * A `contract.Client` method call, `contract.Client.invoke()` and `rpc.Server.queryContract()` build the map of contract error messages in linear time. Before, a spec with many error cases blocked the event loop for seconds on each call ([#1925](https://github.com/stellar/js-stellar-sdk/pull/1925)).
 * `scValToNative()` and `humanizeEvents()` keep the error type of an `scvError` that is not a contract error, in the new `errorType` field, for example `"sceStorage"`. A deep equality assertion or a snapshot of the result now sees the extra field ([#1918](https://github.com/stellar/js-stellar-sdk/pull/1918)).
 * `rpc.Server`, `contract.Client` and `AssembledTransaction` use the global `Config.setAllowHttp()` flag when the `allowHttp` option is not set, as `Horizon.Server` does. Before, they refused an `http:` URL unless the option was `true` ([#1922](https://github.com/stellar/js-stellar-sdk/pull/1922)).
