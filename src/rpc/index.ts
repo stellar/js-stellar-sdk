@@ -14,8 +14,13 @@ export {
   parseRawQueryEvents,
 } from "./parsers.js";
 export * from "./transaction.js";
-export { inspectChargedFees } from "./fees.js";
-export type { ChargedFees, ChargedFeesInput } from "./fees.js";
+export { feeRateFromStats, inspectChargedFees } from "./fees.js";
+export type {
+  ChargedFees,
+  ChargedFeesInput,
+  FeePercentile,
+  FeeRate,
+} from "./fees.js";
 export { inspectDiagnosticEvents } from "./diagnostics.js";
 export type {
   DiagnosticEventInfo,
