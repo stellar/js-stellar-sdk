@@ -17,6 +17,7 @@ export * from "./transaction.js";
 export { inspectChargedFees } from "./fees.js";
 export type { ChargedFees, ChargedFeesInput } from "./fees.js";
 export { inspectDiagnosticEvents } from "./diagnostics.js";
+export { preflightPayment } from "./payment_preflight.js";
 export type {
   PaymentPreflightRequest,
   PaymentPreflightResult,

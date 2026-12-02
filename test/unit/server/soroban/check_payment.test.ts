@@ -700,6 +700,20 @@ describe("checkPayment", () => {
       );
       expect(result.ok).toBe(true);
     });
+
+    // SEP-29 and Horizon's checkMemoRequired have no self-payment exemption.
+    it("reports a required memo on a self-payment", () => {
+      const self = account(SOURCE, 100n * XLM);
+      const result = check(
+        { destination: SOURCE },
+        {
+          sourceAccount: self,
+          destinationAccount: self,
+          memoEntry: memoEntry(SOURCE, "1"),
+        },
+      );
+      expect(codes(result)).toEqual(["memo-required"]);
+    });
   });
 
   it("gives every issue a non-empty fix", () => {

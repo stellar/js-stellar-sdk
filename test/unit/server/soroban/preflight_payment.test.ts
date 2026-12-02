@@ -11,7 +11,7 @@ import {
 import type { HttpClientResponse } from "../../../../src/http-client/index.js";
 import { serverUrl } from "../../../constants.js";
 
-const { Server } = rpc;
+const { Server, preflightPayment } = rpc;
 
 const RESERVE = 5_000_000;
 const XLM = 10_000_000n;
@@ -115,7 +115,7 @@ function setup() {
   return { server, mockPost };
 }
 
-describe("Server#preflightPayment", () => {
+describe("preflightPayment", () => {
   let server: ReturnType<typeof setup>["server"];
   let mockPost: ReturnType<typeof setup>["mockPost"];
   let rpcState: RpcState;
@@ -181,7 +181,7 @@ describe("Server#preflightPayment", () => {
       [accountKey(SOURCE), accountEntry(SOURCE, 100n * XLM)],
       [accountKey(DESTINATION), accountEntry(DESTINATION, 0n)],
     ]);
-    const result = await server.preflightPayment(nativeRequest);
+    const result = await preflightPayment(server, nativeRequest);
     expect(result).toEqual({ ok: true, issues: [] });
     expect(requestedKeys()).toEqual(
       [accountKey(SOURCE), accountKey(DESTINATION), memoKey(DESTINATION)]
@@ -198,7 +198,7 @@ describe("Server#preflightPayment", () => {
       [trustlineKey(SOURCE), trustlineEntry(SOURCE)],
       [trustlineKey(DESTINATION), trustlineEntry(DESTINATION, 0n)],
     ]);
-    const result = await server.preflightPayment({
+    const result = await preflightPayment(server, {
       ...nativeRequest,
       asset: USD,
     });
@@ -217,7 +217,7 @@ describe("Server#preflightPayment", () => {
   });
 
   it("does not ask for the issuer's own trustline", async () => {
-    await server.preflightPayment({
+    await preflightPayment(server, {
       ...nativeRequest,
       asset: USD,
       source: ISSUER,
@@ -228,12 +228,12 @@ describe("Server#preflightPayment", () => {
   });
 
   it("skips the memo key when the payment has a memo", async () => {
-    await server.preflightPayment({ ...nativeRequest, memo: Memo.text("x") });
+    await preflightPayment(server, { ...nativeRequest, memo: Memo.text("x") });
     expect(requestedKeys()).not.toContain(b64(memoKey(DESTINATION)));
   });
 
   it("skips the memo key for a muxed destination", async () => {
-    await server.preflightPayment({
+    await preflightPayment(server, {
       ...nativeRequest,
       destination: new MuxedAccount(
         new Account(DESTINATION, "0"),
@@ -246,7 +246,7 @@ describe("Server#preflightPayment", () => {
   });
 
   it("sends each key once when paying itself", async () => {
-    await server.preflightPayment({ ...nativeRequest, destination: SOURCE });
+    await preflightPayment(server, { ...nativeRequest, destination: SOURCE });
     const keys = requestedKeys();
     expect(new Set(keys).size).toBe(keys.length);
   });
@@ -257,7 +257,7 @@ describe("Server#preflightPayment", () => {
       [trustlineKey(SOURCE), trustlineEntry(SOURCE)],
       [accountKey(SOURCE), accountEntry(SOURCE, 100n * XLM)],
     ]);
-    const result = await server.preflightPayment({
+    const result = await preflightPayment(server, {
       ...nativeRequest,
       asset: USD,
     });
@@ -268,7 +268,7 @@ describe("Server#preflightPayment", () => {
   });
 
   it("reports missing accounts when no entries come back", async () => {
-    const result = await server.preflightPayment(nativeRequest);
+    const result = await preflightPayment(server, nativeRequest);
     expect(result.issues.map((i) => i.code)).toEqual([
       "source-not-found",
       "destination-not-found",
@@ -281,29 +281,29 @@ describe("Server#preflightPayment", () => {
       [accountKey(SOURCE), accountEntry(SOURCE, 11n * XLM)],
       [accountKey(DESTINATION), accountEntry(DESTINATION, 0n)],
     ]);
-    expect((await server.preflightPayment(nativeRequest)).ok).toBe(true);
+    expect((await preflightPayment(server, nativeRequest)).ok).toBe(true);
 
     rpcState.headerXdr = headerXdr(2 * RESERVE);
-    const result = await server.preflightPayment(nativeRequest);
+    const result = await preflightPayment(server, nativeRequest);
     expect(result.issues.map((i) => i.code)).toEqual(["source-underfunded"]);
   });
 
   // getLatestLedger carries the whole close meta (about 1 s on mainnet), and
   // only the XLM balance check reads the base reserve.
   it("does not call getLatestLedger for a non-native asset", async () => {
-    await server.preflightPayment({ ...nativeRequest, asset: USD });
+    await preflightPayment(server, { ...nativeRequest, asset: USD });
     expect(callsTo("getLedgerEntries")).toHaveLength(1);
     expect(callsTo("getLatestLedger")).toHaveLength(0);
   });
 
   it("does not call getLatestLedger for an XLM self-payment", async () => {
-    await server.preflightPayment({ ...nativeRequest, destination: SOURCE });
+    await preflightPayment(server, { ...nativeRequest, destination: SOURCE });
     expect(callsTo("getLatestLedger")).toHaveLength(0);
   });
 
   it("throws a clear TypeError when the response has no headerXdr", async () => {
     rpcState.headerXdr = undefined;
-    await expect(server.preflightPayment(nativeRequest)).rejects.toThrow(
+    await expect(preflightPayment(server, nativeRequest)).rejects.toThrow(
       "invalid getLatestLedger response missing fields: headerXdr",
     );
   });
@@ -323,7 +323,7 @@ describe("Server#preflightPayment", () => {
           });
         }),
     );
-    const pending = server.preflightPayment(nativeRequest);
+    const pending = preflightPayment(server, nativeRequest);
     await Promise.resolve();
     expect(callsTo("getLedgerEntries")).toHaveLength(1);
     expect(callsTo("getLatestLedger")).toHaveLength(1);
@@ -333,7 +333,7 @@ describe("Server#preflightPayment", () => {
 
   it("throws on invalid input before any request", async () => {
     await expect(
-      server.preflightPayment({ ...nativeRequest, amount: "-1" }),
+      preflightPayment(server, { ...nativeRequest, amount: "-1" }),
     ).rejects.toThrow(TypeError);
     expect(mockPost).not.toHaveBeenCalled();
   });
@@ -345,7 +345,7 @@ describe("Server#preflightPayment", () => {
         ? Promise.reject(new Error("network down"))
         : respondWith(url, body, config),
     );
-    await expect(server.preflightPayment(nativeRequest)).rejects.toThrow(
+    await expect(preflightPayment(server, nativeRequest)).rejects.toThrow(
       "network down",
     );
   });
@@ -357,7 +357,7 @@ describe("Server#preflightPayment", () => {
         ? Promise.reject(new Error("rpc error"))
         : respondWith(url, body, config),
     );
-    await expect(server.preflightPayment(nativeRequest)).rejects.toThrow(
+    await expect(preflightPayment(server, nativeRequest)).rejects.toThrow(
       "rpc error",
     );
   });
