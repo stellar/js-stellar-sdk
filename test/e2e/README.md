@@ -27,6 +27,15 @@ To pull the latest changes from the test contracts repository:
 git submodule update --remote test-contracts
 ```
 
+The contracts build with `--locked` from `test-contracts.Cargo.lock`, which pins every crate version. If the update changes dependencies, the build fails until you make a new lock file:
+
+```bash
+(cd test-contracts && cargo generate-lockfile)
+cp test-contracts/Cargo.lock test-contracts.Cargo.lock
+```
+
+Review the version changes in `test-contracts.Cargo.lock` before you commit it. A new crate version runs its build scripts in CI.
+
 ## Environment Configuration
 
 The tests read configuration from a `.env` file in this directory. Create one with the following variables:
@@ -83,6 +92,7 @@ The initialization script tracks changes to the test contracts via git hash. Con
 
 - Any required WASM file is missing
 - The git hash of `test-contracts/` has changed
+- The git hash of `test-contracts.Cargo.lock` has changed
 
 The build hash is stored in `.last_build_hash` (git-ignored).
 
