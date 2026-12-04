@@ -27,10 +27,13 @@ To pull the latest changes from the test contracts repository:
 git submodule update --remote test-contracts
 ```
 
-The contracts build with `--locked` from `test-contracts.Cargo.lock`, which pins every crate version. If the update changes dependencies, the build fails until you make a new lock file:
+Stage the update (`git add test-contracts`), so the next run rebuilds the contracts.
+
+The contracts build with `--locked` from `test-contracts.Cargo.lock`, which pins every crate version. If the update changes dependencies, the build fails until you update the lock file. These commands keep the existing pins and add only what the update needs:
 
 ```bash
-(cd test-contracts && cargo generate-lockfile)
+cp test-contracts.Cargo.lock test-contracts/Cargo.lock
+(cd test-contracts && cargo metadata --format-version 1 > /dev/null)
 cp test-contracts/Cargo.lock test-contracts.Cargo.lock
 ```
 

@@ -68,7 +68,8 @@ wasm_files=(
 )
 
 get_test_contracts_git_hash() {
-    git ls-files -s "$contracts_dir" "$dirname/test-contracts.Cargo.lock" | cut -d ' ' -f 2
+    git ls-files -s "$contracts_dir" | cut -d ' ' -f 2
+    git hash-object "$dirname/test-contracts.Cargo.lock"
 }
 
 # Get the current git hash
