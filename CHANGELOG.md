@@ -4,6 +4,9 @@ A breaking change will get clearly marked in this log.
 
 ## Unreleased
 
+### Added
+* `rpc.Server.prepareTransaction()` takes the simulation options of `simulateTransaction()`. Its second argument is now the `useUpgradedAuth` boolean, as before, or an `rpc.Server.PrepareTransactionOptions` object with `addlResources`, `authMode` and `useUpgradedAuth`.
+
 ### Fixed
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
 
