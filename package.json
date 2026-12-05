@@ -150,7 +150,7 @@
   "devDependencies": {
     "@astrojs/markdown-remark": "^7.3.4",
     "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.7",
+    "@astrojs/starlight": "^0.43.1",
     "@eslint/compat": "^1.4.1",
     "@eslint/js": "^9.39.4",
     "@noble/curves": "^2.2.0",
@@ -202,7 +202,7 @@
     "@noble/hashes": "^2.2.0",
     "@stellar/js-xdr": "^5.0.0",
     "@types/json-schema": "^7.0.15",
-    "axios": "1.20.0",
+    "axios": "1.21.1",
     "bignumber.js": "^11.1.4",
     "commander": "^14.0.3",
     "eventsource": "^4.1.0",
