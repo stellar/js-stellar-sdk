@@ -87,6 +87,82 @@ export function sanitizeIdentifier(identifier: string): string {
 }
 
 /**
+ * Property names that a contract function must not take on a `contract.Client`
+ * instance: its own members, `then` (an `await` would call the contract),
+ * `toJSON` (`JSON.stringify` would call it), and the inherited
+ * `Object.prototype` names.
+ */
+export const RESERVED_CLIENT_NAMES: ReadonlySet<string> = new Set([
+  "spec",
+  "options",
+  "txFromJson",
+  "txFromJSON",
+  "txFromXDR",
+  "then",
+  "toJSON",
+  // Missing from the list below under `node --disable-proto=delete`, but a
+  // generated `__proto__:` literal key still sets the prototype.
+  "__proto__",
+  ...Object.getOwnPropertyNames(Object.prototype),
+]);
+
+/** Why a contract function gets no client property. */
+export type NoMethodReason = "constructor" | "reserved" | "shared";
+
+/** The result of {@link clientMethodNames}. */
+export type ClientMethodNames = {
+  /** The sanitized property name of each function, mapped to its raw name */
+  methods: Map<string, string>;
+  /** Each raw name with no property, mapped to the reason */
+  skipped: Map<string, NoMethodReason>;
+};
+
+/**
+ * Map each client property to the contract function it calls. It never
+ * throws. `__constructor`, functions whose property is in `reserved`, and
+ * functions whose property another function name also maps to get no
+ * property, so a call never reaches a function the caller did not name.
+ * @param names - The raw contract function names, in spec order
+ * @param reserved - Property names that a contract function must not take
+ * @returns The property of each function, and the reason for each function
+ * without one
+ */
+export function clientMethodNames(
+  names: string[],
+  reserved: ReadonlySet<string> = RESERVED_CLIENT_NAMES,
+): ClientMethodNames {
+  const methods = new Map<string, string>();
+  const skipped = new Map<string, NoMethodReason>();
+  // Properties that two different raw names map to.
+  const shared = new Set<string>();
+  for (const name of names) {
+    const property = sanitizeIdentifier(name);
+    if (name === "__constructor") {
+      skipped.set(name, "constructor");
+      continue;
+    }
+    if (reserved.has(property)) {
+      skipped.set(name, "reserved");
+      continue;
+    }
+    if (shared.has(property)) {
+      skipped.set(name, "shared");
+      continue;
+    }
+    const owner = methods.get(property);
+    if (owner === undefined) {
+      methods.set(property, name);
+    } else if (owner !== name) {
+      methods.delete(property);
+      shared.add(property);
+      skipped.set(owner, "shared");
+      skipped.set(name, "shared");
+    }
+  }
+  return { methods, skipped };
+}
+
+/**
  * Escape a string for safe interpolation inside a double-quoted JavaScript string literal.
  */
 export function escapeStringLiteral(str: string): string {

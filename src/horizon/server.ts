@@ -11,7 +11,8 @@ import {
 
 import type { TransactionBuilder } from "../base/index.js";
 import { CallBuilder } from "./call_builder.js";
-import { Config } from "../config.js";
+import type { Config } from "../config.js";
+import { assertSecureUrl } from "../utils/url.js";
 import {
   AccountRequiresMemoError,
   BadResponseError,
@@ -108,11 +109,6 @@ export class HorizonServer {
   constructor(serverURL: string, opts: HorizonServer.Options = {}) {
     this.serverURL = new URL(serverURL);
 
-    const allowHttp =
-      typeof opts.allowHttp === "undefined"
-        ? Config.isAllowHttp()
-        : opts.allowHttp;
-
     const customHeaders: Record<string, string> = {};
 
     if (opts.appName) {
@@ -130,9 +126,11 @@ export class HorizonServer {
 
     this.httpClient = createHttpClient(customHeaders);
 
-    if (this.serverURL.protocol !== "https:" && !allowHttp) {
-      throw new Error("Cannot connect to insecure horizon server");
-    }
+    assertSecureUrl(
+      this.serverURL,
+      opts.allowHttp,
+      "Cannot connect to insecure horizon server",
+    );
   }
 
   /**
@@ -149,9 +147,9 @@ export class HorizonServer {
    *
    * @example
    * ```ts
-   * const transaction = new StellarSdk.TransactionBuilder(accountId, {
-   *   fee: await StellarSdk.Server.fetchBaseFee(),
-   *   timebounds: await StellarSdk.Server.fetchTimebounds(100)
+   * const transaction = new StellarSdk.TransactionBuilder(account, {
+   *   fee: "<your max fee per operation, in stroops>",
+   *   timebounds: await server.fetchTimebounds(100)
    * })
    *   .addOperation(operation)
    *   // normally we would need to call setTimeout here, but setting timebounds
@@ -198,9 +196,8 @@ export class HorizonServer {
   }
 
   /**
-   * Fetch the base fee. Since this hits the server, if the server call fails,
-   * you might get an error. You should be prepared to use a default value if
-   * that happens!
+   * Fetch the last ledger's base fee: the network minimum, not a recommended
+   * fee. For a fee that keeps up with demand, use {@link feeStats}.
    * @returns Promise that resolves to the base fee.
    */
   public async fetchBaseFee(): Promise<number> {

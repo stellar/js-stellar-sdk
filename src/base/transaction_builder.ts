@@ -69,18 +69,11 @@ function checkResourceFee(resourceFee: bigint): void {
   }
 }
 
-const SOROBAN_OPERATION_TYPES: ReadonlySet<string> = new Set([
-  "invokeHostFunction",
-  "extendFootprintTtl",
-  "restoreFootprint",
-]);
-
 /**
- * Minimum base fee for transactions. If this fee is below the network
- * minimum, the transaction will fail. The more operations in the
- * transaction, the greater the required fee. Use
- * `Horizon.Server.fetchBaseFee()` to get an accurate value of minimum
- * transaction fee on the network.
+ * The network's minimum per-operation fee, in stroops. It is a floor, not a
+ * recommended fee: a transaction bidding only this gets outbid when the network
+ * is busy. Base your `fee` on recent fee stats (`Horizon.Server.feeStats()` or
+ * `rpc.Server.getFeeStats()`), capped at what you're willing to pay.
  *
  * @see [Fees](https://developers.stellar.org/docs/glossary/fees/)
  */
@@ -150,35 +143,34 @@ export interface TransactionBuilderOptions {
 }
 
 /**
- * <p>Transaction builder helps constructs a new `{@link Transaction}` using the
+ * Transaction builder helps constructs a new `{@link Transaction}` using the
  * given {@link Account} as the transaction's "source account". The transaction
  * will use the current sequence number of the given account as its sequence
  * number and increment the given account's sequence number by one. The given
  * source account must include a private key for signing the transaction or an
- * error will be thrown.</p>
+ * error will be thrown.
  *
- * <p>Operations can be added to the transaction via their corresponding builder
+ * Operations can be added to the transaction via their corresponding builder
  * methods, and each returns the TransactionBuilder object so they can be
  * chained together. After adding the desired operations, call the `build()`
  * method on the `TransactionBuilder` to return a fully constructed
  * {@link Transaction} that can be signed. The returned transaction will contain the
  * sequence number of the source account and include the signature from the
- * source account.</p>
+ * source account.
  *
- * <p><strong>Be careful about unsubmitted transactions!</strong> When you build
+ * **Be careful about unsubmitted transactions!** When you build
  * a transaction, `stellar-sdk` automatically increments the source account's
  * sequence number. If you end up not submitting this transaction and submitting
  * another one instead, it'll fail due to the sequence number being wrong. So if
  * you decide not to use a built transaction, make sure to update the source
- * account's sequence number with
- * [Server.loadAccount](https://stellar.github.io/js-stellar-sdk/Server.html#loadAccount)
- * before creating another transaction.</p>
+ * account's sequence number with {@link Horizon.Server.loadAccount} before
+ * creating another transaction.
  *
- * <p>The following code example creates a new transaction with {@link
+ * The following code example creates a new transaction with {@link
  * Operation.createAccount} and {@link Operation.payment} operations. The
  * Transaction's source account first funds `destinationA`, then sends a payment
  * to `destinationB`. The built transaction is then signed by
- * `sourceKeypair`.</p>
+ * `sourceKeypair`.
  *
  * ```
  * var transaction = new TransactionBuilder(source, { fee, networkPassphrase: Networks.TESTNET })
@@ -991,17 +983,18 @@ export class TransactionBuilder {
     return this.addOperation(operation);
   }
 
-  // Core rejects any Soroban transaction with a muxed source account.
+  // Core rejects an invokeHostFunction transaction with a muxed source
+  // account. extendFootprintTtl and restoreFootprint are not restricted.
   private assertSorobanSourceNotMuxed(): void {
     if (StrKey.isValidMed25519PublicKey(this.source.accountId())) {
       throw new Error(
-        "Soroban transactions cannot use a muxed source account; use the base account",
+        "invokeHostFunction transactions cannot use a muxed source account; use the base account",
       );
     }
   }
 
   // Core also rejects a muxed operation source and a memo.
-  private assertValidSoroban(): void {
+  private assertValidInvokeHostFunction(): void {
     this.assertSorobanSourceNotMuxed();
     if (
       this.operations.some(
@@ -1009,11 +1002,11 @@ export class TransactionBuilder {
       )
     ) {
       throw new Error(
-        "Soroban operations cannot use a muxed source account; use the base account",
+        "invokeHostFunction operations cannot use a muxed source account; use the base account",
       );
     }
     if (this.memo.type !== "none") {
-      throw new Error("Soroban transactions cannot have a memo");
+      throw new Error("invokeHostFunction transactions cannot have a memo");
     }
   }
 
@@ -1021,17 +1014,14 @@ export class TransactionBuilder {
    * Builds the transaction and increments the source account's sequence
    * number by 1.
    *
-   * @throws If a Soroban transaction has a muxed (`M...`) source account,
-   *    on the transaction or an operation, or has a memo. Also if the Soroban
-   *    data's `resourceFee` is below 0, or if the total fee is above the uint32
-   *    maximum.
+   * @throws If an `invokeHostFunction` transaction has a muxed (`M...`) source
+   *    account, on the transaction or an operation, or has a memo. Also if the
+   *    Soroban data's `resourceFee` is below 0, or if the total fee is above
+   *    the uint32 maximum.
    */
   build(): Transaction {
-    const isSoroban =
-      this.sorobanData !== null ||
-      this.operations.some((op) => SOROBAN_OPERATION_TYPES.has(op.body.type));
-    if (isSoroban) {
-      this.assertValidSoroban();
+    if (this.operations.some((op) => op.body.type === "invokeHostFunction")) {
+      this.assertValidInvokeHostFunction();
     }
 
     const sequenceNumber = new BigNumber(this.source.sequenceNumber()).plus(1);
