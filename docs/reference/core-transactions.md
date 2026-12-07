@@ -135,11 +135,10 @@ const AuthRevocableFlag: number
 
 ## BASE_FEE
 
-Minimum base fee for transactions. If this fee is below the network
-minimum, the transaction will fail. The more operations in the
-transaction, the greater the required fee. Use
-`Horizon.Server.fetchBaseFee()` to get an accurate value of minimum
-transaction fee on the network.
+The network's minimum per-operation fee, in stroops. It is a floor, not a
+recommended fee: a transaction bidding only this gets outbid when the network
+is busy. Base your `fee` on recent fee stats (`Horizon.Server.feeStats()` or
+`rpc.Server.getFeeStats()`), capped at what you're willing to pay.
 
 ```ts
 const BASE_FEE: "100"
@@ -149,7 +148,7 @@ const BASE_FEE: "100"
 
 - [Fees](https://developers.stellar.org/docs/glossary/fees/)
 
-**Source:** [src/base/transaction_builder.ts:87](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L87)
+**Source:** [src/base/transaction_builder.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L80)
 
 ## FeeBumpTransaction
 
@@ -2287,7 +2286,7 @@ const TimeoutInfinite: 0
 - - [`TransactionBuilder#setTimeout`](#transactionbuildersettimeouttimeoutseconds)
  - [Timeout](https://developers.stellar.org/api/resources/transactions/post/)
 
-**Source:** [src/base/transaction_builder.ts:93](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L93)
+**Source:** [src/base/transaction_builder.ts:86](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L86)
 
 ## Transaction
 
@@ -2680,34 +2679,33 @@ toXDR(): string;
 
 ## TransactionBuilder
 
-<p>Transaction builder helps constructs a new [`Transaction`](#transaction) using the
+Transaction builder helps constructs a new [`Transaction`](#transaction) using the
 given [`Account`](#account) as the transaction's "source account". The transaction
 will use the current sequence number of the given account as its sequence
 number and increment the given account's sequence number by one. The given
 source account must include a private key for signing the transaction or an
-error will be thrown.</p>
+error will be thrown.
 
-<p>Operations can be added to the transaction via their corresponding builder
+Operations can be added to the transaction via their corresponding builder
 methods, and each returns the TransactionBuilder object so they can be
 chained together. After adding the desired operations, call the `build()`
 method on the `TransactionBuilder` to return a fully constructed
 [`Transaction`](#transaction) that can be signed. The returned transaction will contain the
 sequence number of the source account and include the signature from the
-source account.</p>
+source account.
 
-<p><strong>Be careful about unsubmitted transactions!</strong> When you build
+**Be careful about unsubmitted transactions!** When you build
 a transaction, `stellar-sdk` automatically increments the source account's
 sequence number. If you end up not submitting this transaction and submitting
 another one instead, it'll fail due to the sequence number being wrong. So if
 you decide not to use a built transaction, make sure to update the source
-account's sequence number with
-[Server.loadAccount](https://stellar.github.io/js-stellar-sdk/Server.html#loadAccount)
-before creating another transaction.</p>
+account's sequence number with [`Horizon.Server.loadAccount`](/reference/network-horizon/#serverloadaccountaccountid) before
+creating another transaction.
 
-<p>The following code example creates a new transaction with [`Operation.createAccount`](#operationcreateaccount) and [`Operation.payment`](#operationpayment) operations. The
+The following code example creates a new transaction with [`Operation.createAccount`](#operationcreateaccount) and [`Operation.payment`](#operationpayment) operations. The
 Transaction's source account first funds `destinationA`, then sends a payment
 to `destinationB`. The built transaction is then signed by
-`sourceKeypair`.</p>
+`sourceKeypair`.
 
 ```
 var transaction = new TransactionBuilder(source, { fee, networkPassphrase: Networks.TESTNET })
@@ -2765,7 +2763,7 @@ class TransactionBuilder {
 }
 ```
 
-**Source:** [src/base/transaction_builder.ts:201](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L201)
+**Source:** [src/base/transaction_builder.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L193)
 
 ### `new TransactionBuilder(sourceAccount, opts)`
 
@@ -2778,7 +2776,7 @@ constructor(sourceAccount: TransactionSource, opts: TransactionBuilderOptions = 
 - **`sourceAccount`** — `TransactionSource` (required) — source account for this transaction
 - **`opts`** — `TransactionBuilderOptions` (optional) (default: `...`) — options object (see `TransactionBuilderOptions`)
 
-**Source:** [src/base/transaction_builder.ts:222](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L222)
+**Source:** [src/base/transaction_builder.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L214)
 
 ### `TransactionBuilder.buildFeeBumpTransaction(feeSource, baseFee, innerTx, networkPassphrase)`
 
@@ -2810,7 +2808,7 @@ static buildFeeBumpTransaction(feeSource: string | Keypair, baseFee: string, inn
 
 - https://developers.stellar.org/docs/glossary/fee-bumps/#replace-by-fee
 
-**Source:** [src/base/transaction_builder.ts:1212](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1212)
+**Source:** [src/base/transaction_builder.ts:1202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1202)
 
 ### `TransactionBuilder.cloneFrom(tx, opts)`
 
@@ -2838,7 +2836,7 @@ static cloneFrom(tx: Transaction, opts: Partial<TransactionBuilderOptions> = {})
 
 - If the transaction's `resourceFee` is below 0 or above 2^50.
 
-**Source:** [src/base/transaction_builder.ts:332](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L332)
+**Source:** [src/base/transaction_builder.ts:324](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L324)
 
 ### `TransactionBuilder.fromXdr(envelope, networkPassphrase)`
 
@@ -2857,7 +2855,7 @@ static fromXdr(envelope: string | TransactionEnvelope, networkPassphrase: string
       Stellar network (e.g. "Public Global Stellar Network ; September
       2015"), see [`Networks`](#networks).
 
-**Source:** [src/base/transaction_builder.ts:1328](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1328)
+**Source:** [src/base/transaction_builder.ts:1318](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1318)
 
 ### `TransactionBuilder.fromXDR(envelope, networkPassphrase)`
 
@@ -2873,7 +2871,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 - **`envelope`** — `string | TransactionEnvelope` (required)
 - **`networkPassphrase`** — `string` (required)
 
-**Source:** [src/base/transaction_builder.ts:1347](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1347)
+**Source:** [src/base/transaction_builder.ts:1337](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1337)
 
 ### `transactionBuilder.baseFee`
 
@@ -2881,7 +2879,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 baseFee: string;
 ```
 
-**Source:** [src/base/transaction_builder.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L204)
+**Source:** [src/base/transaction_builder.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L196)
 
 ### `transactionBuilder.extraSigners`
 
@@ -2889,7 +2887,7 @@ baseFee: string;
 extraSigners: string[] | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:213](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L213)
+**Source:** [src/base/transaction_builder.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L205)
 
 ### `transactionBuilder.ledgerbounds`
 
@@ -2897,7 +2895,7 @@ extraSigners: string[] | null;
 ledgerbounds: { maxLedger?: number; minLedger?: number } | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:209](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L209)
+**Source:** [src/base/transaction_builder.ts:201](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L201)
 
 ### `transactionBuilder.memo`
 
@@ -2905,7 +2903,7 @@ ledgerbounds: { maxLedger?: number; minLedger?: number } | null;
 memo: Memo;
 ```
 
-**Source:** [src/base/transaction_builder.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L214)
+**Source:** [src/base/transaction_builder.ts:206](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L206)
 
 ### `transactionBuilder.minAccountSequence`
 
@@ -2913,7 +2911,7 @@ memo: Memo;
 minAccountSequence: string | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L210)
+**Source:** [src/base/transaction_builder.ts:202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L202)
 
 ### `transactionBuilder.minAccountSequenceAge`
 
@@ -2921,7 +2919,7 @@ minAccountSequence: string | null;
 minAccountSequenceAge: bigint | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L211)
+**Source:** [src/base/transaction_builder.ts:203](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L203)
 
 ### `transactionBuilder.minAccountSequenceLedgerGap`
 
@@ -2929,7 +2927,7 @@ minAccountSequenceAge: bigint | null;
 minAccountSequenceLedgerGap: number | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:212](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L212)
+**Source:** [src/base/transaction_builder.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L204)
 
 ### `transactionBuilder.networkPassphrase`
 
@@ -2937,7 +2935,7 @@ minAccountSequenceLedgerGap: number | null;
 networkPassphrase: string | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:215](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L215)
+**Source:** [src/base/transaction_builder.ts:207](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L207)
 
 ### `transactionBuilder.operations`
 
@@ -2945,7 +2943,7 @@ networkPassphrase: string | null;
 operations: Operation[];
 ```
 
-**Source:** [src/base/transaction_builder.ts:203](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L203)
+**Source:** [src/base/transaction_builder.ts:195](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L195)
 
 ### `transactionBuilder.sorobanData`
 
@@ -2953,7 +2951,7 @@ operations: Operation[];
 sorobanData: SorobanTransactionData | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:216](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L216)
+**Source:** [src/base/transaction_builder.ts:208](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L208)
 
 ### `transactionBuilder.source`
 
@@ -2961,7 +2959,7 @@ sorobanData: SorobanTransactionData | null;
 source: TransactionSource;
 ```
 
-**Source:** [src/base/transaction_builder.ts:202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L202)
+**Source:** [src/base/transaction_builder.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L194)
 
 ### `transactionBuilder.timebounds`
 
@@ -2969,7 +2967,7 @@ source: TransactionSource;
 timebounds: { maxTime?: string | number | Date; minTime?: string | number | Date } | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L205)
+**Source:** [src/base/transaction_builder.ts:197](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L197)
 
 ### `transactionBuilder.addMemo(memo)`
 
@@ -2983,7 +2981,7 @@ addMemo(memo: Memo): TransactionBuilder;
 
 - **`memo`** — `Memo` (required) — [`Memo`](#memo) object
 
-**Source:** [src/base/transaction_builder.ts:468](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L468)
+**Source:** [src/base/transaction_builder.ts:460](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L460)
 
 ### `transactionBuilder.addOperation(operation)`
 
@@ -2997,7 +2995,7 @@ addOperation(operation: Operation): TransactionBuilder;
 
 - **`operation`** — `Operation` (required) — The xdr operation object, use `Operation` static methods.
 
-**Source:** [src/base/transaction_builder.ts:430](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L430)
+**Source:** [src/base/transaction_builder.ts:422](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L422)
 
 ### `transactionBuilder.addOperationAt(operation, index)`
 
@@ -3012,7 +3010,7 @@ addOperationAt(operation: Operation, index: number): TransactionBuilder;
 - **`operation`** — `Operation` (required) — The xdr operation object to add, use [`Operation`](#operation) static methods.
 - **`index`** — `number` (required) — The index at which to insert the operation.
 
-**Source:** [src/base/transaction_builder.ts:441](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L441)
+**Source:** [src/base/transaction_builder.ts:433](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L433)
 
 ### `transactionBuilder.addSacTransferOperation(destination, asset, amount, sorobanFees)`
 
@@ -3035,7 +3033,7 @@ addSacTransferOperation(destination: string, asset: Asset, amount: string | bigi
 
 - If the builder's source is a muxed (`M...`) account.
 
-**Source:** [src/base/transaction_builder.ts:778](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L778)
+**Source:** [src/base/transaction_builder.ts:770](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L770)
 
 ### `transactionBuilder.build()`
 
@@ -3048,12 +3046,12 @@ build(): Transaction;
 
 **Throws**
 
-- If a Soroban transaction has a muxed (`M...`) source account,
-   on the transaction or an operation, or has a memo. Also if the Soroban
-   data's `resourceFee` is below 0, or if the total fee is above the uint32
-   maximum.
+- If an `invokeHostFunction` transaction has a muxed (`M...`) source
+   account, on the transaction or an operation, or has a memo. Also if the
+   Soroban data's `resourceFee` is below 0, or if the total fee is above
+   the uint32 maximum.
 
-**Source:** [src/base/transaction_builder.ts:1029](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1029)
+**Source:** [src/base/transaction_builder.ts:1022](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1022)
 
 ### `transactionBuilder.clearOperationAt(index)`
 
@@ -3067,7 +3065,7 @@ clearOperationAt(index: number): TransactionBuilder;
 
 - **`index`** — `number` (required) — The index of the operation to remove.
 
-**Source:** [src/base/transaction_builder.ts:459](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L459)
+**Source:** [src/base/transaction_builder.ts:451](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L451)
 
 ### `transactionBuilder.clearOperations()`
 
@@ -3077,7 +3075,7 @@ Removes the operations from the builder (useful when cloning).
 clearOperations(): TransactionBuilder;
 ```
 
-**Source:** [src/base/transaction_builder.ts:449](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L449)
+**Source:** [src/base/transaction_builder.ts:441](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L441)
 
 ### `transactionBuilder.hasV2Preconditions()`
 
@@ -3087,7 +3085,7 @@ Checks whether any v2 preconditions have been set on this builder.
 hasV2Preconditions(): boolean;
 ```
 
-**Source:** [src/base/transaction_builder.ts:1177](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1177)
+**Source:** [src/base/transaction_builder.ts:1167](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1167)
 
 ### `transactionBuilder.setExtraSigners(extraSigners)`
 
@@ -3104,7 +3102,7 @@ setExtraSigners(extraSigners: string[]): TransactionBuilder;
 
 - **`extraSigners`** — `string[]` (required) — required extra signers (as [`StrKey`](/reference/core-keys/#strkey)s)
 
-**Source:** [src/base/transaction_builder.ts:711](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L711)
+**Source:** [src/base/transaction_builder.ts:703](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L703)
 
 ### `transactionBuilder.setLedgerbounds(minLedger, maxLedger)`
 
@@ -3125,7 +3123,7 @@ setLedgerbounds(minLedger: number, maxLedger: number): TransactionBuilder;
       before. Cannot be negative. If the value is `0`, the transaction is
       valid indefinitely.
 
-**Source:** [src/base/transaction_builder.ts:597](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L597)
+**Source:** [src/base/transaction_builder.ts:589](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L589)
 
 ### `transactionBuilder.setMinAccountSequence(minAccountSequence)`
 
@@ -3151,7 +3149,7 @@ setMinAccountSequence(minAccountSequence: string): TransactionBuilder;
       default), the transaction is valid when
       `sourceAccount's sequence number == tx.seqNum - 1`.
 
-**Source:** [src/base/transaction_builder.ts:636](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L636)
+**Source:** [src/base/transaction_builder.ts:628](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L628)
 
 ### `transactionBuilder.setMinAccountSequenceAge(durationInSeconds)`
 
@@ -3170,7 +3168,7 @@ setMinAccountSequenceAge(durationInSeconds: bigint): TransactionBuilder;
       will become valid. If the value is `0`, the transaction is unrestricted
       by the account sequence age. Cannot be negative.
 
-**Source:** [src/base/transaction_builder.ts:658](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L658)
+**Source:** [src/base/transaction_builder.ts:650](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L650)
 
 ### `transactionBuilder.setMinAccountSequenceLedgerGap(gap)`
 
@@ -3189,7 +3187,7 @@ setMinAccountSequenceLedgerGap(gap: number): TransactionBuilder;
       If the value is `0`, the transaction is unrestricted by the account
       sequence ledger. Cannot be negative.
 
-**Source:** [src/base/transaction_builder.ts:687](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L687)
+**Source:** [src/base/transaction_builder.ts:679](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L679)
 
 ### `transactionBuilder.setNetworkPassphrase(networkPassphrase)`
 
@@ -3204,7 +3202,7 @@ setNetworkPassphrase(networkPassphrase: string): TransactionBuilder;
 - **`networkPassphrase`** — `string` (required) — passphrase of the target Stellar
       network (e.g. "Public Global Stellar Network ; September 2015").
 
-**Source:** [src/base/transaction_builder.ts:737](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L737)
+**Source:** [src/base/transaction_builder.ts:729](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L729)
 
 ### `transactionBuilder.setSorobanData(sorobanData)`
 
@@ -3232,7 +3230,7 @@ setSorobanData(sorobanData: string | SorobanTransactionData): TransactionBuilder
 
 - [`SorobanDataBuilder`](/reference/core-soroban-primitives/#sorobandatabuilder)
 
-**Source:** [src/base/transaction_builder.ts:759](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L759)
+**Source:** [src/base/transaction_builder.ts:751](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L751)
 
 ### `transactionBuilder.setTimebounds(minEpochOrDate, maxEpochOrDate)`
 
@@ -3256,7 +3254,7 @@ setTimebounds(minEpochOrDate: number | Date, maxEpochOrDate: number | Date): Tra
       Can't be negative. If the value is `0`, the transaction is valid
       indefinitely.
 
-**Source:** [src/base/transaction_builder.ts:548](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L548)
+**Source:** [src/base/transaction_builder.ts:540](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L540)
 
 ### `transactionBuilder.setTimeout(timeoutSeconds)`
 
@@ -3297,7 +3295,7 @@ setTimeout(timeoutSeconds: number): TransactionBuilder;
 - - [`TimeoutInfinite`](#timeoutinfinite)
  - https://developers.stellar.org/docs/tutorials/handling-errors/
 
-**Source:** [src/base/transaction_builder.ts:503](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L503)
+**Source:** [src/base/transaction_builder.ts:495](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L495)
 
 ## XdrLargeInt
 
@@ -4901,7 +4899,7 @@ interface SorobanFees {
 }
 ```
 
-**Source:** [src/base/transaction_builder.ts:98](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L98)
+**Source:** [src/base/transaction_builder.ts:91](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L91)
 
 #### `sorobanFees.instructions`
 
@@ -4911,7 +4909,7 @@ The number of instructions executed by the transaction.
 instructions: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:100](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L100)
+**Source:** [src/base/transaction_builder.ts:93](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L93)
 
 #### `sorobanFees.readBytes`
 
@@ -4921,7 +4919,7 @@ The number of bytes read from the ledger by the transaction.
 readBytes: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:102](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L102)
+**Source:** [src/base/transaction_builder.ts:95](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L95)
 
 #### `sorobanFees.resourceFee`
 
@@ -4931,7 +4929,7 @@ The fee to be paid for the transaction, in stroops.
 resourceFee: bigint;
 ```
 
-**Source:** [src/base/transaction_builder.ts:106](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L106)
+**Source:** [src/base/transaction_builder.ts:99](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L99)
 
 #### `sorobanFees.writeBytes`
 
@@ -4941,7 +4939,7 @@ The number of bytes written to the ledger by the transaction.
 writeBytes: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:104](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L104)
+**Source:** [src/base/transaction_builder.ts:97](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L97)
 
 ### TransactionSource
 

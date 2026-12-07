@@ -3,6 +3,7 @@ import { xdr, contract } from "../../../src/index.js";
 import { TypeGenerator } from "../../../src/bindings/types.js";
 import { ClientGenerator } from "../../../src/bindings/client.js";
 import { BindingGenerator } from "../../../src/bindings/generator.js";
+import { clientMethodNames } from "../../../src/bindings/utils.js";
 
 const { Spec } = contract;
 
@@ -314,5 +315,233 @@ describe("bindings generated-name collision resolution", () => {
     // Also stable within a single generator instance (memoized resolution).
     const generator = new TypeGenerator(spec);
     expect(generator.generate()).toBe(generator.generate());
+  });
+});
+
+describe("bindings client method names", () => {
+  const generate = (...names: string[]) =>
+    new ClientGenerator(new Spec(names.map(funcEntry))).generate();
+
+  // Method names in the generated `interface Client` and keys of `fromJson`.
+  const generatedNames = (output: string) => ({
+    methods: [
+      ...(
+        output.match(/export interface Client \{[\s\S]*?\n\}/)?.[0] ?? ""
+      ).matchAll(/^ {2}(\w+)\(/gm),
+    ].map((m) => m[1]),
+    fromJson: [...output.matchAll(/(\w+) : this\.txFromJson/g)].map(
+      (m) => m[1],
+    ),
+  });
+
+  it.each([
+    ["delete", "delete_"],
+    ["__", "___"],
+    ["safe-withdraw", "safe_withdraw"],
+  ])("leaves out both %j and %j when they map to one name", (first, second) => {
+    expect(generatedNames(generate(first, second, "other"))).toEqual({
+      methods: ["other"],
+      fromJson: ["other"],
+    });
+  });
+
+  it.each([
+    "fromJson",
+    "fromJSON",
+    "then",
+    "toJSON",
+    "toString",
+    "__proto__",
+    "spec",
+  ])("leaves out a function that maps to the reserved name %j", (name) => {
+    expect(generatedNames(generate(name, "other"))).toEqual({
+      methods: ["other"],
+      fromJson: ["other"],
+    });
+  });
+
+  it("reserves every member of contract.Client", () => {
+    const client = new contract.Client(new Spec([funcEntry("hello")]), {
+      contractId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
+      networkPassphrase: "Standalone Network ; February 2017",
+      rpcUrl: "https://example.com",
+    });
+    const members = [
+      ...Object.keys(client).filter((name) => name !== "hello"),
+      ...Object.getOwnPropertyNames(contract.Client.prototype).filter(
+        (name) => name !== "constructor",
+      ),
+    ];
+    expect(members.length).toBeGreaterThan(0);
+    members.forEach((name) => {
+      expect(generatedNames(generate(name, "other")).methods).toEqual([
+        "other",
+      ]);
+    });
+  });
+
+  it("writes a function name that appears twice only once", () => {
+    expect(generatedNames(generate("init", "init", "other"))).toEqual({
+      methods: ["init", "other"],
+      fromJson: ["init", "other"],
+    });
+  });
+
+  it("allows the same raw name twice and a single reserved word", () => {
+    expect(() => generate("init", "init", "delete")).not.toThrow();
+  });
+
+  it("imports only the types that the written methods use", () => {
+    const takes = (name: string, type: string) =>
+      xdr.ScSpecEntry.scSpecEntryFunctionV0(
+        new xdr.ScSpecFunctionV0({
+          doc: "",
+          name,
+          inputs: [
+            new xdr.ScSpecFunctionInputV0({
+              doc: "",
+              name: "value",
+              type: xdr.ScSpecTypeDef.scSpecTypeUdt(
+                new xdr.ScSpecTypeUdt({ name: type }),
+              ),
+            }),
+          ],
+          outputs: [],
+        }),
+      );
+    const output = new ClientGenerator(
+      new Spec([
+        structEntry("Skipped"),
+        structEntry("Init"),
+        takes("toString", "Skipped"),
+        takes("__constructor", "Init"),
+        funcEntry("other"),
+      ]),
+    ).generate();
+
+    expect(output).toMatch(/^import \{Init\} from '\.\/types\.js';$/m);
+    expect(output).not.toMatch(/Skipped/);
+  });
+});
+
+describe("bindings function diagnostics", () => {
+  const functionDiagnostics = (...names: string[]) =>
+    BindingGenerator.fromSpec(new Spec(names.map(funcEntry))).generate({
+      contractName: "test-contract",
+    }).functionDiagnostics;
+
+  it("reports a function whose method name is reserved", () => {
+    // `fromJson` is reserved only in the generated bindings.
+    expect(functionDiagnostics("toString", "fromJson", "other")).toEqual([
+      {
+        rawName: "toString",
+        methodName: "toString",
+        reason: "reserved",
+        hasInputs: false,
+      },
+      {
+        rawName: "fromJson",
+        methodName: "fromJson",
+        reason: "reserved",
+        hasInputs: false,
+      },
+    ]);
+  });
+
+  it("reports each function whose method name another function shares", () => {
+    expect(functionDiagnostics("delete", "delete_", "other", "delete")).toEqual(
+      [
+        {
+          rawName: "delete",
+          methodName: "delete_",
+          reason: "shared",
+          hasInputs: false,
+        },
+        {
+          rawName: "delete_",
+          methodName: "delete_",
+          reason: "shared",
+          hasInputs: false,
+        },
+      ],
+    );
+  });
+
+  it("reports whether a function takes inputs", () => {
+    const toString = xdr.ScSpecEntry.scSpecEntryFunctionV0(
+      new xdr.ScSpecFunctionV0({
+        doc: "",
+        name: "toString",
+        inputs: [
+          new xdr.ScSpecFunctionInputV0({
+            doc: "",
+            name: "radix",
+            type: u32Type,
+          }),
+        ],
+        outputs: [],
+      }),
+    );
+    const { functionDiagnostics } = BindingGenerator.fromSpec(
+      new Spec([toString]),
+    ).generate({ contractName: "test-contract" });
+    expect(functionDiagnostics).toEqual([
+      {
+        rawName: "toString",
+        methodName: "toString",
+        reason: "reserved",
+        hasInputs: true,
+      },
+    ]);
+  });
+
+  it("reports nothing when every function has a method", () => {
+    expect(
+      functionDiagnostics("__constructor", "init", "init", "other"),
+    ).toEqual([]);
+  });
+});
+
+describe("clientMethodNames", () => {
+  it("gives the reason for every function that gets no property", () => {
+    const { methods, skipped } = clientMethodNames([
+      "__constructor",
+      "toString",
+      "delete",
+      "other",
+      "delete_",
+      "delete",
+    ]);
+    expect(methods).toEqual(new Map([["other", "other"]]));
+    expect(skipped).toEqual(
+      new Map([
+        ["__constructor", "constructor"],
+        ["toString", "reserved"],
+        ["delete", "shared"],
+        ["delete_", "shared"],
+      ]),
+    );
+  });
+
+  it("puts every name in methods or skipped, never both", () => {
+    const names = [
+      "__constructor",
+      "toString",
+      "__proto__",
+      "delete",
+      "delete_",
+      "delete",
+      "a-b",
+      "a_b",
+      "init",
+      "init",
+      "",
+      "1a",
+    ];
+    const { methods, skipped } = clientMethodNames(names);
+    const withMethod = new Set(methods.values());
+    expect(
+      names.filter((name) => withMethod.has(name) === skipped.has(name)),
+    ).toEqual([]);
   });
 });

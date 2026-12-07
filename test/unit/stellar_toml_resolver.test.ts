@@ -3,7 +3,10 @@ import http from "http";
 import { AddressInfo } from "net";
 import * as StellarSdk from "../../src/index.js";
 import { httpClient } from "../../src/http-client/index.js";
-import { validateAllowedRedirects } from "../../src/stellartoml/utils.js";
+import {
+  stripTrailingSeparators,
+  validateAllowedRedirects,
+} from "../../src/stellartoml/utils.js";
 
 const { StellarToml, Config } = StellarSdk;
 const { Resolver, STELLAR_TOML_MAX_SIZE } = StellarToml;
@@ -87,6 +90,78 @@ FEDERATION_SERVER="http://api.stellar.org/federation"
       expect(stellarToml.FEDERATION_SERVER).toEqual(
         "http://api.stellar.org/federation",
       );
+    });
+
+    // smol-toml 1.9 builds tables with a null prototype. resolve() keeps
+    // the plain objects that smol-toml 1.8 returned.
+    it("returns every table with Object.prototype", async () => {
+      mockHttpClient.mockResolvedValue({
+        data: `
+VERSION="2.0.0"
+PRINCIPALS=[{ name="Jane" }]
+NESTED=[[{ b=1 }]]
+[DOCUMENTATION]
+ORG_NAME="Acme"
+INLINE={ y={ z=1 } }
+[[CURRENCIES]]
+code="USD"
+`,
+      });
+
+      const stellarToml = await Resolver.resolve("acme.com");
+      const at = (value: unknown, ...path: (string | number)[]) =>
+        path.reduce<unknown>((v, key) => Reflect.get(Object(v), key), value);
+      const tables = [
+        stellarToml,
+        stellarToml.DOCUMENTATION,
+        stellarToml.PRINCIPALS?.[0],
+        stellarToml.CURRENCIES?.[0],
+        at(stellarToml, "NESTED", 0, 0),
+        at(stellarToml, "DOCUMENTATION", "INLINE"),
+        at(stellarToml, "DOCUMENTATION", "INLINE", "y"),
+      ];
+      for (const table of tables) {
+        expect(Object.getPrototypeOf(table)).toBe(Object.prototype);
+      }
+      expect(String(stellarToml)).toBe("[object Object]");
+    });
+
+    it("keeps a __proto__ key as an own property", async () => {
+      mockHttpClient.mockResolvedValue({ data: '["__proto__"]\nfoo = 1\n' });
+
+      const stellarToml = await Resolver.resolve("acme.com");
+      const value = Object.getOwnPropertyDescriptor(
+        stellarToml,
+        "__proto__",
+      )?.value;
+      expect(Object.getPrototypeOf(stellarToml)).toBe(Object.prototype);
+      expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+      expect(value).toEqual({ foo: 1 });
+    });
+
+    it("keeps date values as dates", async () => {
+      mockHttpClient.mockResolvedValue({
+        data: "UPDATED=1979-05-27T07:32:00Z\n",
+      });
+
+      const stellarToml = await Resolver.resolve("acme.com");
+      expect(stellarToml.UPDATED).toBeInstanceOf(Date);
+    });
+
+    // smol-toml limits the depth of arrays, but not of dotted keys.
+    it("resolves dotted keys nested deeper than the call stack", async () => {
+      const depth = 50000;
+      mockHttpClient.mockResolvedValue({
+        data: `a${".a".repeat(depth)} = 1\n`,
+      });
+
+      let table: unknown = await Resolver.resolve("acme.com");
+      for (let i = 0; i < depth; i++) {
+        expect(Object.getPrototypeOf(table)).toBe(Object.prototype);
+        table = Reflect.get(Object(table), "a");
+      }
+      expect(Object.getPrototypeOf(table)).toBe(Object.prototype);
+      expect(table).toEqual({ a: 1 });
     });
 
     it("rejects when stellar.toml file is invalid", async () => {
@@ -421,6 +496,60 @@ FEDERATION_SERVER="https://api.stellar.org/federation"
           expect.anything(),
         );
       });
+
+      // On a quadratic strip this input takes about 4 s; a linear one takes
+      // milliseconds, so the budget leaves room for a slow machine.
+      it("rejects a long separator run that is not trailing in linear time", async () => {
+        const domain = `${"/".repeat(100_000)}x`;
+
+        const start = performance.now();
+        await expect(Resolver.resolve(domain)).rejects.toThrow(
+          /Invalid domain/,
+        );
+        expect(performance.now() - start).toBeLessThan(500);
+        expect(mockHttpClient).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["256", `${"/".repeat(255)}x`, `"${"/".repeat(255)}x"`],
+        ["257", `${"/".repeat(256)}x`, `"${"/".repeat(256)}"…`],
+        ["100,000", `${"/".repeat(99_999)}x`, `"${"/".repeat(256)}"…`],
+      ])(
+        "shows a %s-character domain in the error only up to 256 characters",
+        async (_, domain, shown) => {
+          await expect(Resolver.resolve(domain)).rejects.toThrow(
+            `Invalid domain: ${shown}. A domain must be a host name with an optional port.`,
+          );
+        },
+      );
+    });
+  });
+
+  describe("stripTrailingSeparators", () => {
+    it("matches the trailing-separator regex for every short string", () => {
+      const alphabet = ["a", "/", "\\", " "];
+      let inputs = [""];
+      for (let length = 1; length <= 6; length += 1) {
+        inputs = inputs.flatMap((prefix) => alphabet.map((c) => prefix + c));
+        for (const input of inputs) {
+          expect(stripTrailingSeparators(input)).toBe(
+            input.replace(/[/\\]+$/, ""),
+          );
+        }
+      }
+    });
+
+    it.each([
+      ["", ""],
+      ["/", ""],
+      ["\\/", ""],
+      ["acme.com", "acme.com"],
+      ["acme.com/\\/", "acme.com"],
+      ["bücher.example/", "bücher.example"],
+      ["/evil.com", "/evil.com"],
+      ["acme.com/evil/", "acme.com/evil"],
+    ])("strips %j to %j", (input, expected) => {
+      expect(stripTrailingSeparators(input)).toBe(expected);
     });
   });
 

@@ -108,7 +108,7 @@ True if the response indicates success, false otherwise.
 const BasicSleepStrategy: SleepStrategy
 ```
 
-**Source:** [src/rpc/server.ts:231](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L231)
+**Source:** [src/rpc/server.ts:234](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L234)
 
 ## rpc.LinearSleepStrategy
 
@@ -116,7 +116,7 @@ const BasicSleepStrategy: SleepStrategy
 const LinearSleepStrategy: SleepStrategy
 ```
 
-**Source:** [src/rpc/server.ts:234](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L234)
+**Source:** [src/rpc/server.ts:237](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L237)
 
 ## rpc.Server
 
@@ -163,7 +163,7 @@ class Server {
   getVersionInfo(): Promise<GetVersionInfoResponse>;
   pollTransaction(hash: string, opts?: PollingOptions): Promise<GetTransactionResponse>;
   prepareTransaction(tx: Transaction | FeeBumpTransaction, useUpgradedAuth: boolean = true): Promise<Transaction>;
-  queryContract<T = any>(contractId: string, method: string, args: Record<string, unknown> = {}, networkPassphrase?: string): Promise<{ isReadCall: boolean; result: T }>;
+  queryContract<T = any>(contractId: string, method: string, args: Record<string, unknown> | null = {}, networkPassphrase?: string): Promise<{ isReadCall: boolean; result: T }>;
   queryEvents(request: QueryEventsRequest): Promise<QueryEventsResponse>;
   requestAirdrop(address: string | Pick<Account, "accountId">, friendbotUrl?: string): Promise<Account>;
   sendTransaction(transaction: Transaction | FeeBumpTransaction): Promise<SendTransactionResponse>;
@@ -175,7 +175,7 @@ class Server {
 
 - `API reference docs`
 
-**Source:** [src/rpc/server.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L81)
+**Source:** [src/rpc/server.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L84)
 
 ### `new Server(serverURL, opts)`
 
@@ -188,7 +188,7 @@ constructor(serverURL: string, opts: Options = {});
 - **`serverURL`** — `string` (required)
 - **`opts`** — `Options` (optional) (default: `{}`)
 
-**Source:** [src/rpc/server.ts:340](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L340)
+**Source:** [src/rpc/server.ts:344](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L344)
 
 ### `server.httpClient`
 
@@ -212,7 +212,7 @@ server.httpClient.interceptors.request.use((config) => {
 });
 ```
 
-**Source:** [src/rpc/server.ts:339](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L339)
+**Source:** [src/rpc/server.ts:343](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L343)
 
 ### `server.serverURL`
 
@@ -220,7 +220,7 @@ server.httpClient.interceptors.request.use((config) => {
 readonly serverURL: URL;
 ```
 
-**Source:** [src/rpc/server.ts:322](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L322)
+**Source:** [src/rpc/server.ts:326](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L326)
 
 ### `server._getEvents(request)`
 
@@ -232,7 +232,7 @@ _getEvents(request: GetEventsRequest): Promise<RawGetEventsResponse>;
 
 - **`request`** — `GetEventsRequest` (required)
 
-**Source:** [src/rpc/server.ts:1425](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1425)
+**Source:** [src/rpc/server.ts:1423](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1423)
 
 ### `server._getLatestLedger()`
 
@@ -240,7 +240,7 @@ _getEvents(request: GetEventsRequest): Promise<RawGetEventsResponse>;
 _getLatestLedger(): Promise<RawGetLatestLedgerResponse>;
 ```
 
-**Source:** [src/rpc/server.ts:1539](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1539)
+**Source:** [src/rpc/server.ts:1537](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1537)
 
 ### `server._getLedgerEntries(keys)`
 
@@ -252,7 +252,7 @@ _getLedgerEntries(...keys: LedgerKey[]): Promise<RawGetLedgerEntriesResponse>;
 
 - **`...keys`** — `LedgerKey[]` (required)
 
-**Source:** [src/rpc/server.ts:1190](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1190)
+**Source:** [src/rpc/server.ts:1188](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1188)
 
 ### `server._getLedgers(request)`
 
@@ -264,7 +264,7 @@ _getLedgers(request: GetLedgersRequest): Promise<RawGetLedgersResponse>;
 
 - **`request`** — `GetLedgersRequest` (required)
 
-**Source:** [src/rpc/server.ts:2161](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2161)
+**Source:** [src/rpc/server.ts:2162](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2162)
 
 ### `server._getTransaction(hash)`
 
@@ -276,7 +276,7 @@ _getTransaction(hash: string): Promise<RawGetTransactionResponse>;
 
 - **`hash`** — `string` (required)
 
-**Source:** [src/rpc/server.ts:1313](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1313)
+**Source:** [src/rpc/server.ts:1311](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1311)
 
 ### `server._getTransactions(request)`
 
@@ -288,7 +288,7 @@ _getTransactions(request: GetTransactionsRequest): Promise<RawGetTransactionsRes
 
 - **`request`** — `GetTransactionsRequest` (required)
 
-**Source:** [src/rpc/server.ts:1364](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1364)
+**Source:** [src/rpc/server.ts:1362](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1362)
 
 ### `server._queryEvents(request)`
 
@@ -300,7 +300,7 @@ _queryEvents(request: RawQueryEventsRequest): Promise<RawQueryEventsResponse>;
 
 - **`request`** — `RawQueryEventsRequest` (required)
 
-**Source:** [src/rpc/server.ts:1480](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1480)
+**Source:** [src/rpc/server.ts:1478](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1478)
 
 ### `server._sendTransaction(transaction)`
 
@@ -312,7 +312,7 @@ _sendTransaction(transaction: Transaction | FeeBumpTransaction): Promise<RawSend
 
 - **`transaction`** — `Transaction | FeeBumpTransaction` (required)
 
-**Source:** [src/rpc/server.ts:1796](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1796)
+**Source:** [src/rpc/server.ts:1797](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1797)
 
 ### `server._simulateTransaction(transaction, addlResources, authMode, useUpgradedAuth)`
 
@@ -327,7 +327,7 @@ _simulateTransaction(transaction: Transaction | FeeBumpTransaction, addlResource
 - **`authMode`** — `SimulationAuthMode` (optional)
 - **`useUpgradedAuth`** — `boolean` (optional) (default: `true`)
 
-**Source:** [src/rpc/server.ts:1625](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1625)
+**Source:** [src/rpc/server.ts:1624](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1624)
 
 ### `server.fundAddress(address, friendbotUrl)`
 
@@ -380,7 +380,7 @@ console.log("Contract funded! Hash:", tx.txHash);
 
 - `Friendbot docs`
 
-**Source:** [src/rpc/server.ts:1916](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1916)
+**Source:** [src/rpc/server.ts:1917](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1917)
 
 ### `server.getAccount(address)`
 
@@ -415,7 +415,7 @@ server.getAccount(accountId).then((account) => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:382](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L382)
+**Source:** [src/rpc/server.ts:386](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L386)
 
 ### `server.getAccountEntry(address)`
 
@@ -447,7 +447,7 @@ server.getAccountEntry(accountId).then((account) => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:405](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L405)
+**Source:** [src/rpc/server.ts:409](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L409)
 
 ### `server.getAssetBalance(address, asset, networkPassphrase)`
 
@@ -493,7 +493,7 @@ const balance = await server.getAssetBalance("GD...", usdc);
 console.log(balance.balanceEntry?.amount);
 ```
 
-**Source:** [src/rpc/server.ts:565](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L565)
+**Source:** [src/rpc/server.ts:569](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L569)
 
 ### `server.getClaimableBalance(id)`
 
@@ -529,7 +529,7 @@ server.getClaimableBalance(id).then((entry) => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:497](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L497)
+**Source:** [src/rpc/server.ts:501](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L501)
 
 ### `server.getContractData(contract, key, durability)`
 
@@ -582,7 +582,7 @@ server.getContractData(contractId, key, Durability.Temporary).then(data => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:671](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L671)
+**Source:** [src/rpc/server.ts:675](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L675)
 
 ### `server.getContractInstance(contractId)`
 
@@ -616,7 +616,7 @@ const instance = await server.getContractInstance(
 console.log(instance.executable.type);
 ```
 
-**Source:** [src/rpc/server.ts:764](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L764)
+**Source:** [src/rpc/server.ts:768](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L768)
 
 ### `server.getContractMethods(contractId, networkPassphrase)`
 
@@ -631,6 +631,10 @@ is invoked or simulated; this performs only the spec lookup.
 
 The complement to [`queryContract`](#serverquerycontractcontractid-method-args-networkpassphrase): list methods here, then call a
 read-only one with `server.queryContract(contractId, method, args?)`.
+Each entry also says which `contract.Client` method calls the function
+(`clientMethod`), or why the client has none (`noMethodReason`). A
+`reserved` or `shared` function can still be called with
+`contract.Client.invoke()`; the constructor runs only on deploy.
 
 ```ts
 getContractMethods(contractId: string, networkPassphrase?: string): Promise<ContractMethod[]>;
@@ -655,13 +659,13 @@ const methods = await server.getContractMethods(
   "CCJZ5DGASBWQXR5MPFCJXMBI333XE5U3FSJTNQU7RIKE3P5GN2K2WYD5",
 );
 // [
-//   { name: "decimals", inputs: [], outputs: ["U32"] },
-//   { name: "balance", inputs: [{ name: "id", type: "Address" }], outputs: ["I128"] },
-//   { name: "transfer", inputs: [...], outputs: [] },
+//   { name: "decimals", inputs: [], outputs: ["U32"], clientMethod: "decimals" },
+//   { name: "balance", inputs: [{ name: "id", type: "Address" }], outputs: ["I128"], clientMethod: "balance" },
+//   { name: "transfer", inputs: [...], outputs: [], clientMethod: "transfer" },
 // ]
 ```
 
-**Source:** [src/rpc/server.ts:1113](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1113)
+**Source:** [src/rpc/server.ts:1097](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1097)
 
 ### `server.getContractWasmByContractId(contractId)`
 
@@ -706,7 +710,7 @@ server.getContractWasmByContractId(contractId).then(wasmBytes => {
 });
 ```
 
-**Source:** [src/rpc/server.ts:890](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L890)
+**Source:** [src/rpc/server.ts:894](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L894)
 
 ### `server.getContractWasmByHash(wasmHash, format)`
 
@@ -746,7 +750,7 @@ server.getContractWasmByHash(wasmHash).then(wasmBytes => {
 });
 ```
 
-**Source:** [src/rpc/server.ts:945](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L945)
+**Source:** [src/rpc/server.ts:949](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L949)
 
 ### `server.getEvents(request)`
 
@@ -804,7 +808,7 @@ server.getEvents({
 
 - `getEvents docs`
 
-**Source:** [src/rpc/server.ts:1419](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1419)
+**Source:** [src/rpc/server.ts:1417](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1417)
 
 ### `server.getExternalRefWasmHash(ref)`
 
@@ -846,7 +850,7 @@ if (instance.executable.type === "contractExecutableExternalRef") {
 }
 ```
 
-**Source:** [src/rpc/server.ts:819](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L819)
+**Source:** [src/rpc/server.ts:823](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L823)
 
 ### `server.getFeeStats()`
 
@@ -865,7 +869,7 @@ the fee stats
 
 - https://developers.stellar.org/docs/data/rpc/api-reference/methods/getFeeStats
 
-**Source:** [src/rpc/server.ts:1962](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1962)
+**Source:** [src/rpc/server.ts:1963](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1963)
 
 ### `server.getHealth()`
 
@@ -893,7 +897,7 @@ server.getHealth().then((health) => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:626](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L626)
+**Source:** [src/rpc/server.ts:630](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L630)
 
 ### `server.getLatestLedger()`
 
@@ -923,7 +927,7 @@ server.getLatestLedger().then((response) => {
 
 - `getLatestLedger docs`
 
-**Source:** [src/rpc/server.ts:1535](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1535)
+**Source:** [src/rpc/server.ts:1533](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1533)
 
 ### `server.getLedgerEntries(keys)`
 
@@ -973,7 +977,7 @@ server.getLedgerEntries([key]).then(response => {
 - - `getLedgerEntries docs`
  - RpcServer._getLedgerEntries
 
-**Source:** [src/rpc/server.ts:1186](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1186)
+**Source:** [src/rpc/server.ts:1184](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1184)
 
 ### `server.getLedgerEntry(key)`
 
@@ -985,7 +989,7 @@ getLedgerEntry(key: LedgerKey): Promise<LedgerEntryResult>;
 
 - **`key`** — `LedgerKey` (required)
 
-**Source:** [src/rpc/server.ts:1201](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1201)
+**Source:** [src/rpc/server.ts:1199](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1199)
 
 ### `server.getLedgers(request)`
 
@@ -1051,7 +1055,7 @@ const nextPage = await server.getLedgers({
 
 - `getLedgers docs`
 
-**Source:** [src/rpc/server.ts:2145](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2145)
+**Source:** [src/rpc/server.ts:2146](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2146)
 
 ### `server.getNetwork()`
 
@@ -1080,7 +1084,7 @@ server.getNetwork().then((network) => {
 
 - `getNetwork docs`
 
-**Source:** [src/rpc/server.ts:1509](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1509)
+**Source:** [src/rpc/server.ts:1507](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1507)
 
 ### `server.getSACBalance(address, sac, networkPassphrase)`
 
@@ -1139,7 +1143,7 @@ console.log(
 - - getLedgerEntries
  - https://developers.stellar.org/docs/tokens/stellar-asset-contract
 
-**Source:** [src/rpc/server.ts:2026](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2026)
+**Source:** [src/rpc/server.ts:2027](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L2027)
 
 ### `server.getTransaction(hash)`
 
@@ -1177,7 +1181,7 @@ server.getTransaction(transactionHash).then((tx) => {
 
 - `getTransaction docs`
 
-**Source:** [src/rpc/server.ts:1286](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1286)
+**Source:** [src/rpc/server.ts:1284](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1284)
 
 ### `server.getTransactions(request)`
 
@@ -1213,7 +1217,7 @@ server.getTransactions({
 
 - https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransactions
 
-**Source:** [src/rpc/server.ts:1346](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1346)
+**Source:** [src/rpc/server.ts:1344](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1344)
 
 ### `server.getTrustline(account, asset)`
 
@@ -1252,7 +1256,7 @@ server.getTrustline(accountId, asset).then((entry) => {
 
 - `getLedgerEntries docs`
 
-**Source:** [src/rpc/server.ts:449](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L449)
+**Source:** [src/rpc/server.ts:453](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L453)
 
 ### `server.getVersionInfo()`
 
@@ -1270,7 +1274,7 @@ the version info
 
 - https://developers.stellar.org/docs/data/rpc/api-reference/methods/getVersionInfo
 
-**Source:** [src/rpc/server.ts:1976](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1976)
+**Source:** [src/rpc/server.ts:1977](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1977)
 
 ### `server.pollTransaction(hash, opts)`
 
@@ -1310,7 +1314,7 @@ const txStatus = await server.pollTransaction(h, {
 }); // this will take 5,050 seconds to complete
 ```
 
-**Source:** [src/rpc/server.ts:1239](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1239)
+**Source:** [src/rpc/server.ts:1237](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1237)
 
 ### `server.prepareTransaction(tx, useUpgradedAuth)`
 
@@ -1374,8 +1378,9 @@ A copy of the
 const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
 const contract = new StellarSdk.Contract(contractId);
 
-// Right now, this is just the default fee for this example.
-const fee = StellarSdk.BASE_FEE;
+// Your max inclusion fee per operation. BASE_FEE is the network minimum
+// and gets outbid when the network is busy.
+const fee = "<your max inclusion fee per operation, in stroops>";
 const transaction = new StellarSdk.TransactionBuilder(account, { fee })
   // Uncomment the following line to build transactions for the live network. Be
   // sure to also change the horizon hostname.
@@ -1424,15 +1429,15 @@ the embedded SAC spec is used automatically for SACs (see
 (headers, interceptors, `allowHttp`).
 
 ```ts
-queryContract<T = any>(contractId: string, method: string, args: Record<string, unknown> = {}, networkPassphrase?: string): Promise<{ isReadCall: boolean; result: T }>;
+queryContract<T = any>(contractId: string, method: string, args: Record<string, unknown> | null = {}, networkPassphrase?: string): Promise<{ isReadCall: boolean; result: T }>;
 ```
 
 **Parameters**
 
 - **`contractId`** — `string` (required) — the contract to query (`C...`)
 - **`method`** — `string` (required) — the contract method to call
-- **`args`** — `Record<string, unknown>` (optional) (default: `{}`) — named arguments for the method, keyed by parameter name
-     (omit for methods that take no arguments)
+- **`args`** — `Record<string, unknown> | null` (optional) (default: `{}`) — named arguments for the method, keyed by parameter name
+     (omit, or pass `null`, for methods that take no arguments)
 - **`networkPassphrase`** — `string` (optional) — (optional) the network passphrase. If omitted, a
      request about network information will be made (see [`getNetwork`](#servergetnetwork)).
      You can refer to [`Networks`](/reference/core-transactions/#networks) for a list of built-in passphrases,
@@ -1465,7 +1470,7 @@ const { result: balance } = await server.queryContract<bigint>(
 );
 ```
 
-**Source:** [src/rpc/server.ts:1028](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1028)
+**Source:** [src/rpc/server.ts:1032](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1032)
 
 ### `server.queryEvents(request)`
 
@@ -1502,7 +1507,7 @@ for (;;) {
 }
 ```
 
-**Source:** [src/rpc/server.ts:1472](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1472)
+**Source:** [src/rpc/server.ts:1470](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1470)
 
 ### `server.requestAirdrop(address, friendbotUrl)`
 
@@ -1552,7 +1557,7 @@ server
 - - `Friendbot docs`
  - [`Friendbot.Api.Response`](/reference/network-friendbot/#friendbotapiresponse)
 
-**Source:** [src/rpc/server.ts:1841](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1841)
+**Source:** [src/rpc/server.ts:1842](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1842)
 
 ### `server.sendTransaction(transaction)`
 
@@ -1582,8 +1587,9 @@ the
 const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
 const contract = new StellarSdk.Contract(contractId);
 
-// Right now, this is just the default fee for this example.
-const fee = StellarSdk.BASE_FEE;
+// Your max inclusion fee per operation. BASE_FEE is the network minimum
+// and gets outbid when the network is busy.
+const fee = "<your max inclusion fee per operation, in stroops>";
 const transaction = new StellarSdk.TransactionBuilder(account, { fee })
   // Uncomment the following line to build transactions for the live network. Be
   // sure to also change the horizon hostname.
@@ -1613,7 +1619,7 @@ server.sendTransaction(transaction).then((result) => {
 - - `transaction docs`
  - `sendTransaction docs`
 
-**Source:** [src/rpc/server.ts:1790](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1790)
+**Source:** [src/rpc/server.ts:1791](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1791)
 
 ### `server.simulateTransaction(tx, addlResources, authMode, useUpgradedAuth)`
 
@@ -1659,8 +1665,9 @@ An object with the
 const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
 const contract = new StellarSdk.Contract(contractId);
 
-// Right now, this is just the default fee for this example.
-const fee = StellarSdk.BASE_FEE;
+// Your max inclusion fee per operation. BASE_FEE is the network minimum
+// and gets outbid when the network is busy.
+const fee = "<your max inclusion fee per operation, in stroops>";
 const transaction = new StellarSdk.TransactionBuilder(account, { fee })
   // Uncomment the following line to build transactions for the live network. Be
   // sure to also change the horizon hostname.
@@ -1687,7 +1694,7 @@ server.simulateTransaction(transaction).then((sim) => {
  - module:rpc.Server#prepareTransaction
  - module:rpc.assembleTransaction
 
-**Source:** [src/rpc/server.ts:1611](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1611)
+**Source:** [src/rpc/server.ts:1610](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1610)
 
 ## rpc.assembleTransaction
 
@@ -1723,6 +1730,53 @@ a new, cloned transaction with the proper auth and resource (fee, footprint) sim
  - [`rpc.Server.prepareTransaction`](#serverpreparetransactiontx-useupgradedauth)
 
 **Source:** [src/rpc/transaction.ts:46](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/transaction.ts#L46)
+
+## rpc.inspectChargedFees
+
+Reports what a landed transaction declared and was charged, with the Soroban
+resource fee split out. It makes no network calls.
+
+The inclusion fee and refund are read from the fee events in meta v4. Without
+them (before protocol 23) the inclusion fee is the fee charged less the
+resource fee consumed. If core skipped the refund, that counts the kept
+refund as inclusion fee, or gives `null` for both when it passes the
+declared inclusion fee.
+
+```ts
+inspectChargedFees(tx: ChargedFeesInput): ChargedFees
+```
+
+**Parameters**
+
+- **`tx`** — `ChargedFeesInput` (required) — a `getTransaction` response with status `SUCCESS` or `FAILED`,
+  or a `getTransactions` entry
+
+**Throws**
+
+- if `tx` has no envelope, result or meta, as a `NOT_FOUND` response
+
+**Source:** [src/rpc/fees.ts:70](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L70)
+
+## rpc.inspectDiagnosticEvents
+
+Returns the diagnostic events of an RPC response in a readable form, or an
+empty list if it has none. It makes no network calls.
+
+It reads `diagnosticEvents` of a `sendTransaction` response and `events` of
+a `simulateTransaction` response. For a `getTransaction` response or
+`getTransactions` entry it reads `diagnosticEventsXdr`, or the events in
+`resultMetaXdr` when that field is missing or empty.
+
+```ts
+inspectDiagnosticEvents(response: DiagnosticEventsInput): DiagnosticEventInfo[]
+```
+
+**Parameters**
+
+- **`response`** — `DiagnosticEventsInput` (required) — a parsed `sendTransaction`, `getTransaction` or
+  `simulateTransaction` response, or a `getTransactions` entry
+
+**Source:** [src/rpc/diagnostics.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L34)
 
 ## rpc.parseRawEvents
 
@@ -1923,14 +1977,29 @@ A callable method declared in a contract's spec, as returned by
 
 ```ts
 interface ContractMethod {
+  clientMethod?: string;
   doc?: string;
   inputs: ContractMethodInput[];
   name: string;
+  noMethodReason?: "constructor" | "reserved" | "shared";
   outputs: string[];
 }
 ```
 
 **Source:** [src/rpc/api.ts:878](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/api.ts#L878)
+
+#### `contractMethod.clientMethod`
+
+The property name of the method that `contract.Client` attaches for
+this function, such as `delete_` for `delete`. Absent when the client
+attaches no method. Generated bindings also reserve `fromJson` and
+`fromJSON`, so they have no method for a function with either name.
+
+```ts
+clientMethod?: string;
+```
+
+**Source:** [src/rpc/api.ts:893](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/api.ts#L893)
 
 #### `contractMethod.doc`
 
@@ -1961,6 +2030,21 @@ name: string;
 ```
 
 **Source:** [src/rpc/api.ts:880](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/api.ts#L880)
+
+#### `contractMethod.noMethodReason`
+
+Why `contract.Client` attaches no method for this function: it is the
+`constructor`, its method name is `reserved` (a client member or a name
+such as `then` or `toString`), or another function `shared` the method
+name. Call a `reserved` or `shared` function with
+`contract.Client.invoke()`. The constructor runs only on deploy, through
+`contract.Client.deploy()`.
+
+```ts
+noMethodReason?: "constructor" | "reserved" | "shared";
+```
+
+**Source:** [src/rpc/api.ts:902](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/api.ts#L902)
 
 #### `contractMethod.outputs`
 
@@ -2080,7 +2164,7 @@ id: string;
 #### `eventResponse.inSuccessfulContractCall`
 
 **Deprecated.** Newer RPC servers no longer return this field; it will be
-removed in the next major release.
+removed no earlier than v19.0.0.
 
 ```ts
 inSuccessfulContractCall?: boolean;
@@ -3510,7 +3594,7 @@ id: string;
 #### `rawEventResponse.inSuccessfulContractCall`
 
 **Deprecated.** Newer RPC servers no longer return this field; it will be
-removed in the next major release.
+removed no earlier than v19.0.0.
 
 ```ts
 inSuccessfulContractCall?: boolean;
@@ -4166,7 +4250,7 @@ id: string;
 #### `rawQueryEventResponse.inSuccessfulContractCall`
 
 **Deprecated.** Newer RPC servers no longer return this field; it will be
-removed in the next major release.
+removed no earlier than v19.0.0.
 
 ```ts
 inSuccessfulContractCall?: boolean;
@@ -5249,6 +5333,178 @@ txHash: string;
 
 **Source:** [src/rpc/api.ts:213](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/api.ts#L213)
 
+### rpc.ChargedFees
+
+The fees a transaction declared and was charged, in stroops, as decimal strings.
+
+```ts
+interface ChargedFees {
+  charged: { inclusion: string | null; resource: { nonRefundable: string; refundable: string; rent: string; total: string } | null; total: string };
+  declared: { inclusion: string; max: string; resource: string | null };
+  refunded: string | null;
+}
+```
+
+**Source:** [src/rpc/fees.ts:21](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L21)
+
+#### `chargedFees.charged`
+
+the charged fees. `total` is what the fee source paid, after any refund.
+`resource` is what the transaction consumed, and is `null` when the meta
+has no Soroban fee breakdown or one that doesn't fit the declared
+resource fee. `inclusion` is `null` when it can't be worked out or falls
+outside the declared one. For a classic transaction, `inclusion` is the
+total. `rent` is part of `refundable`.
+
+```ts
+charged: { inclusion: string | null; resource: { nonRefundable: string; refundable: string; rent: string; total: string } | null; total: string };
+```
+
+**Source:** [src/rpc/fees.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L36)
+
+#### `chargedFees.declared`
+
+the declared fees. `inclusion` is `max - resource`, and is negative if
+the envelope declares a resource fee above `max`. For a fee bump, `max`
+is the outer fee and `resource` comes from the inner transaction.
+
+```ts
+declared: { inclusion: string; max: string; resource: string | null };
+```
+
+**Source:** [src/rpc/fees.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L27)
+
+#### `chargedFees.refunded`
+
+the resource fee core paid back, or `null` when unknown or for a classic
+transaction. Core skips the refund if the fee source was merged in the
+same ledger or its liabilities block the credit. With fee events this is
+then `"0"`, and `charged.total` is above `inclusion` plus `resource.total`
+by the lost amount.
+
+```ts
+refunded: string | null;
+```
+
+**Source:** [src/rpc/fees.ts:53](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L53)
+
+### rpc.ChargedFeesInput
+
+The input to [`inspectChargedFees`](#rpcinspectchargedfees): a `getTransaction` response with
+status `SUCCESS` or `FAILED`, or a `getTransactions` entry.
+
+```ts
+interface ChargedFeesInput {
+  envelopeXdr: TransactionEnvelope;
+  resultMetaXdr: TransactionMeta;
+  resultXdr: TransactionResult;
+}
+```
+
+**Source:** [src/rpc/fees.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L14)
+
+#### `chargedFeesInput.envelopeXdr`
+
+```ts
+envelopeXdr: TransactionEnvelope;
+```
+
+**Source:** [src/rpc/fees.ts:15](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L15)
+
+#### `chargedFeesInput.resultMetaXdr`
+
+```ts
+resultMetaXdr: TransactionMeta;
+```
+
+**Source:** [src/rpc/fees.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L17)
+
+#### `chargedFeesInput.resultXdr`
+
+```ts
+resultXdr: TransactionResult;
+```
+
+**Source:** [src/rpc/fees.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L16)
+
+### rpc.DiagnosticEventInfo
+
+A diagnostic event with its topics and data converted to native values.
+
+```ts
+interface DiagnosticEventInfo extends SorobanEvent {
+  contractId?: string;
+  data: any;
+  inSuccessfulContractCall: boolean;
+  topics: any[];
+  type: "contract" | "system" | "diagnostic";
+}
+```
+
+**Source:** [src/rpc/diagnostics.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L17)
+
+#### `diagnosticEventInfo.contractId`
+
+the emitting contract (`C...`), absent for events from the host itself
+
+```ts
+contractId?: string;
+```
+
+**Source:** [src/base/events.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L14)
+
+#### `diagnosticEventInfo.data`
+
+the event data, converted with [`scValToNative`](/reference/core-soroban-primitives/#scvaltonative)
+
+```ts
+data: any;
+```
+
+**Source:** [src/base/events.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L18)
+
+#### `diagnosticEventInfo.inSuccessfulContractCall`
+
+whether the contract call that emitted the event succeeded
+
+```ts
+inSuccessfulContractCall: boolean;
+```
+
+**Source:** [src/rpc/diagnostics.ts:19](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L19)
+
+#### `diagnosticEventInfo.topics`
+
+the event topics, each converted with [`scValToNative`](/reference/core-soroban-primitives/#scvaltonative)
+
+```ts
+topics: any[];
+```
+
+**Source:** [src/base/events.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L16)
+
+#### `diagnosticEventInfo.type`
+
+the kind of event, from the XDR `ContractEventType`
+
+```ts
+type: "contract" | "system" | "diagnostic";
+```
+
+**Source:** [src/base/events.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L12)
+
+### rpc.DiagnosticEventsInput
+
+The input to [`inspectDiagnosticEvents`](#rpcinspectdiagnosticevents): a parsed `sendTransaction`,
+`getTransaction` or `simulateTransaction` response, or a `getTransactions`
+entry.
+
+```ts
+type DiagnosticEventsInput = Api.SendTransactionResponse | Api.GetTransactionResponse | Api.TransactionInfo | Api.SimulateTransactionResponse
+```
+
+**Source:** [src/rpc/diagnostics.ts:10](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/diagnostics.ts#L10)
+
 ### rpc.Durability
 
 Specifies the durability namespace of contract-related ledger entries.
@@ -5262,7 +5518,7 @@ enum Durability
 - - `State Archival docs`
  - `Rust SDK Storage docs`
 
-**Source:** [src/rpc/server.ts:76](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L76)
+**Source:** [src/rpc/server.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L79)
 
 ### rpc.Server.GetEventsRequest
 
@@ -5276,7 +5532,7 @@ type GetEventsRequest = Api.GetEventsRequest
 
 - [`Api.GetEventsRequest`](#rpcapigeteventsrequest)
 
-**Source:** [src/rpc/server.ts:86](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L86)
+**Source:** [src/rpc/server.ts:89](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L89)
 
 ### rpc.Server.Options
 
@@ -5290,17 +5546,17 @@ interface Options {
 }
 ```
 
-**Source:** [src/rpc/server.ts:104](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L104)
+**Source:** [src/rpc/server.ts:107](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L107)
 
 #### `options.allowHttp`
 
-Allow connecting to http servers, default: `false`. This must be set to false in production deployments!
+Allow connecting to http servers, default: `false`. This must be set to false in production deployments! You can also use [`Config`](/reference/cross-cutting/#config) class to set this globally.
 
 ```ts
 allowHttp?: boolean;
 ```
 
-**Source:** [src/rpc/server.ts:106](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L106)
+**Source:** [src/rpc/server.ts:109](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L109)
 
 #### `options.headers`
 
@@ -5310,7 +5566,7 @@ Additional headers that should be added to any requests to the RPC server. A red
 headers?: Record<string, string>;
 ```
 
-**Source:** [src/rpc/server.ts:110](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L110)
+**Source:** [src/rpc/server.ts:113](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L113)
 
 #### `options.timeout`
 
@@ -5320,7 +5576,7 @@ Timeout for each request, in whole milliseconds, at most 2147483647. `0` or unse
 timeout?: number;
 ```
 
-**Source:** [src/rpc/server.ts:108](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L108)
+**Source:** [src/rpc/server.ts:111](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L111)
 
 ### rpc.Server.PollingOptions
 
@@ -5331,7 +5587,7 @@ interface PollingOptions {
 }
 ```
 
-**Source:** [src/rpc/server.ts:88](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L88)
+**Source:** [src/rpc/server.ts:91](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L91)
 
 #### `pollingOptions.attempts`
 
@@ -5339,7 +5595,7 @@ interface PollingOptions {
 attempts?: number;
 ```
 
-**Source:** [src/rpc/server.ts:89](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L89)
+**Source:** [src/rpc/server.ts:92](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L92)
 
 #### `pollingOptions.sleepStrategy`
 
@@ -5347,7 +5603,7 @@ attempts?: number;
 sleepStrategy?: SleepStrategy;
 ```
 
-**Source:** [src/rpc/server.ts:90](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L90)
+**Source:** [src/rpc/server.ts:93](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L93)
 
 ### rpc.Server.ResourceLeeway
 
@@ -5359,7 +5615,7 @@ interface ResourceLeeway {
 }
 ```
 
-**Source:** [src/rpc/server.ts:96](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L96)
+**Source:** [src/rpc/server.ts:99](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L99)
 
 #### `resourceLeeway.cpuInstructions`
 
@@ -5369,4 +5625,4 @@ Simulate the transaction with more CPU instructions available.
 cpuInstructions: number;
 ```
 
-**Source:** [src/rpc/server.ts:98](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L98)
+**Source:** [src/rpc/server.ts:101](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L101)

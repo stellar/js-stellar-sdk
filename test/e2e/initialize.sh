@@ -69,6 +69,7 @@ wasm_files=(
 
 get_test_contracts_git_hash() {
     git ls-files -s "$contracts_dir" | cut -d ' ' -f 2
+    git hash-object "$dirname/test-contracts.Cargo.lock"
 }
 
 # Get the current git hash
@@ -96,7 +97,7 @@ if [ "$all_exist" = false ] || [ "$current_hash" != "$stored_hash" ]; then
     echo "WASM files are missing or contracts have been updated. Initializing and building contracts..."
     # Change directory to test-contracts and build the contracts
     cd "$dirname/test-contracts" || { echo "Failed to change directory!"; exit 1; }
-    $stellar contract build
+    cp "$dirname/test-contracts.Cargo.lock" Cargo.lock && $stellar contract build --locked || { echo "Contract build failed"; exit 1; }
     # Save git hash to file
     echo "$current_hash" > "$hash_file"
 else
