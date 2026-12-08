@@ -107,6 +107,32 @@ If a method depends on contract state that has expired, pass `restore: true` in
 the method options and simulation will restore it before the call; see
 [State Archival](https://developers.stellar.org/docs/learn/encyclopedia/storage/state-archival).
 
+## Give simulation more headroom
+
+Simulation declares the resources it measured as the transaction's limits. If
+the call takes a different path on-chain, it can need more CPU instructions
+than the simulation measured, and the transaction fails. A **leeway** adds extra
+instructions to the declared limit. The network computes the resource fee from
+that limit, so a leeway also raises the fee. Use a small value, and only for
+calls that need it.
+
+When you build the transaction yourself,
+[`prepareTransaction`](/reference/network-rpc/#serverpreparetransactiontx-useupgradedauthoroptions)
+takes the same simulation options as
+[`simulateTransaction`](/reference/network-rpc/#serversimulatetransactiontx-addlresources-authmode-useupgradedauth):
+`addlResources`, `authMode` and `useUpgradedAuth`.
+
+<!-- snippet: invoke-a-contract.ts#leeway-server -->
+
+A `contract.Client` method runs its own simulation with default options. To
+simulate with your options, build the call with `simulate: false`, simulate it
+yourself, and write the result back:
+
+<!-- snippet: invoke-a-contract.ts#leeway-client -->
+
+If you call `tuned.simulate()` again, for example after you sign
+authorization entries, that simulation uses the default options again.
+
 ## See why a call failed
 
 When a contract call fails, the RPC server returns **diagnostic events**: a
