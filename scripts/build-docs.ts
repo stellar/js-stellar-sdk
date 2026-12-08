@@ -210,11 +210,7 @@ const CONTAINER_KINDS = new Set<number>([
 // === TypeDoc JSON-model shapes (subset used by the renderer) ===
 
 type LiteralValue =
-  | string
-  | number
-  | boolean
-  | null
-  | { value: string; negative: boolean };
+  string | number | boolean | null | { value: string; negative: boolean };
 
 interface SummaryDisplayPart {
   kind: "text" | "code" | "inline-tag";
@@ -429,11 +425,14 @@ function renderType(t: TDType): string {
     case "literal":
       return renderLiteralValue(t.value);
     case "reference": {
+      // TypeDoc prints the declared class name, but the package exports
+      // `RpcServer` only as `rpc.Server`.
+      const name = t.name === "RpcServer" ? "rpc.Server" : t.name;
       const args = t.typeArguments;
       if (args !== undefined && args.length > 0) {
-        return `${t.name}<${args.map(renderType).join(", ")}>`;
+        return `${name}<${args.map(renderType).join(", ")}>`;
       }
-      return t.name;
+      return name;
     }
     case "array":
       return `${renderTypeAtom(t.elementType)}[]`;

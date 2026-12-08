@@ -975,7 +975,7 @@ server.getLedgerEntries([key]).then(response => {
 **See also**
 
 - - `getLedgerEntries docs`
- - RpcServer._getLedgerEntries
+ - rpc.Server._getLedgerEntries
 
 **Source:** [src/rpc/server.ts:1198](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L1198)
 
@@ -1851,6 +1851,63 @@ the original parameter (if already parsed), parsed otherwise
 
 **Source:** [src/rpc/parsers.ts:278](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/parsers.ts#L278)
 
+## rpc.preflightPayment
+
+Checks a classic `payment` operation against the current ledger before
+you sign and submit it. Classic payments get no simulation. Without a
+check, failures such as `op_no_trust` show up only after submission.
+
+It makes one `getLedgerEntries` call for the accounts, their trustlines
+and the destination's SEP-29 `config.memo_required` entry. For an XLM
+payment to another account, it also reads the base reserve from
+`getLatestLedger`, in parallel.
+
+The result is advisory. Ledger state can change before the transaction
+applies. On a load-balanced RPC, the two calls can read different
+ledgers. The check does not include the transaction fee, because the fee
+is set at submission and a fee bump can pay it. For a contract (`C...`)
+transfer, use [`rpc.Server.simulateTransaction`](#serversimulatetransactiontx-addlresources-authmode-useupgradedauth) instead.
+
+```ts
+preflightPayment(server: rpc.Server, request: PaymentPreflightRequest): Promise<PaymentPreflightResult>
+```
+
+**Parameters**
+
+- **`server`** — `rpc.Server` (required) — the RPC server to read ledger state from
+- **`request`** — `PaymentPreflightRequest` (required) — the payment: `source`, `destination` (`G...` or
+     `M...`), `asset`, `amount` as for `Operation.payment`, and the `memo`
+     the transaction will carry, if any
+
+**Returns**
+
+`ok`, and the issues found, each with a `code` and a `fix`
+
+**Throws**
+
+- `TypeError` if an address is not a `G...` or `M...` account, if
+   the asset is not an `Asset`, if the memo is not a `Memo`, if the amount
+   is not a valid payment amount, or if the `getLatestLedger` response has
+   no `headerXdr`
+- `RangeError` if RPC returns an account entry with more sponsored
+   reserves than it owes
+
+**Example**
+
+```ts
+const check = await preflightPayment(server, {
+  source: "GA...",
+  destination: "GB...",
+  asset: new Asset("USDC", "GA5Z..."),
+  amount: "25",
+});
+for (const issue of check.issues) {
+  console.log(issue.code, issue.fix);
+}
+```
+
+**Source:** [src/rpc/payment_preflight.ts:384](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L384)
+
 ## Types
 
 ### rpc.Api.BalanceResponse
@@ -1985,7 +2042,7 @@ latestLedger: number;
 ### rpc.Api.ContractMethod
 
 A callable method declared in a contract's spec, as returned by
-`RpcServer.getContractMethods`.
+`rpc.Server.getContractMethods`.
 
 ```ts
 interface ContractMethod {
@@ -5531,6 +5588,168 @@ enum Durability
  - `Rust SDK Storage docs`
 
 **Source:** [src/rpc/server.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/server.ts#L79)
+
+### rpc.PaymentPreflightIssue
+
+One likely failure that [`preflightPayment`](#rpcpreflightpayment) found.
+
+```ts
+interface PaymentPreflightIssue {
+  code: PaymentPreflightIssueCode;
+  fix: string;
+}
+```
+
+**Source:** [src/rpc/payment_preflight.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L84)
+
+#### `paymentPreflightIssue.code`
+
+what would fail, named after the result code it predicts
+
+```ts
+code: PaymentPreflightIssueCode;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:86](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L86)
+
+#### `paymentPreflightIssue.fix`
+
+a human-readable way to resolve the issue
+
+```ts
+fix: string;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:88](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L88)
+
+### rpc.PaymentPreflightIssueCode
+
+A likely payment failure, named after the result code it predicts:
+
+- `source-not-found`: the source account does not exist (`txNoAccount`,
+  or `opNO_ACCOUNT` when the payment has its own source account)
+- `source-no-trustline`: the source has no trustline to the asset
+  (`PAYMENT_SRC_NO_TRUST`)
+- `source-not-authorized`: the issuer has not authorized the source's
+  trustline (`PAYMENT_SRC_NOT_AUTHORIZED`)
+- `source-underfunded`: the source cannot pay the amount after its minimum
+  balance (XLM) and selling liabilities (`PAYMENT_UNDERFUNDED`)
+- `destination-not-found`: the destination account does not exist
+  (`PAYMENT_NO_DESTINATION`)
+- `destination-no-trustline`: the destination has no trustline to the
+  asset (`PAYMENT_NO_TRUST`)
+- `destination-not-authorized`: the issuer has not authorized the
+  destination's trustline (`PAYMENT_NOT_AUTHORIZED`)
+- `destination-line-full`: the amount does not fit under the destination
+  trustline's limit, or for XLM under the int64 maximum, after the
+  destination's buying liabilities (`PAYMENT_LINE_FULL`)
+- `memo-required`: the destination requires a memo under SEP-29, and the
+  payment has none
+
+```ts
+type PaymentPreflightIssueCode = "source-not-found" | "source-no-trustline" | "source-not-authorized" | "source-underfunded" | "destination-not-found" | "destination-no-trustline" | "destination-not-authorized" | "destination-line-full" | "memo-required"
+```
+
+**Source:** [src/rpc/payment_preflight.ts:72](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L72)
+
+### rpc.PaymentPreflightRequest
+
+The input to [`preflightPayment`](#rpcpreflightpayment).
+
+```ts
+interface PaymentPreflightRequest {
+  amount: string;
+  asset: Asset;
+  destination: string;
+  memo?: Memo<MemoType>;
+  source: string;
+}
+```
+
+**Source:** [src/rpc/payment_preflight.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L36)
+
+#### `paymentPreflightRequest.amount`
+
+the amount, as for `Operation.payment`: a decimal string, up to 7 places
+
+```ts
+amount: string;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:44](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L44)
+
+#### `paymentPreflightRequest.asset`
+
+the asset to send, XLM (`Asset.native()`) or a credit asset
+
+```ts
+asset: Asset;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:42](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L42)
+
+#### `paymentPreflightRequest.destination`
+
+the receiving account, `G...` or `M...`
+
+```ts
+destination: string;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:40](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L40)
+
+#### `paymentPreflightRequest.memo`
+
+the memo the transaction will carry, if any
+
+```ts
+memo?: Memo<MemoType>;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:46](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L46)
+
+#### `paymentPreflightRequest.source`
+
+the paying account, `G...` or `M...`
+
+```ts
+source: string;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:38](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L38)
+
+### rpc.PaymentPreflightResult
+
+The result of [`preflightPayment`](#rpcpreflightpayment).
+
+```ts
+interface PaymentPreflightResult {
+  issues: PaymentPreflightIssue[];
+  ok: boolean;
+}
+```
+
+**Source:** [src/rpc/payment_preflight.ts:92](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L92)
+
+#### `paymentPreflightResult.issues`
+
+the likely failures, source-side issues first
+
+```ts
+issues: PaymentPreflightIssue[];
+```
+
+**Source:** [src/rpc/payment_preflight.ts:96](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L96)
+
+#### `paymentPreflightResult.ok`
+
+`true` when `issues` is empty
+
+```ts
+ok: boolean;
+```
+
+**Source:** [src/rpc/payment_preflight.ts:94](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/payment_preflight.ts#L94)
 
 ### rpc.Server.GetEventsRequest
 
