@@ -18,6 +18,7 @@ A breaking change will get clearly marked in this log.
 
 ### Fixed
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
+* Generated contract bindings no longer list the unused `buffer` package as a dependency, and their README names the client file `src/client.ts` correctly ([#1943](https://github.com/stellar/js-stellar-sdk/pull/1943)).
 
 ## [v17.5.0](https://github.com/stellar/js-stellar-sdk/compare/v17.4.0...v17.5.0)
 
