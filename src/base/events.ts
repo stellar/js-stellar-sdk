@@ -3,12 +3,18 @@ import { scValToNative } from "./scval.js";
 
 import { ContractEvent, DiagnosticEvent, ScVal } from "../xdr/index.js";
 
-interface SorobanEvent {
+/**
+ * A contract or diagnostic event in a flat, readable form, as
+ * {@link humanizeEvents} returns it.
+ */
+export interface SorobanEvent {
+  /** the kind of event, from the XDR `ContractEventType` */
   type: "contract" | "diagnostic" | "system";
+  /** the emitting contract (`C...`), absent for events from the host itself */
   contractId?: string;
-
+  /** the event topics, each converted with {@link scValToNative} */
   topics: any[];
-
+  /** the event data, converted with {@link scValToNative} */
   data: any;
 }
 
@@ -30,13 +36,8 @@ function extractEvent(event: ContractEvent): SorobanEvent {
 
 /**
  * Converts raw diagnostic or contract events into something with a flatter,
- * human-readable, and understandable structure.
- *
- * Each element in the returned list has the following properties:
- *  - `type`: one of `'system'`, `'contract'`, `'diagnostic'`
- *  - `contractId`: optionally, a `C...` encoded strkey
- *  - `topics`: a list of {@link scValToNative} invocations on the topics
- *  - `data`: a {@link scValToNative} invocation on the raw event data
+ * human-readable, and understandable structure. See {@link SorobanEvent} for
+ * the properties of each returned element.
  *
  * @param events - either contract events or diagnostic events to parse into a
  *    friendly format
