@@ -4,6 +4,17 @@ A breaking change will get clearly marked in this log.
 
 ## Unreleased
 
+### Added
+* `rpc.preflightPayment(server, request)` checks a classic `payment` operation against the current ledger before you sign and submit it. It reports each likely failure as an issue with a machine-readable `code` and a human-readable `fix`. It finds these failures:
+  * A missing source or destination account.
+  * A missing or unauthorized trustline on either side.
+  * A source that cannot pay after its minimum balance and selling liabilities.
+  * A destination trustline without room for the amount.
+  * A destination that requires a memo under SEP-29.
+
+  It makes one `getLedgerEntries` call. Only an XLM payment to another account also calls `getLatestLedger`, in parallel, for the base reserve. The result is advisory and does not block submission. For contract transfers, use `simulateTransaction()` ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
+* `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
+
 ### Fixed
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
 
