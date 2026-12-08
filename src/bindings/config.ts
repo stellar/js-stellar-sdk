@@ -57,7 +57,6 @@ export class ConfigGenerator {
       },
       dependencies: {
         "@stellar/stellar-sdk": `^${__PACKAGE_VERSION__}`,
-        buffer: "6.0.3",
       },
       devDependencies: {
         typescript: "^5.6.3",
@@ -174,7 +173,7 @@ export class ConfigGenerator {
       "",
       "- `src/index.ts` - Entry point exporting the Client",
       "- `src/types.ts` - Type definitions for contract structs, enums, and unions",
-      "- `src/contract.ts` - Client implementation",
+      "- `src/client.ts` - Client implementation",
       "- `tsconfig.json` - TypeScript configuration",
       "- `package.json` - NPM package configuration",
       "",
