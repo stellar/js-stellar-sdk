@@ -894,7 +894,7 @@ function inputToFieldConversion(t, expr) {
   if (wideIntOf(t)) {
     // `typeof`, not `instanceof`: parts from another copy of the SDK must
     // still pass through unchanged, as they did before bigint support.
-    return `typeof ${expr} === "bigint" ? ${t.name}.fromBigInt(${expr}) : checkPartsLike(${expr}, "${t.name}")`;
+    return `typeof ${expr} === "bigint" ? ${t.name}.fromBigInt(${expr}) : checkPartsLike(${expr}, "${t.name}", ${wideIntOf(t).bits})`;
   }
   if (t.kind === "ref" && emitsClass(t.name)) {
     const def = registry.get(t.name);

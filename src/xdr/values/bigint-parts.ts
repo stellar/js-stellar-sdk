@@ -112,19 +112,33 @@ export function checkBigInt(
   return value;
 }
 
+const LIMBS_128 = ["hi", "lo"] as const;
+const LIMBS_256 = ["hiHi", "hiLo", "loHi", "loLo"] as const;
+
 /**
- * Returns `value` after checking it looks like a wide-int parts struct. This
- * is a shape check, not `instanceof`, so parts from another copy of the SDK
- * (ESM and CJS builds both loaded, or two installs) still work.
+ * Returns `value` after checking it looks like a `bits`-wide parts struct: it
+ * has `toXdrObject` and every limb field. This is a shape check, not
+ * `instanceof`, so parts from another copy of the SDK (ESM and CJS builds both
+ * loaded, or two installs) still work.
  */
-export function checkPartsLike<T>(value: T, name: string): T {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    typeof (value as { toXdrObject?: unknown }).toXdrObject !== "function"
-  ) {
+export function checkPartsLike<T>(value: T, name: string, bits: 128 | 256): T {
+  if (typeof value !== "object" || value === null) {
     throw new TypeError(
       `${name}: expected a bigint or ${name}, got ${value === null ? "null" : typeof value}`,
+    );
+  }
+  const limbs = bits === 128 ? LIMBS_128 : LIMBS_256;
+  const fields = value as Record<string, unknown>;
+  const missing = limbs.filter((limb) => fields[limb] === undefined);
+  if (missing.length > 0) {
+    throw new TypeError(
+      `${name}: expected a bigint or ${name}, got an object without ${missing.join(", ")}`,
+    );
+  }
+  if (typeof fields.toXdrObject !== "function") {
+    throw new TypeError(
+      `${name}: expected a bigint or ${name}, got a plain object; ` +
+        `wrap it with new ${name}({ ${limbs.join(", ")} })`,
     );
   }
   return value;

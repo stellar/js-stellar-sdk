@@ -69,6 +69,28 @@ describe("ScVal wide-int arms accept a bigint", () => {
     });
   }
 
+  it("tells the caller to wrap a plain object", () => {
+    expect(() => xdr.ScVal.scvI128({ hi: 0n, lo: 42n } as any)).toThrow(
+      "wrap it with new Int128Parts({ hi, lo })",
+    );
+  });
+
+  it("rejects an XDR value without the limb fields", () => {
+    const narrow = new xdr.Uint128Parts({ hi: 1n, lo: 2n });
+    expect(() => xdr.ScVal.scvI256(narrow as any)).toThrow(
+      "Int256Parts: expected a bigint or Int256Parts, got an object without hiHi, hiLo, loHi, loLo",
+    );
+    expect(() => xdr.ScVal.scvI128(new xdr.Int128(5n) as any)).toThrow(
+      TypeError,
+    );
+  });
+
+  it("does not print a huge out-of-range value", () => {
+    expect(() => xdr.ScVal.scvU256(1n << 100_000n)).toThrow(
+      "Uint256: value <bigint wider than 512 bits> out of range",
+    );
+  });
+
   it("keeps a passed parts struct as-is", () => {
     const parts = new xdr.Int128Parts({ hi: -1n, lo: (1n << 64n) - 5n });
     expect(xdr.ScVal.scvI128(parts).i128).toBe(parts);

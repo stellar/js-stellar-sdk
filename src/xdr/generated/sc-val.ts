@@ -674,7 +674,7 @@ export class ScValU128 extends ScValBase {
     this.u128 =
       typeof u128 === "bigint"
         ? Uint128Parts.fromBigInt(u128)
-        : checkPartsLike(u128, "Uint128Parts");
+        : checkPartsLike(u128, "Uint128Parts", 128);
   }
 
   get value(): Uint128Parts {
@@ -695,7 +695,7 @@ export class ScValI128 extends ScValBase {
     this.i128 =
       typeof i128 === "bigint"
         ? Int128Parts.fromBigInt(i128)
-        : checkPartsLike(i128, "Int128Parts");
+        : checkPartsLike(i128, "Int128Parts", 128);
   }
 
   get value(): Int128Parts {
@@ -716,7 +716,7 @@ export class ScValU256 extends ScValBase {
     this.u256 =
       typeof u256 === "bigint"
         ? Uint256Parts.fromBigInt(u256)
-        : checkPartsLike(u256, "Uint256Parts");
+        : checkPartsLike(u256, "Uint256Parts", 256);
   }
 
   get value(): Uint256Parts {
@@ -737,7 +737,7 @@ export class ScValI256 extends ScValBase {
     this.i256 =
       typeof i256 === "bigint"
         ? Int256Parts.fromBigInt(i256)
-        : checkPartsLike(i256, "Int256Parts");
+        : checkPartsLike(i256, "Int256Parts", 256);
   }
 
   get value(): Int256Parts {
