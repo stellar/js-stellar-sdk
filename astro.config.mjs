@@ -5,6 +5,7 @@ import sitemap from "@astrojs/sitemap";
 import GithubSlugger from "github-slugger";
 
 import { SITE_URL, BASE_PATH } from "./config/site.js";
+import { SIDEBAR_GROUPS } from "./config/sidebar.js";
 import { snippetsIntegration } from "./config/snippets.js";
 
 const headingText = (node) =>
@@ -85,6 +86,15 @@ function rehypeHeadingAnchors() {
 export default defineConfig({
   site: SITE_URL,
   base: BASE_PATH,
+  // Old page paths that were live on the deployed site. Astro prefixes the
+  // base on the source but not on the destination.
+  redirects: {
+    "/guides/00-migration": `${BASE_PATH}/migration/00-migration/`,
+    "/guides/00-protocol-27-soroban-auth": `${BASE_PATH}/migration/protocol-27-soroban-auth/`,
+    "/guides/01-protocol-27-soroban-auth": `${BASE_PATH}/migration/protocol-27-soroban-auth/`,
+    "/uint8array_migration": `${BASE_PATH}/migration/uint8array-migration/`,
+    "/xdr_migration": `${BASE_PATH}/migration/xdr-migration/`,
+  },
   outDir: "./dist/site",
   prefetch: { prefetchAll: true },
   markdown: {
@@ -92,8 +102,9 @@ export default defineConfig({
     // plugins; the heading-id deference our anchor plugin relies on (see
     // rehypeHeadingAnchors) is a markdown-remark behavior, so stay on the
     // unified pipeline explicitly.
-    processor: unified(),
-    rehypePlugins: [rehypeBaseInternalLinks, rehypeHeadingAnchors],
+    processor: unified({
+      rehypePlugins: [rehypeBaseInternalLinks, rehypeHeadingAnchors],
+    }),
   },
   fonts: [
     {
@@ -146,21 +157,18 @@ export default defineConfig({
         },
       ],
       sidebar: [
-        {
-          label: "Guides",
-          // The `.docs-build/` prefix is required because Starlight's
-          // autogenerate filter strips a hardcoded `src/content/docs/`
-          // prefix from each route's `filePath` before matching
-          // `directory`. With our content collection rooted at
-          // `./.docs-build/` (the snippet-expanded mirror of docs/, see
-          // config/snippets.ts), that strip is a no-op, so paths still
-          // start with `.docs-build/` at filter time.
-          items: [{ autogenerate: { directory: ".docs-build/guides" } }],
-        },
-        {
-          label: "Reference",
-          items: [{ autogenerate: { directory: ".docs-build/reference" } }],
-        },
+        // The `.docs-build/` prefix is required because Starlight's
+        // autogenerate filter strips a hardcoded `src/content/docs/`
+        // prefix from each route's `filePath` before matching
+        // `directory`. With our content collection rooted at
+        // `./.docs-build/` (the snippet-expanded mirror of docs/, see
+        // config/snippets.ts), that strip is a no-op, so paths still
+        // start with `.docs-build/` at filter time. scripts/check-sidebar.ts
+        // fails the build if a group renders empty.
+        ...SIDEBAR_GROUPS.map(({ label, directory }) => ({
+          label,
+          items: [{ autogenerate: { directory: `.docs-build/${directory}` } }],
+        })),
         { slug: "agents" },
       ],
     }),

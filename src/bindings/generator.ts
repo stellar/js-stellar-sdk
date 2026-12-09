@@ -1,12 +1,18 @@
 import { Spec } from "../contract/index.js";
 import { ConfigGenerator } from "./config.js";
-import { sanitizeIdentifier, toCamelCase, toPascalCase } from "./utils.js";
+import {
+  escapeStringLiteral,
+  sanitizeIdentifier,
+  toCamelCase,
+  toPascalCase,
+} from "./utils.js";
 import { TypeGenerator } from "./types.js";
 import { ClientGenerator } from "./client.js";
 import { specFromWasm } from "../contract/wasm_spec_parser.js";
 import { fetchFromContractId, fetchFromWasmHash } from "./wasm_fetcher.js";
 import { SAC_SPEC } from "./sac-spec.js";
 import { Server } from "../rpc/index.js";
+import { Networks } from "../base/index.js";
 
 /**
  * Options for generating TypeScript bindings.
@@ -17,7 +23,42 @@ export type GenerateOptions = {
    * Should be in kebab-case (e.g., "my-contract").
    */
   contractName: string;
+  /**
+   * The deployed contract's ID (C... address). With `networkPassphrase`, adds
+   * a `networks` export to the generated `index.ts`.
+   */
+  contractId?: string;
+  /** The passphrase of the network the contract is deployed on. */
+  networkPassphrase?: string;
 };
+
+/**
+ * Render the `networks` export of the generated `index.ts`. The keys follow
+ * the native `stellar contract bindings typescript` output.
+ */
+function networksExport(contractId: string, networkPassphrase: string): string {
+  const entry = [
+    `    networkPassphrase: "${escapeStringLiteral(networkPassphrase)}",`,
+    `    contractId: "${escapeStringLiteral(contractId)}",`,
+    `  },`,
+  ];
+  let lines: string[];
+  if (networkPassphrase === Networks.STANDALONE) {
+    lines = [
+      `  local: {`,
+      ...entry,
+      "  /** @deprecated Use `local` instead. */",
+      `  standalone: {`,
+      ...entry,
+    ];
+  } else {
+    let key = "unknown";
+    if (networkPassphrase === Networks.TESTNET) key = "testnet";
+    if (networkPassphrase === Networks.FUTURENET) key = "futurenet";
+    lines = [`  ${key}: {`, ...entry];
+  }
+  return [`export const networks = {`, ...lines, `} as const;`].join("\n");
+}
 
 /**
  * A note about an event whose generated names need the user's attention:
@@ -40,6 +81,24 @@ export type EventDiagnostic = {
   interfaceRenamed: boolean;
   /** True if the filter method name differs from its preferred form */
   filterMethodRenamed: boolean;
+};
+
+/**
+ * A contract function that the generated `Client` has no method for. Call it
+ * by its raw name with `contract.Client.invoke()`.
+ */
+export type FunctionDiagnostic = {
+  /** The function name exactly as declared in the contract spec */
+  rawName: string;
+  /** The method name that the function would take */
+  methodName: string;
+  /**
+   * `reserved`: the method name is a client member or another reserved name.
+   * `shared`: another function maps to the same method name.
+   */
+  reason: "reserved" | "shared";
+  /** Whether the function takes arguments */
+  hasInputs: boolean;
 };
 
 /**
@@ -68,6 +127,11 @@ export type GeneratedBindings = {
    * declarations or collision-driven renames); empty when there are none
    */
   diagnostics: EventDiagnostic[];
+  /**
+   * Contract functions that the generated `Client` has no method for; empty
+   * when every function has one
+   */
+  functionDiagnostics: FunctionDiagnostic[];
 };
 
 /**
@@ -81,17 +145,17 @@ export type GeneratedBindings = {
  * ```ts
  * // Create from a local WASM file
  * const wasmBytes = fs.readFileSync("./my_contract.wasm");
- * const generator = await BindingGenerator.fromWasm(wasmBytes);
+ * const generator = BindingGenerator.fromWasm(wasmBytes);
  * const bindings = generator.generate({ contractName: "my-contract" });
  * ```
  *
  * @example
  * ```ts
  * // Create from a contract deployed on the network
+ * const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
  * const generator = await BindingGenerator.fromContractId(
  *   "CABC...XYZ",
- *   "https://soroban-testnet.stellar.org",
- *   Networks.TESTNET
+ *   rpcServer
  * );
  * const bindings = generator.generate({ contractName: "my-contract" });
  * ```
@@ -142,13 +206,14 @@ export class BindingGenerator {
    * This is the most common method when working with locally compiled contracts.
    *
    * @param wasmBytes - The raw WASM binary as a Uint8Array
-   * @returns A Promise resolving to a new BindingGenerator instance
+   * @returns A new BindingGenerator instance
    * @throws If the WASM file doesn't contain a valid contract spec
+   * @throws If the WASM file has more than one `contractspecv0` section
    *
    * @example
    * ```ts
    * const wasmBytes = fs.readFileSync("./target/wasm32-unknown-unknown/release/my_contract.wasm");
-   * const generator = await BindingGenerator.fromWasm(wasmBytes);
+   * const generator = BindingGenerator.fromWasm(wasmBytes);
    * ```
    */
   static fromWasm(wasmBytes: Uint8Array): BindingGenerator {
@@ -170,10 +235,10 @@ export class BindingGenerator {
    *
    * @example
    * ```ts
+   * const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
    * const generator = await BindingGenerator.fromWasmHash(
    *   "a1b2c3...xyz",
-   *   "https://soroban-testnet.stellar.org",
-   *   Networks.TESTNET
+   *   rpcServer
    * );
    * ```
    */
@@ -235,6 +300,7 @@ export class BindingGenerator {
    *
    * @param options - Configuration options for generation
    *   - `contractName`: Required. The name for the generated package (kebab-case recommended)
+   *   - `contractId` and `networkPassphrase`: Optional. When both are set, `index.ts` exports `networks`
    * @returns An object containing all generated file contents as strings
    * @throws If contractName is missing or empty
    *
@@ -242,8 +308,7 @@ export class BindingGenerator {
    * ```ts
    * const bindings = generator.generate({
    *   contractName: "my-token",
-   *   contractAddress: "CABC...XYZ",
-   *   rpcUrl: "https://soroban-testnet.stellar.org",
+   *   contractId: "CABC...XYZ",
    *   networkPassphrase: Networks.TESTNET
    * });
    *
@@ -261,10 +326,16 @@ export class BindingGenerator {
     const types = typeGenerator.generate();
     const client = clientGenerator.generate();
     const diagnostics = this.eventDiagnostics(typeGenerator, clientGenerator);
+    const functionDiagnostics = this.functionDiagnostics(clientGenerator);
 
     let index = `export { Client } from "./client.js";`;
     if (types.trim() !== "") {
       index = index.concat(`\nexport * from "./types.js";`);
+    }
+    if (options.contractId && options.networkPassphrase) {
+      index = index.concat(
+        `\n\n${networksExport(options.contractId, options.networkPassphrase)}`,
+      );
     }
 
     // Generate config files
@@ -281,7 +352,39 @@ export class BindingGenerator {
       readme,
       gitignore,
       diagnostics,
+      functionDiagnostics,
     };
+  }
+
+  /**
+   * Collect a {@link FunctionDiagnostic} for every contract function, other
+   * than the constructor, that the generated `Client` has no method for.
+   */
+  private functionDiagnostics(
+    clientGenerator: ClientGenerator,
+  ): FunctionDiagnostic[] {
+    const skipped = clientGenerator.skippedFunctions();
+    const seen = new Set<string>();
+    return this.spec.funcs().flatMap((func) => {
+      const rawName = func.name.toString();
+      const reason = skipped.get(rawName);
+      if (
+        seen.has(rawName) ||
+        reason === undefined ||
+        reason === "constructor"
+      ) {
+        return [];
+      }
+      seen.add(rawName);
+      return [
+        {
+          rawName,
+          methodName: sanitizeIdentifier(rawName),
+          reason,
+          hasInputs: func.inputs.length > 0,
+        },
+      ];
+    });
   }
 
   /**

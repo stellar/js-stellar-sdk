@@ -1,15 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import * as http from "http";
 import * as StellarSdk from "../../src/index.js";
+import { listenOnFreePort } from "./helpers.js";
 
 const { Horizon } = StellarSdk;
-
-// Use different ports for each test to avoid conflicts
-const getPort = () => Math.floor(Math.random() * 10000) + 3000;
-let port = getPort();
-beforeEach(() => {
-  port = getPort();
-});
 
 describe("integration tests: streaming", () => {
   if (typeof window !== "undefined") {
@@ -17,7 +11,6 @@ describe("integration tests: streaming", () => {
   }
 
   it("handles onerror", async () => {
-    let server: http.Server;
     let closeStream: () => void;
 
     const requestHandler = (
@@ -30,17 +23,9 @@ describe("integration tests: streaming", () => {
       server.close();
     };
 
-    server = http.createServer(requestHandler);
+    const server = http.createServer(requestHandler);
 
-    await new Promise<void>((resolve, reject) => {
-      server.listen(port, (err?: Error) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        resolve();
-      });
-    });
+    const port = await listenOnFreePort(server);
 
     await new Promise<void>((resolve) => {
       closeStream = new Horizon.Server(`http://localhost:${port}`, {
@@ -72,15 +57,7 @@ describe("integration tests: streaming", () => {
 
     const server = http.createServer(requestHandler);
 
-    await new Promise<void>((resolve, reject) => {
-      server.listen(port, (err?: Error) => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        resolve();
-      });
-    });
+    const port = await listenOnFreePort(server);
 
     // Start the stream and immediately close it
     const closeStream = new Horizon.Server(`http://localhost:${port}`, {
@@ -107,8 +84,6 @@ describe("integration tests: streaming", () => {
   });
 
   it("includes the last paging_token as ?cursor on reconnect", async () => {
-    let server: http.Server;
-    let closeStream: () => void;
     let resolveSecondCursor: (value: string | null) => void;
     const secondRequestCursor = new Promise<string | null>((resolve) => {
       resolveSecondCursor = resolve;
@@ -140,15 +115,10 @@ describe("integration tests: streaming", () => {
       response.end();
     };
 
-    server = http.createServer(requestHandler);
-    await new Promise<void>((resolve, reject) => {
-      server.listen(port, (err?: Error) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    const server = http.createServer(requestHandler);
+    const port = await listenOnFreePort(server);
 
-    closeStream = new Horizon.Server(`http://localhost:${port}`, {
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
       allowHttp: true,
     })
       .operations()
@@ -166,8 +136,6 @@ describe("integration tests: streaming", () => {
   });
 
   it("reconnects when no messages arrive within reconnectTimeout", async () => {
-    let server: http.Server;
-    let closeStream: () => void;
     let resolveSecondRequest: () => void;
     const secondRequestArrived = new Promise<void>((resolve) => {
       resolveSecondRequest = resolve;
@@ -187,16 +155,11 @@ describe("integration tests: streaming", () => {
       }
     };
 
-    server = http.createServer(requestHandler);
-    await new Promise<void>((resolve, reject) => {
-      server.listen(port, (err?: Error) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    const server = http.createServer(requestHandler);
+    const port = await listenOnFreePort(server);
 
     const started = Date.now();
-    closeStream = new Horizon.Server(`http://localhost:${port}`, {
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
       allowHttp: true,
     })
       .operations()
@@ -218,8 +181,6 @@ describe("integration tests: streaming", () => {
   });
 
   it("does not send further requests after closeStream()", async () => {
-    let server: http.Server;
-    let closeStream: () => void;
     let resolveFirstMessage: () => void;
     const firstMessageReceived = new Promise<void>((resolve) => {
       resolveFirstMessage = resolve;
@@ -239,15 +200,10 @@ describe("integration tests: streaming", () => {
       // down, not a server-side EOF.
     };
 
-    server = http.createServer(requestHandler);
-    await new Promise<void>((resolve, reject) => {
-      server.listen(port, (err?: Error) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    const server = http.createServer(requestHandler);
+    const port = await listenOnFreePort(server);
 
-    closeStream = new Horizon.Server(`http://localhost:${port}`, {
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
       allowHttp: true,
     })
       .operations()
@@ -269,6 +225,244 @@ describe("integration tests: streaming", () => {
 
     server.close();
   });
+
+  it("keeps the cursor when a record has a link named paging_token", async () => {
+    let resolveCursor: (cursor: string | null) => void = () => {};
+    const reconnectCursor = new Promise<string | null>((resolve) => {
+      resolveCursor = resolve;
+    });
+    let requests = 0;
+    const server = http.createServer((request, response) => {
+      requests += 1;
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      if (requests === 1) {
+        const record = {
+          id: "1",
+          paging_token: "1",
+          _links: { paging_token: { href: "/p" } },
+        };
+        response.write(`id: 1\ndata: ${JSON.stringify(record)}\n\n`);
+        response.write("event: close\ndata: byebye\n\n");
+        response.end();
+        return;
+      }
+      const url = new URL(request.url ?? "", "http://localhost");
+      resolveCursor(url.searchParams.get("cursor"));
+    });
+    const port = await listenOnFreePort(server);
+
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
+      allowHttp: true,
+    })
+      .operations()
+      .stream({ onerror: () => {} });
+
+    try {
+      expect(await reconnectCursor).toBe("1");
+    } finally {
+      closeStream();
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it("keeps the cursor when a record has a paging_token that is not a string", async () => {
+    let resolveCursor: (cursor: string | null) => void = () => {};
+    const reconnectCursor = new Promise<string | null>((resolve) => {
+      resolveCursor = resolve;
+    });
+    let requests = 0;
+    const server = http.createServer((request, response) => {
+      requests += 1;
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      if (requests === 1) {
+        response.write(
+          `data: ${JSON.stringify({ id: "1", paging_token: "1" })}\n\n`,
+        );
+        response.write(
+          `data: ${JSON.stringify({ id: "2", paging_token: { a: 1 } })}\n\n`,
+        );
+        response.write("event: close\ndata: byebye\n\n");
+        response.end();
+        return;
+      }
+      const url = new URL(request.url ?? "", "http://localhost");
+      resolveCursor(url.searchParams.get("cursor"));
+    });
+    const port = await listenOnFreePort(server);
+
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
+      allowHttp: true,
+    })
+      .operations()
+      .stream({ onerror: () => {} });
+
+    try {
+      expect(await reconnectCursor).toBe("1");
+    } finally {
+      closeStream();
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+});
+
+describe("integration tests: stream events that cannot be parsed", () => {
+  if (typeof window !== "undefined") {
+    return;
+  }
+
+  const GOOD_EVENT = `data: ${JSON.stringify({ id: "2", paging_token: "2" })}\n\n`;
+
+  // Writes `events` on each request and keeps the socket open.
+  async function serveEvents(events: string[]) {
+    const server = http.createServer((_request, response) => {
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      response.write(events.join(""));
+    });
+    const port = await listenOnFreePort(server);
+    const stop = () => {
+      server.closeAllConnections();
+      server.close();
+    };
+    return { port, stop };
+  }
+
+  async function streamUntilRecord(
+    port: number,
+    onerror?: (event: MessageEvent) => void,
+  ) {
+    let closeStream = () => {};
+    const record = await new Promise<{ id: string }>((resolve) => {
+      closeStream = new Horizon.Server(`http://localhost:${port}`, {
+        allowHttp: true,
+      })
+        .operations()
+        .stream({ onmessage: resolve, onerror });
+    });
+    closeStream();
+    return record;
+  }
+
+  it("passes bad JSON to onerror and keeps the stream open", async () => {
+    const { port, stop } = await serveEvents([
+      'data: {"id": "1", "paging_token":\n\n',
+      GOOD_EVENT,
+    ]);
+    const errors: MessageEvent[] = [];
+
+    const record = await streamUntilRecord(port, (event) =>
+      errors.push(event),
+    ).finally(stop);
+
+    expect(record.id).toBe("2");
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(MessageEvent);
+    expect(errors[0].type).toBe("error");
+    expect(errors[0].data).toBeInstanceOf(SyntaxError);
+  });
+
+  it("passes a null record to onerror and keeps the stream open", async () => {
+    const { port, stop } = await serveEvents(["data: null\n\n", GOOD_EVENT]);
+    const errors: MessageEvent[] = [];
+
+    const record = await streamUntilRecord(port, (event) =>
+      errors.push(event),
+    ).finally(stop);
+
+    expect(record.id).toBe("2");
+    expect(errors).toHaveLength(1);
+    expect(errors[0].data).toBeInstanceOf(TypeError);
+  });
+
+  it("passes a record whose paging_token cannot become a string to onmessage", async () => {
+    const { port, stop } = await serveEvents([
+      'data: {"id": "1", "paging_token": {"toString": null}}\n\n',
+      GOOD_EVENT,
+    ]);
+    const errors: MessageEvent[] = [];
+
+    const record = await streamUntilRecord(port, (event) =>
+      errors.push(event),
+    ).finally(stop);
+
+    expect(record.id).toBe("1");
+    expect(errors).toHaveLength(0);
+  });
+
+  it("skips bad JSON when onerror is not set", async () => {
+    const { port, stop } = await serveEvents(["data: {\n\n", GOOD_EVENT]);
+
+    const record = await streamUntilRecord(port).finally(stop);
+
+    expect(record.id).toBe("2");
+  });
+
+  it("counts a bad event as activity for the reconnect timer", async () => {
+    let requests = 0;
+    const timers: ReturnType<typeof setInterval>[] = [];
+    const server = http.createServer((_request, response) => {
+      requests += 1;
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      response.write(GOOD_EVENT);
+      timers.push(setInterval(() => response.write("data: {\n\n"), 200));
+    });
+    const port = await listenOnFreePort(server);
+
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
+      allowHttp: true,
+    })
+      .operations()
+      .stream({ reconnectTimeout: 1000, onerror: () => {} });
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      expect(requests).toBe(1);
+    } finally {
+      closeStream();
+      timers.forEach(clearInterval);
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it("moves the cursor to the id of a bad event, so a reconnect skips it", async () => {
+    let resolveCursor: (cursor: string | null) => void = () => {};
+    const reconnectCursor = new Promise<string | null>((resolve) => {
+      resolveCursor = resolve;
+    });
+    let requests = 0;
+    const server = http.createServer((request, response) => {
+      requests += 1;
+      response.writeHead(200, { "Content-Type": "text/event-stream" });
+      if (requests === 1) {
+        response.write(
+          `id: 1\ndata: ${JSON.stringify({ id: "1", paging_token: "1" })}\n\n`,
+        );
+        response.write("id: 7\ndata: {\n\n");
+        response.write("event: close\ndata: byebye\n\n");
+        response.end();
+        return;
+      }
+      const url = new URL(request.url ?? "", "http://localhost");
+      resolveCursor(url.searchParams.get("cursor"));
+    });
+    const port = await listenOnFreePort(server);
+
+    const closeStream = new Horizon.Server(`http://localhost:${port}`, {
+      allowHttp: true,
+    })
+      .operations()
+      .stream({ onerror: () => {} });
+
+    try {
+      expect(await reconnectCursor).toBe("7");
+    } finally {
+      closeStream();
+      server.closeAllConnections();
+      server.close();
+    }
+  });
 });
 
 describe("end-to-end tests: real streaming", () => {
@@ -285,9 +479,6 @@ describe("end-to-end tests: real streaming", () => {
 
     const transactions: any[] = [];
 
-    let closeHandler: () => void;
-    let timeout: NodeJS.Timeout;
-
     const finishTest = (err?: any) => {
       clearTimeout(timeout);
       closeHandler();
@@ -302,7 +493,7 @@ describe("end-to-end tests: real streaming", () => {
       }
     };
 
-    closeHandler = server
+    const closeHandler = server
       .transactions()
       .cursor("now")
       .stream({
@@ -312,6 +503,6 @@ describe("end-to-end tests: real streaming", () => {
         onerror: finishTest,
       });
 
-    timeout = setTimeout(finishTest, DURATION * 1000);
+    const timeout = setTimeout(finishTest, DURATION * 1000);
   }, 35000); // Set timeout for this specific test
 });

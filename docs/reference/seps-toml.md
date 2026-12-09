@@ -16,7 +16,7 @@ class Resolver {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:29](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L29)
+**Source:** [src/stellartoml/index.ts:51](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L51)
 
 ### `new Resolver()`
 
@@ -34,10 +34,11 @@ static resolve(domain: string, opts: StellarTomlResolveOptions = {}): Promise<St
 
 **Parameters**
 
-- **`domain`** — `string` (required) — Domain to get stellar.toml file for. Must be a host name with an optional port; surrounding whitespace and a trailing `/` are ignored.
+- **`domain`** — `string` (required) — Domain to get stellar.toml file for. Must be a host name with an optional port; surrounding whitespace and trailing slashes or backslashes are ignored.
 - **`opts`** — `StellarTomlResolveOptions` (optional) (default: `{}`) — (optional) Options object
     - `allowHttp` (optional): Allow connecting to http servers. This must be set to false in production deployments!
     - `timeout` (optional): Allow a timeout. Allows user to avoid nasty lag due to TOML resolve issue.
+    - `allowedRedirects` (optional): The number of redirects to follow, as 0 or a whole number up to `Number.MAX_SAFE_INTEGER`, default: 0. Outside Node, the SDK relies on the runtime to refuse redirects. In a browser, the Fetch build cannot count redirects, so a value above 0 follows up to the browser's own limit. The Axios build in a browser, and both builds in React Native, follow redirects whatever this value is.
 
 **Returns**
 
@@ -45,7 +46,7 @@ A `Promise` that resolves to the parsed stellar.toml object
 
 **Throws**
 
-- `Error` if `domain` is not a plain host name, before any request is made
+- `Error` if `domain` is not a plain host name, or `allowedRedirects` is not valid, before any request is made
 
 **Example**
 
@@ -63,7 +64,7 @@ StellarSdk.StellarToml.Resolver.resolve('acme.com')
 
 - `Stellar.toml doc`
 
-**Source:** [src/stellartoml/index.ts:52](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L52)
+**Source:** [src/stellartoml/index.ts:75](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L75)
 
 ## StellarToml.STELLAR_TOML_MAX_SIZE
 
@@ -73,7 +74,7 @@ The maximum size of stellar.toml file, in bytes
 const STELLAR_TOML_MAX_SIZE: number
 ```
 
-**Source:** [src/stellartoml/index.ts:11](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L11)
+**Source:** [src/stellartoml/index.ts:13](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L13)
 
 ## Types
 
@@ -83,7 +84,7 @@ const STELLAR_TOML_MAX_SIZE: number
 type ContractId = string
 ```
 
-**Source:** [src/stellartoml/index.ts:140](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L140)
+**Source:** [src/stellartoml/index.ts:171](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L171)
 
 ### StellarToml.Api.Currency
 
@@ -117,7 +118,7 @@ interface Currency {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:173](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L173)
+**Source:** [src/stellartoml/index.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L204)
 
 #### `currency.anchor_asset`
 
@@ -125,7 +126,7 @@ interface Currency {
 anchor_asset?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L194)
+**Source:** [src/stellartoml/index.ts:225](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L225)
 
 #### `currency.anchor_asset_type`
 
@@ -133,7 +134,7 @@ anchor_asset?: string;
 anchor_asset_type?: "fiat" | "crypto" | "nft" | "stock" | "bond" | "commodity" | "realestate" | "other";
 ```
 
-**Source:** [src/stellartoml/index.ts:185](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L185)
+**Source:** [src/stellartoml/index.ts:216](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L216)
 
 #### `currency.approval_criteria`
 
@@ -141,7 +142,7 @@ anchor_asset_type?: "fiat" | "crypto" | "nft" | "stock" | "bond" | "commodity" |
 approval_criteria?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:206](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L206)
+**Source:** [src/stellartoml/index.ts:237](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L237)
 
 #### `currency.approval_server`
 
@@ -149,7 +150,7 @@ approval_criteria?: string;
 approval_server?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L205)
+**Source:** [src/stellartoml/index.ts:236](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L236)
 
 #### `currency.attestation_of_reserve`
 
@@ -157,7 +158,7 @@ approval_server?: string;
 attestation_of_reserve?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:195](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L195)
+**Source:** [src/stellartoml/index.ts:226](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L226)
 
 #### `currency.attestation_of_reserve_amount`
 
@@ -165,7 +166,7 @@ attestation_of_reserve?: string;
 attestation_of_reserve_amount?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L196)
+**Source:** [src/stellartoml/index.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L227)
 
 #### `currency.attestation_of_reserve_last_audit`
 
@@ -173,7 +174,7 @@ attestation_of_reserve_amount?: string;
 attestation_of_reserve_last_audit?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:197](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L197)
+**Source:** [src/stellartoml/index.ts:228](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L228)
 
 #### `currency.code`
 
@@ -181,7 +182,7 @@ attestation_of_reserve_last_audit?: string;
 code?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L174)
+**Source:** [src/stellartoml/index.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L205)
 
 #### `currency.code_template`
 
@@ -189,7 +190,7 @@ code?: string;
 code_template?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:175](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L175)
+**Source:** [src/stellartoml/index.ts:206](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L206)
 
 #### `currency.collateral_address_messages`
 
@@ -197,7 +198,7 @@ code_template?: string;
 collateral_address_messages?: string[];
 ```
 
-**Source:** [src/stellartoml/index.ts:203](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L203)
+**Source:** [src/stellartoml/index.ts:234](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L234)
 
 #### `currency.collateral_address_signatures`
 
@@ -205,7 +206,7 @@ collateral_address_messages?: string[];
 collateral_address_signatures?: string[];
 ```
 
-**Source:** [src/stellartoml/index.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L204)
+**Source:** [src/stellartoml/index.ts:235](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L235)
 
 #### `currency.collateral_addresses`
 
@@ -213,7 +214,7 @@ collateral_address_signatures?: string[];
 collateral_addresses?: string[];
 ```
 
-**Source:** [src/stellartoml/index.ts:202](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L202)
+**Source:** [src/stellartoml/index.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L233)
 
 #### `currency.conditions`
 
@@ -221,7 +222,7 @@ collateral_addresses?: string[];
 conditions?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:181](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L181)
+**Source:** [src/stellartoml/index.ts:212](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L212)
 
 #### `currency.desc`
 
@@ -229,7 +230,7 @@ conditions?: string;
 desc?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L180)
+**Source:** [src/stellartoml/index.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L211)
 
 #### `currency.display_decimals`
 
@@ -237,7 +238,7 @@ desc?: string;
 display_decimals?: number;
 ```
 
-**Source:** [src/stellartoml/index.ts:177](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L177)
+**Source:** [src/stellartoml/index.ts:208](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L208)
 
 #### `currency.fixed_number`
 
@@ -245,7 +246,7 @@ display_decimals?: number;
 fixed_number?: number;
 ```
 
-**Source:** [src/stellartoml/index.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L182)
+**Source:** [src/stellartoml/index.ts:213](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L213)
 
 #### `currency.image`
 
@@ -253,7 +254,7 @@ fixed_number?: number;
 image?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:200](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L200)
+**Source:** [src/stellartoml/index.ts:231](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L231)
 
 #### `currency.is_asset_anchored`
 
@@ -261,7 +262,7 @@ image?: string;
 is_asset_anchored?: boolean;
 ```
 
-**Source:** [src/stellartoml/index.ts:184](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L184)
+**Source:** [src/stellartoml/index.ts:215](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L215)
 
 #### `currency.is_unlimited`
 
@@ -269,7 +270,7 @@ is_asset_anchored?: boolean;
 is_unlimited?: boolean;
 ```
 
-**Source:** [src/stellartoml/index.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L198)
+**Source:** [src/stellartoml/index.ts:229](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L229)
 
 #### `currency.issuer`
 
@@ -277,7 +278,7 @@ is_unlimited?: boolean;
 issuer?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L176)
+**Source:** [src/stellartoml/index.ts:207](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L207)
 
 #### `currency.max_number`
 
@@ -285,7 +286,7 @@ issuer?: string;
 max_number?: number;
 ```
 
-**Source:** [src/stellartoml/index.ts:183](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L183)
+**Source:** [src/stellartoml/index.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L214)
 
 #### `currency.name`
 
@@ -293,7 +294,7 @@ max_number?: number;
 name?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:179](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L179)
+**Source:** [src/stellartoml/index.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L210)
 
 #### `currency.redemption_instructions`
 
@@ -301,7 +302,7 @@ name?: string;
 redemption_instructions?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:199](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L199)
+**Source:** [src/stellartoml/index.ts:230](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L230)
 
 #### `currency.regulated`
 
@@ -309,7 +310,7 @@ redemption_instructions?: string;
 regulated?: boolean;
 ```
 
-**Source:** [src/stellartoml/index.ts:201](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L201)
+**Source:** [src/stellartoml/index.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L232)
 
 #### `currency.status`
 
@@ -317,7 +318,7 @@ regulated?: boolean;
 status?: "live" | "dead" | "test" | "private";
 ```
 
-**Source:** [src/stellartoml/index.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L178)
+**Source:** [src/stellartoml/index.ts:209](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L209)
 
 ### StellarToml.Api.Documentation
 
@@ -343,7 +344,7 @@ interface Documentation {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:142](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L142)
+**Source:** [src/stellartoml/index.ts:173](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L173)
 
 #### `documentation.ORG_DBA`
 
@@ -351,7 +352,7 @@ interface Documentation {
 ORG_DBA?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:144](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L144)
+**Source:** [src/stellartoml/index.ts:175](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L175)
 
 #### `documentation.ORG_DESCRIPTION`
 
@@ -359,7 +360,7 @@ ORG_DBA?: string;
 ORG_DESCRIPTION?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:151](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L151)
+**Source:** [src/stellartoml/index.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L182)
 
 #### `documentation.ORG_GITHUB`
 
@@ -367,7 +368,7 @@ ORG_DESCRIPTION?: string;
 ORG_GITHUB?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:159](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L159)
+**Source:** [src/stellartoml/index.ts:190](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L190)
 
 #### `documentation.ORG_KEYBASE`
 
@@ -375,7 +376,7 @@ ORG_GITHUB?: string;
 ORG_KEYBASE?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:157](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L157)
+**Source:** [src/stellartoml/index.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L188)
 
 #### `documentation.ORG_LICENSE_NUMBER`
 
@@ -383,7 +384,7 @@ ORG_KEYBASE?: string;
 ORG_LICENSE_NUMBER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:148](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L148)
+**Source:** [src/stellartoml/index.ts:179](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L179)
 
 #### `documentation.ORG_LICENSE_TYPE`
 
@@ -391,7 +392,7 @@ ORG_LICENSE_NUMBER?: string;
 ORG_LICENSE_TYPE?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:150](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L150)
+**Source:** [src/stellartoml/index.ts:181](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L181)
 
 #### `documentation.ORG_LICENSING_AUTHORITY`
 
@@ -399,7 +400,7 @@ ORG_LICENSE_TYPE?: string;
 ORG_LICENSING_AUTHORITY?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:149](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L149)
+**Source:** [src/stellartoml/index.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L180)
 
 #### `documentation.ORG_LOGO`
 
@@ -407,7 +408,7 @@ ORG_LICENSING_AUTHORITY?: string;
 ORG_LOGO?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L147)
+**Source:** [src/stellartoml/index.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L178)
 
 #### `documentation.ORG_NAME`
 
@@ -415,7 +416,7 @@ ORG_LOGO?: string;
 ORG_NAME?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:143](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L143)
+**Source:** [src/stellartoml/index.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L174)
 
 #### `documentation.ORG_OFFICIAL_EMAIL`
 
@@ -423,7 +424,7 @@ ORG_NAME?: string;
 ORG_OFFICIAL_EMAIL?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:155](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L155)
+**Source:** [src/stellartoml/index.ts:186](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L186)
 
 #### `documentation.ORG_PHONE_NUMBER`
 
@@ -431,7 +432,7 @@ ORG_OFFICIAL_EMAIL?: string;
 ORG_PHONE_NUMBER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:146](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L146)
+**Source:** [src/stellartoml/index.ts:177](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L177)
 
 #### `documentation.ORG_PHONE_NUMBER_ATTESTATION`
 
@@ -439,7 +440,7 @@ ORG_PHONE_NUMBER?: string;
 ORG_PHONE_NUMBER_ATTESTATION?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:154](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L154)
+**Source:** [src/stellartoml/index.ts:185](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L185)
 
 #### `documentation.ORG_PHYSICAL_ADDRESS`
 
@@ -447,7 +448,7 @@ ORG_PHONE_NUMBER_ATTESTATION?: string;
 ORG_PHYSICAL_ADDRESS?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:152](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L152)
+**Source:** [src/stellartoml/index.ts:183](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L183)
 
 #### `documentation.ORG_PHYSICAL_ADDRESS_ATTESTATION`
 
@@ -455,7 +456,7 @@ ORG_PHYSICAL_ADDRESS?: string;
 ORG_PHYSICAL_ADDRESS_ATTESTATION?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:153](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L153)
+**Source:** [src/stellartoml/index.ts:184](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L184)
 
 #### `documentation.ORG_SUPPORT_EMAIL`
 
@@ -463,7 +464,7 @@ ORG_PHYSICAL_ADDRESS_ATTESTATION?: string;
 ORG_SUPPORT_EMAIL?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:156](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L156)
+**Source:** [src/stellartoml/index.ts:187](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L187)
 
 #### `documentation.ORG_TWITTER`
 
@@ -471,7 +472,7 @@ ORG_SUPPORT_EMAIL?: string;
 ORG_TWITTER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:158](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L158)
+**Source:** [src/stellartoml/index.ts:189](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L189)
 
 #### `documentation.ORG_URL`
 
@@ -479,7 +480,7 @@ ORG_TWITTER?: string;
 ORG_URL?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:145](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L145)
+**Source:** [src/stellartoml/index.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L176)
 
 ### StellarToml.Api.ISODateTime
 
@@ -487,7 +488,7 @@ ORG_URL?: string;
 type ISODateTime = string
 ```
 
-**Source:** [src/stellartoml/index.ts:141](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L141)
+**Source:** [src/stellartoml/index.ts:172](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L172)
 
 ### StellarToml.Api.Principal
 
@@ -504,7 +505,7 @@ interface Principal {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:162](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L162)
+**Source:** [src/stellartoml/index.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L193)
 
 #### `principal.email`
 
@@ -512,7 +513,7 @@ interface Principal {
 email: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:164](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L164)
+**Source:** [src/stellartoml/index.ts:195](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L195)
 
 #### `principal.github`
 
@@ -520,7 +521,7 @@ email: string;
 github?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:165](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L165)
+**Source:** [src/stellartoml/index.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L196)
 
 #### `principal.id_photo_hash`
 
@@ -528,7 +529,7 @@ github?: string;
 id_photo_hash?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:169](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L169)
+**Source:** [src/stellartoml/index.ts:200](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L200)
 
 #### `principal.keybase`
 
@@ -536,7 +537,7 @@ id_photo_hash?: string;
 keybase?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:166](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L166)
+**Source:** [src/stellartoml/index.ts:197](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L197)
 
 #### `principal.name`
 
@@ -544,7 +545,7 @@ keybase?: string;
 name: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:163](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L163)
+**Source:** [src/stellartoml/index.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L194)
 
 #### `principal.telegram`
 
@@ -552,7 +553,7 @@ name: string;
 telegram?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:167](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L167)
+**Source:** [src/stellartoml/index.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L198)
 
 #### `principal.twitter`
 
@@ -560,7 +561,7 @@ telegram?: string;
 twitter?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:168](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L168)
+**Source:** [src/stellartoml/index.ts:199](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L199)
 
 #### `principal.verification_photo_hash`
 
@@ -568,7 +569,7 @@ twitter?: string;
 verification_photo_hash?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:170](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L170)
+**Source:** [src/stellartoml/index.ts:201](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L201)
 
 ### StellarToml.Api.PublicKey
 
@@ -576,7 +577,7 @@ verification_photo_hash?: string;
 type PublicKey = string
 ```
 
-**Source:** [src/stellartoml/index.ts:139](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L139)
+**Source:** [src/stellartoml/index.ts:170](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L170)
 
 ### StellarToml.Api.StellarToml
 
@@ -604,7 +605,7 @@ interface StellarToml {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:221](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L221)
+**Source:** [src/stellartoml/index.ts:252](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L252)
 
 #### `stellarToml.ACCOUNTS`
 
@@ -612,7 +613,7 @@ interface StellarToml {
 ACCOUNTS?: string[];
 ```
 
-**Source:** [src/stellartoml/index.ts:223](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L223)
+**Source:** [src/stellartoml/index.ts:254](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L254)
 
 #### `stellarToml.ANCHOR_QUOTE_SERVER`
 
@@ -620,7 +621,7 @@ ACCOUNTS?: string[];
 ANCHOR_QUOTE_SERVER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:236](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L236)
+**Source:** [src/stellartoml/index.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L267)
 
 #### `stellarToml.CURRENCIES`
 
@@ -628,7 +629,7 @@ ANCHOR_QUOTE_SERVER?: string;
 CURRENCIES?: Currency[];
 ```
 
-**Source:** [src/stellartoml/index.ts:239](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L239)
+**Source:** [src/stellartoml/index.ts:270](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L270)
 
 #### `stellarToml.DIRECT_PAYMENT_SERVER`
 
@@ -636,7 +637,7 @@ CURRENCIES?: Currency[];
 DIRECT_PAYMENT_SERVER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:235](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L235)
+**Source:** [src/stellartoml/index.ts:266](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L266)
 
 #### `stellarToml.DOCUMENTATION`
 
@@ -644,7 +645,7 @@ DIRECT_PAYMENT_SERVER?: string;
 DOCUMENTATION?: Documentation;
 ```
 
-**Source:** [src/stellartoml/index.ts:237](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L237)
+**Source:** [src/stellartoml/index.ts:268](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L268)
 
 #### `stellarToml.FEDERATION_SERVER`
 
@@ -652,7 +653,7 @@ DOCUMENTATION?: Documentation;
 FEDERATION_SERVER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:231](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L231)
+**Source:** [src/stellartoml/index.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L262)
 
 #### `stellarToml.HORIZON_URL`
 
@@ -660,7 +661,7 @@ FEDERATION_SERVER?: string;
 HORIZON_URL?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L233)
+**Source:** [src/stellartoml/index.ts:264](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L264)
 
 #### `stellarToml.KYC_SERVER`
 
@@ -668,7 +669,7 @@ HORIZON_URL?: string;
 KYC_SERVER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L227)
+**Source:** [src/stellartoml/index.ts:258](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L258)
 
 #### `stellarToml.NETWORK_PASSPHRASE`
 
@@ -676,7 +677,7 @@ KYC_SERVER?: string;
 NETWORK_PASSPHRASE?: Networks;
 ```
 
-**Source:** [src/stellartoml/index.ts:224](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L224)
+**Source:** [src/stellartoml/index.ts:255](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L255)
 
 #### `stellarToml.PRINCIPALS`
 
@@ -684,7 +685,7 @@ NETWORK_PASSPHRASE?: Networks;
 PRINCIPALS?: Principal[];
 ```
 
-**Source:** [src/stellartoml/index.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L238)
+**Source:** [src/stellartoml/index.ts:269](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L269)
 
 #### `stellarToml.SIGNING_KEY`
 
@@ -692,7 +693,7 @@ PRINCIPALS?: Principal[];
 SIGNING_KEY?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L232)
+**Source:** [src/stellartoml/index.ts:263](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L263)
 
 #### `stellarToml.TRANSFER_SERVER`
 
@@ -700,7 +701,7 @@ SIGNING_KEY?: string;
 TRANSFER_SERVER?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:226](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L226)
+**Source:** [src/stellartoml/index.ts:257](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L257)
 
 #### `stellarToml.TRANSFER_SERVER_SEP0024`
 
@@ -708,7 +709,7 @@ TRANSFER_SERVER?: string;
 TRANSFER_SERVER_SEP0024?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:225](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L225)
+**Source:** [src/stellartoml/index.ts:256](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L256)
 
 #### `stellarToml.URI_REQUEST_SIGNING_KEY`
 
@@ -716,7 +717,7 @@ TRANSFER_SERVER_SEP0024?: string;
 URI_REQUEST_SIGNING_KEY?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:234](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L234)
+**Source:** [src/stellartoml/index.ts:265](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L265)
 
 #### `stellarToml.VALIDATORS`
 
@@ -724,7 +725,7 @@ URI_REQUEST_SIGNING_KEY?: string;
 VALIDATORS?: Validator[];
 ```
 
-**Source:** [src/stellartoml/index.ts:240](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L240)
+**Source:** [src/stellartoml/index.ts:271](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L271)
 
 #### `stellarToml.VERSION`
 
@@ -732,7 +733,7 @@ VALIDATORS?: Validator[];
 VERSION?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:222](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L222)
+**Source:** [src/stellartoml/index.ts:253](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L253)
 
 #### `stellarToml.WEB_AUTH_CONTRACT_ID`
 
@@ -740,7 +741,7 @@ VERSION?: string;
 WEB_AUTH_CONTRACT_ID?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:230](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L230)
+**Source:** [src/stellartoml/index.ts:261](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L261)
 
 #### `stellarToml.WEB_AUTH_ENDPOINT`
 
@@ -748,7 +749,7 @@ WEB_AUTH_CONTRACT_ID?: string;
 WEB_AUTH_ENDPOINT?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:228](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L228)
+**Source:** [src/stellartoml/index.ts:259](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L259)
 
 #### `stellarToml.WEB_AUTH_FOR_CONTRACTS_ENDPOINT`
 
@@ -756,7 +757,7 @@ WEB_AUTH_ENDPOINT?: string;
 WEB_AUTH_FOR_CONTRACTS_ENDPOINT?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:229](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L229)
+**Source:** [src/stellartoml/index.ts:260](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L260)
 
 ### StellarToml.Api.StellarTomlResolveOptions
 
@@ -768,7 +769,7 @@ interface StellarTomlResolveOptions {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:133](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L133)
+**Source:** [src/stellartoml/index.ts:164](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L164)
 
 #### `stellarTomlResolveOptions.allowedRedirects`
 
@@ -776,7 +777,7 @@ interface StellarTomlResolveOptions {
 allowedRedirects?: number;
 ```
 
-**Source:** [src/stellartoml/index.ts:136](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L136)
+**Source:** [src/stellartoml/index.ts:167](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L167)
 
 #### `stellarTomlResolveOptions.allowHttp`
 
@@ -784,7 +785,7 @@ allowedRedirects?: number;
 allowHttp?: boolean;
 ```
 
-**Source:** [src/stellartoml/index.ts:134](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L134)
+**Source:** [src/stellartoml/index.ts:165](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L165)
 
 #### `stellarTomlResolveOptions.timeout`
 
@@ -792,7 +793,7 @@ allowHttp?: boolean;
 timeout?: number;
 ```
 
-**Source:** [src/stellartoml/index.ts:135](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L135)
+**Source:** [src/stellartoml/index.ts:166](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L166)
 
 ### StellarToml.Api.Url
 
@@ -800,7 +801,7 @@ timeout?: number;
 type Url = string
 ```
 
-**Source:** [src/stellartoml/index.ts:138](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L138)
+**Source:** [src/stellartoml/index.ts:169](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L169)
 
 ### StellarToml.Api.Validator
 
@@ -814,7 +815,7 @@ interface Validator {
 }
 ```
 
-**Source:** [src/stellartoml/index.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L210)
+**Source:** [src/stellartoml/index.ts:241](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L241)
 
 #### `validator.ALIAS`
 
@@ -822,7 +823,7 @@ interface Validator {
 ALIAS?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L211)
+**Source:** [src/stellartoml/index.ts:242](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L242)
 
 #### `validator.DISPLAY_NAME`
 
@@ -830,7 +831,7 @@ ALIAS?: string;
 DISPLAY_NAME?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:212](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L212)
+**Source:** [src/stellartoml/index.ts:243](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L243)
 
 #### `validator.HISTORY`
 
@@ -838,7 +839,7 @@ DISPLAY_NAME?: string;
 HISTORY?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:215](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L215)
+**Source:** [src/stellartoml/index.ts:246](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L246)
 
 #### `validator.HOST`
 
@@ -846,7 +847,7 @@ HISTORY?: string;
 HOST?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L214)
+**Source:** [src/stellartoml/index.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L245)
 
 #### `validator.PUBLIC_KEY`
 
@@ -854,4 +855,4 @@ HOST?: string;
 PUBLIC_KEY?: string;
 ```
 
-**Source:** [src/stellartoml/index.ts:213](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L213)
+**Source:** [src/stellartoml/index.ts:244](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L244)

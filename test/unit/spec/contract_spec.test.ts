@@ -11,6 +11,9 @@ import type { Spec } from "../../../src/contract/spec.js";
 const publicKey = "GCBVOLOM32I7OD5TWZQCIXCXML3TK56MDY7ZMTAILIBQHHKPCVU42XYW";
 const muxedKey =
   "MA2T2WYMPAPG3PGXIHA7H6BZDBX24ZHFXZFQ7PLAGIHKN5IFB4JBOAAAAAAAAAAAAEJLO";
+const contractKey = "CA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUWDA";
+const muxedContractKey =
+  "WA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAACWJY";
 const addr = Address.fromString(publicKey);
 const muxedAddr = Address.fromString(muxedKey);
 let SPEC: Spec;
@@ -478,6 +481,39 @@ describe("Can round trip custom types", () => {
 
   it("muxed_address", () => {
     roundtrip("muxed_address", muxedAddr.toString());
+  });
+
+  it("muxed_address with a muxed contract string", () => {
+    roundtrip("muxed_address", muxedContractKey);
+  });
+
+  it("muxed_address accepts Address and Contract objects", () => {
+    for (const val of [
+      muxedAddr,
+      Address.fromString(muxedContractKey),
+      addr,
+      new Contract(contractKey),
+    ]) {
+      const [scVal] = SPEC.funcArgsToScVals("muxed_address", {
+        muxed_address: val,
+      });
+      expect(Address.fromScVal(expectDefined(scVal)).toString()).toBe(
+        val instanceof Contract ? val.contractId() : val.toString(),
+      );
+    }
+  });
+
+  it("addresse rejects muxed addresses", () => {
+    for (const val of [
+      muxedKey,
+      muxedContractKey,
+      muxedAddr,
+      Address.fromString(muxedContractKey),
+    ]) {
+      expect(() =>
+        SPEC.funcArgsToScVals("addresse", { addresse: val }),
+      ).toThrow(/must be MuxedAddress/);
+    }
   });
 
   it("bytes", () => {
@@ -1000,6 +1036,191 @@ describe("Spec scValToNative with scSpecTypeVal", () => {
   });
 });
 
+describe("Spec nativeToScVal with function values", () => {
+  const structType = xdr.ScSpecTypeDef.scSpecTypeUdt(
+    new xdr.ScSpecTypeUdt({ name: "S" }),
+  );
+  const localSpec = new contract.Spec([
+    xdr.ScSpecEntry.scSpecEntryUdtStructV0(
+      new xdr.ScSpecUdtStructV0({
+        doc: "",
+        lib: "",
+        name: "S",
+        fields: [
+          new xdr.ScSpecUdtStructFieldV0({
+            doc: "",
+            name: "amount",
+            type: xdr.ScSpecTypeDef.scSpecTypeU32(),
+          }),
+          new xdr.ScSpecUdtStructFieldV0({
+            doc: "",
+            name: "toString",
+            type: xdr.ScSpecTypeDef.scSpecTypeString(),
+          }),
+        ],
+      }),
+    ).toXdr("base64"),
+  ]);
+
+  it("rejects a function value without calling it", () => {
+    let calls = 0;
+    const fn = () => {
+      calls += 1;
+      return 7;
+    };
+    expect(() =>
+      localSpec.nativeToScVal(fn, xdr.ScSpecTypeDef.scSpecTypeU32()),
+    ).toThrow(/failed to convert typeof function/);
+    expect(() =>
+      localSpec.nativeToScVal({ amount: fn, toString: "hi" }, structType),
+    ).toThrow(/failed to convert typeof function/);
+    expect(calls).toBe(0);
+  });
+
+  it("rejects a function value where a struct is expected", () => {
+    const udt = (name: string) =>
+      xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name }));
+    const struct = (name: string, fields: [string, xdr.ScSpecTypeDef][]) =>
+      xdr.ScSpecEntry.scSpecEntryUdtStructV0(
+        new xdr.ScSpecUdtStructV0({
+          doc: "",
+          lib: "",
+          name,
+          fields: fields.map(
+            ([fieldName, type]) =>
+              new xdr.ScSpecUdtStructFieldV0({
+                doc: "",
+                name: fieldName,
+                type,
+              }),
+          ),
+        }),
+      ).toXdr("base64");
+    const structSpec = new contract.Spec([
+      struct("Inner", [
+        [
+          "amount",
+          xdr.ScSpecTypeDef.scSpecTypeOption(
+            new xdr.ScSpecTypeOption({
+              valueType: xdr.ScSpecTypeDef.scSpecTypeU32(),
+            }),
+          ),
+        ],
+      ]),
+      struct("Outer", [["nested", udt("Inner")]]),
+      struct("Named", [
+        ["length", xdr.ScSpecTypeDef.scSpecTypeU32()],
+        ["name", xdr.ScSpecTypeDef.scSpecTypeString()],
+      ]),
+    ]);
+    let calls = 0;
+    function namedFn() {
+      calls += 1;
+      return 7;
+    }
+
+    expect(() => structSpec.nativeToScVal(namedFn, udt("Inner"))).toThrow(
+      /failed to convert typeof function/,
+    );
+    expect(() =>
+      structSpec.nativeToScVal({ nested: namedFn }, udt("Outer")),
+    ).toThrow(/failed to convert typeof function/);
+    // A function's own `name` and `length` must not become field values.
+    expect(() => structSpec.nativeToScVal(namedFn, udt("Named"))).toThrow(
+      /failed to convert typeof function/,
+    );
+    expect(calls).toBe(0);
+  });
+
+  it("treats an inherited Object.prototype member as a missing field", () => {
+    expect(() => localSpec.nativeToScVal({ amount: 1 }, structType)).toThrow(
+      /was not void, but value was undefined/,
+    );
+
+    const optionOf = (valueType: xdr.ScSpecTypeDef) =>
+      xdr.ScSpecTypeDef.scSpecTypeOption(
+        new xdr.ScSpecTypeOption({ valueType }),
+      );
+    const optionalSpec = new contract.Spec([
+      xdr.ScSpecEntry.scSpecEntryUdtStructV0(
+        new xdr.ScSpecUdtStructV0({
+          doc: "",
+          lib: "",
+          name: "S",
+          fields: [
+            new xdr.ScSpecUdtStructFieldV0({
+              doc: "",
+              name: "amount",
+              type: xdr.ScSpecTypeDef.scSpecTypeU32(),
+            }),
+            new xdr.ScSpecUdtStructFieldV0({
+              doc: "",
+              name: "constructor",
+              type: optionOf(xdr.ScSpecTypeDef.scSpecTypeU32()),
+            }),
+            new xdr.ScSpecUdtStructFieldV0({
+              doc: "",
+              name: "toString",
+              type: optionOf(xdr.ScSpecTypeDef.scSpecTypeString()),
+            }),
+            new xdr.ScSpecUdtStructFieldV0({
+              doc: "",
+              name: "valueOf",
+              type: xdr.ScSpecTypeDef.scSpecTypeVal(),
+            }),
+          ],
+        }),
+      ).toXdr("base64"),
+    ]);
+    const scv = optionalSpec.nativeToScVal({ amount: 1 }, structType);
+    const entries = expectDefined(expectVariant(scv, "scvMap").value);
+    expect(entries.map((e) => e.val.type)).toEqual([
+      "scvU32",
+      "scvVoid",
+      "scvVoid",
+      "scvVoid",
+    ]);
+
+    const withValues = optionalSpec.nativeToScVal(
+      { amount: 1, constructor: 5, toString: "hi", valueOf: true },
+      structType,
+    );
+    expect(optionalSpec.scValToNative(withValues, structType)).toEqual({
+      amount: 1,
+      constructor: 5,
+      toString: "hi",
+      valueOf: true,
+    });
+  });
+
+  it("does not call a struct field's method on a class instance", () => {
+    let calls = 0;
+    class Order {
+      amount = 1;
+
+      toString() {
+        calls += 1;
+        return "from-method";
+      }
+    }
+    expect(() => localSpec.nativeToScVal(new Order(), structType)).toThrow(
+      /failed to convert typeof function/,
+    );
+    expect(calls).toBe(0);
+  });
+
+  it("still encodes a struct whose fields are own data values", () => {
+    const scv = localSpec.nativeToScVal(
+      { amount: 1, toString: "hi" },
+      structType,
+    );
+    expect(localSpec.scValToNative(scv, structType)).toEqual({
+      amount: 1,
+      toString: "hi",
+    });
+  });
+});
+
 describe.skip("Print contract spec", () => {
   it("print", () => {
     const res = JSON.stringify(SPEC.jsonSchema("complex"), null, 2);
@@ -1015,5 +1236,133 @@ describe("parsing and building ScVals", () => {
     const gigaMap = contractSpec.findEntry("GigaMap");
     expect(gigaMap).deep.equal(GIGA_MAP);
     expect(fn).deep.equal(func);
+  });
+});
+
+describe("Spec lookups when a function and another entry share a name", () => {
+  const u32Type = xdr.ScSpecTypeDef.scSpecTypeU32();
+  const transferType = xdr.ScSpecTypeDef.scSpecTypeUdt(
+    new xdr.ScSpecTypeUdt({ name: "transfer" }),
+  );
+  const structEntry = xdr.ScSpecEntry.scSpecEntryUdtStructV0(
+    new xdr.ScSpecUdtStructV0({
+      doc: "",
+      lib: "",
+      name: "transfer",
+      fields: [
+        new xdr.ScSpecUdtStructFieldV0({
+          doc: "",
+          name: "value",
+          type: u32Type,
+        }),
+      ],
+    }),
+  );
+  const eventEntry = xdr.ScSpecEntry.scSpecEntryEventV0(
+    new xdr.ScSpecEventV0({
+      doc: "",
+      lib: "",
+      name: "transfer",
+      prefixTopics: ["transfer"],
+      params: [],
+      dataFormat: xdr.ScSpecEventDataFormat.scSpecEventDataFormatSingleValue,
+    }),
+  );
+  const funcEntry = xdr.ScSpecEntry.scSpecEntryFunctionV0(
+    new xdr.ScSpecFunctionV0({
+      doc: "",
+      name: "transfer",
+      inputs: [],
+      outputs: [transferType],
+    }),
+  );
+  const structScVal = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("value"),
+      val: xdr.ScVal.scvU32(1),
+    }),
+  ]);
+
+  it("finds the function when a struct comes first", () => {
+    const localSpec = new contract.Spec([structEntry, funcEntry]);
+
+    expect(localSpec.getFunc("transfer")).toBe(funcEntry.value);
+    const client = new contract.Client(localSpec, {
+      contractId: contractKey,
+      networkPassphrase: "Test SDF Network ; September 2015",
+      rpcUrl: "https://rpc.example.com",
+    });
+    expect(Reflect.get(client, "transfer")).toBeTypeOf("function");
+  });
+
+  it("finds the function when an event comes first", () => {
+    const localSpec = new contract.Spec([eventEntry, funcEntry]);
+
+    expect(localSpec.getFunc("transfer")).toBe(funcEntry.value);
+  });
+
+  it("decodes a struct when the function comes first", () => {
+    const localSpec = new contract.Spec([funcEntry, structEntry]);
+
+    expect(localSpec.funcResToNative("transfer", structScVal)).toEqual({
+      value: 1,
+    });
+  });
+
+  it("encodes a struct when the function comes first", () => {
+    const localSpec = new contract.Spec([funcEntry, structEntry]);
+
+    expect(
+      localSpec.nativeToScVal({ value: 1 }, transferType).toXdr("base64"),
+    ).toBe(structScVal.toXdr("base64"));
+  });
+
+  it("encodes a union when the function comes first", () => {
+    const unionEntry = xdr.ScSpecEntry.scSpecEntryUdtUnionV0(
+      new xdr.ScSpecUdtUnionV0({
+        doc: "",
+        lib: "",
+        name: "transfer",
+        cases: [
+          xdr.ScSpecUdtUnionCaseV0.scSpecUdtUnionCaseVoidV0(
+            new xdr.ScSpecUdtUnionCaseVoidV0({ doc: "", name: "A" }),
+          ),
+        ],
+      }),
+    );
+    const localSpec = new contract.Spec([funcEntry, unionEntry]);
+
+    expect(
+      localSpec
+        .nativeToScVal({ tag: "A", values: undefined }, transferType)
+        .toXdr("base64"),
+    ).toBe(xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("A")]).toXdr("base64"));
+  });
+
+  it("encodes an enum when the function comes first", () => {
+    const enumEntry = xdr.ScSpecEntry.scSpecEntryUdtEnumV0(
+      new xdr.ScSpecUdtEnumV0({
+        doc: "",
+        lib: "",
+        name: "transfer",
+        cases: [new xdr.ScSpecUdtEnumCaseV0({ doc: "", name: "A", value: 1 })],
+      }),
+    );
+    const localSpec = new contract.Spec([funcEntry, enumEntry]);
+
+    expect(localSpec.nativeToScVal(1, transferType).toXdr("base64")).toBe(
+      xdr.ScVal.scvU32(1).toXdr("base64"),
+    );
+  });
+
+  it("keeps the errors for a name that is not a function or not declared", () => {
+    const localSpec = new contract.Spec([structEntry]);
+
+    expect(() => localSpec.getFunc("transfer")).toThrow(
+      "transfer is not a function",
+    );
+    expect(() => localSpec.getFunc("missing")).toThrow(
+      "no such entry: missing",
+    );
   });
 });

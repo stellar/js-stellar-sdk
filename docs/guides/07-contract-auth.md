@@ -106,11 +106,7 @@ authorization entry that account must sign. Build the transaction as in
 [Invoke a Contract](/guides/06-invoke-a-contract/), then ask which accounts still
 need to sign:
 
-```ts
-const tx = await client.increment({ user: signer.publicKey(), value: 1 });
-
-tx.needsNonInvokerSigningBy(); // [signer.publicKey()]
-```
+<!-- snippet: contract-auth.ts#needs-signing -->
 
 Awaiting the method call simulates it, which is what populates the authorization
 entries; `needsNonInvokerSigningBy` then reads them back, skipping source-account
@@ -121,16 +117,74 @@ a `signAuthEntry` callback.
 [`basicNodeSigner`](/reference/contracts-client/#contractbasicnodesigner) is the
 simple Node signer (a browser app swaps in a wallet such as Freighter):
 
-```ts
-const { signAuthEntry } = contract.basicNodeSigner(signer, networkPassphrase);
-
-await tx.signAuthEntries({ address: signer.publicKey(), signAuthEntry });
-
-const sent = await tx.signAndSend();
-```
+<!-- snippet: contract-auth.ts#sign-entry -->
 
 `basicNodeSigner` signs the exact payload the SDK builds, so the same call is
 correct on either credential.
+
+### What `needsNonInvokerSigningBy` can and cannot see
+
+`needsNonInvokerSigningBy` is a signature-presence heuristic, not an
+authorization check. It lists every address in an address-credential entry
+whose signature payload is still empty: the top-level address, plus any CAP-71
+delegates under a contract account (see below). Only source-account credentials
+are skipped, since the envelope signature covers them; an address-credential
+entry is listed even when its address is the transaction source, so your own
+account can appear in the list. It does not verify signatures, check signer
+weights, or evaluate a custom account's policy, so an empty signature may be
+intentional, and a filled one does not prove the entry will pass.
+
+Simulation never returns a CAP-71 `AddressWithDelegates` entry (it returns
+`ADDRESS_V2`, or legacy `ADDRESS` with `useUpgradedAuth: false`), so delegated
+signing is up to you: wrap the simulated entry with `buildWithDelegatesEntry`,
+then sign each delegate node with `authorizeEntry` and its `forAddress`
+argument. `signAuthEntries` does not select delegate nodes. All nodes sign one
+payload that includes the expiration, so sign every node with the same
+`validUntilLedgerSeq`. When a node signs with a different value,
+`authorizeEntry` clears the signatures of the other nodes. On an entry that
+still stores 0, it keeps an ed25519 signature that verifies at the new value,
+and keeps a custom signature as it is. `signAuthEntries` keeps the stored
+expiration of a delegates entry while it lies within the next 100 ledgers, so
+the top-level account can sign last without an `expiration` argument.
+
+Once delegates are attached, the heuristic reports only what the signatures
+show. A `G…` account must sign its own top-level entry on protocol 27, and its
+delegates are ignored there. A contract account's `__check_auth` decides what
+it needs: some accept their delegates alone, others need their own signature
+as well, and the signatures can't tell the two apart. So an unsigned `C…`
+account stays listed even after its delegates have signed; if yours
+authorizes only through delegates, filter its address out. The unsigned
+delegates of a `C…` account are listed too, even when the account itself has
+signed. Sign them with `authorizeEntry` and `forAddress`, since
+`signAuthEntries` signs top-level addresses only.
+
+One kind of requirement stays invisible to it. Recording-mode simulation does
+not run a custom account's `__check_auth`, so a `require_auth_for_args` made
+inside it never appears in the returned entries at all. Such a requirement
+needs an auth entry built by hand, and enforcement-mode simulation to check it.
+
+`sign` and `signAndSend` run this heuristic before signing the envelope, and reject any `G…` address still listed. They skip
+contract (`C…`) addresses, since a contract's own policy can't be checked
+locally. The delegate check assumes every listed delegate must sign. If a
+custom account's `__check_auth` uses only some of its delegates (a 2-of-3
+multisig, say), `sign` rejects the unused ones even though the network would
+accept the transaction. Pass `ignoreContractDelegates: true` to `sign` or
+`signAndSend` to skip that check for contract accounts' delegates; `G…`
+addresses are still checked. To check a custom account's entries, call
+`simulate()` again after signing: enforcement-mode simulation runs
+`__check_auth` and fails if a signature is still missing.
+
+For ordinary multi-party signing, serialize the transaction with `toJson`, send
+it to the next account's signer, have them deserialize it with `txFromJson` and
+call `signAuthEntries`, then re-serialize before passing it on. Signers go one
+at a time, since the SDK does not merge separately signed copies.
+
+### When a wallet signs with a different key
+
+When a wallet signs with a key other than the account being authorized (classic
+multisig), it should return that key as `signerAddress`, and the SDK verifies the
+signature against it. That check proves the key signed the payload, not that the
+key is a signer on the account with enough weight; the network decides that.
 
 ## If you sign the payload yourself
 
@@ -146,7 +200,7 @@ non-address-bound credential. It is silently fine on today's `ADDRESS` entry, bu
 the moment an entry is `AddressV2` (the Protocol 28 flip) it signs the wrong bytes
 and the network rejects it. A latent bug:
 
-```ts
+```ts untested
 // ❌ Before: hardcodes the legacy ENVELOPE_TYPE_SOROBAN_AUTHORIZATION payload.
 const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
   new xdr.HashIdPreimageSorobanAuthorization({
@@ -165,25 +219,21 @@ which reads the entry's credential type and builds the matching payload. The
 signing line is unchanged, and the same code is now correct on both `ADDRESS` and
 `AddressV2`:
 
-```ts
-// ✅ After: picks the right payload from the entry's own credential type.
-const preimage = buildAuthorizationEntryPreimage(entry, validUntil, networkPassphrase);
-const signature = keypair.sign(hash(preimage.toXdr()));
-```
+<!-- snippet: contract-auth.ts#after-preimage -->
 
 Better still, drop the preimage step entirely and hand the whole entry to
 [`authorizeEntry`](/reference/core-soroban-primitives/#authorizeentry), which
-builds the payload, signs it, verifies it, and writes the signature back:
+builds the payload, signs it, verifies it, and returns a new, signed entry:
 
-```ts
-// ✅ Even simpler: authorizeEntry does the whole thing.
-const signed = await authorizeEntry(entry, keypair, validUntil, networkPassphrase);
-```
+<!-- snippet: contract-auth.ts#after-authorize -->
 
 For a custom signer that is not a `Keypair`, pass a `SigningCallback` to
 `authorizeEntry`. It receives the full `xdr.HashIdPreimage`, so it can inspect
-what it signs, and it should return `{ signature, publicKey }` (the bare `Buffer`
-return is deprecated).
+what it signs. It can return `{ signature, publicKey }`, which names the
+signer; a bare `Uint8Array` signature, which is checked against the entry's
+address (or `forAddress`); or `{ signatureScVal }` for a custom account
+contract. Return `{ signature, publicKey }` when the signer is not the entry's
+address.
 
 ## Why one call covers both
 
@@ -210,68 +260,7 @@ separate `signer` account, builds a call that requires the signer's
 authorization, signs that entry with `basicNodeSigner`, and submits. Set
 `contractId` to your deployed Auth contract (see Prerequisites).
 
-```ts
-import { contract, rpc, Keypair, Networks } from "@stellar/stellar-sdk";
-
-const rpcUrl = "https://soroban-testnet.stellar.org";
-const networkPassphrase = Networks.TESTNET;
-const contractId = "C..."; // your deployed Auth contract (see Prerequisites)
-
-interface AuthContract {
-  increment: (
-    args: { user: string; value: number },
-    options?: contract.MethodOptions,
-  ) => Promise<contract.AssembledTransaction<number>>;
-}
-
-async function main() {
-  const server = new rpc.Server(rpcUrl);
-
-  // The transaction source (signs the envelope) and a separate account whose
-  // authorization the call requires.
-  const source = Keypair.random();
-  const signer = Keypair.random();
-
-  try {
-    await server.fundAddress(source.publicKey());
-    await server.fundAddress(signer.publicKey());
-
-    const { signTransaction } = contract.basicNodeSigner(
-      source,
-      networkPassphrase,
-    );
-    const client = await contract.Client.from<AuthContract>({
-      contractId,
-      rpcUrl,
-      networkPassphrase,
-      publicKey: source.publicKey(),
-      signTransaction,
-    });
-
-    // A call that requires `signer` (not the source) to authorize it.
-    const tx = await client.increment({
-      user: signer.publicKey(),
-      value: 1,
-    });
-    console.log("needs signing by:", tx.needsNonInvokerSigningBy());
-
-    // Sign that entry as `signer`. basicNodeSigner signs the payload the SDK
-    // builds, so this is correct on whichever credential the network returns.
-    const { signAuthEntry } = contract.basicNodeSigner(
-      signer,
-      networkPassphrase,
-    );
-    await tx.signAuthEntries({ address: signer.publicKey(), signAuthEntry });
-
-    const sent = await tx.signAndSend();
-    console.log("applied:", sent.result);
-  } catch (e) {
-    console.error("Authorized call failed:", e);
-  }
-}
-
-main().catch(console.error);
-```
+<!-- snippet: contract-auth.ts#full -->
 
 You can now authorize a contract call that more than one account must sign, and
 your signer is correct on both credentials, on today's `ADDRESS` and after the

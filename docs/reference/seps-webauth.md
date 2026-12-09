@@ -47,6 +47,8 @@ A base64 encoded string of the raw TransactionEnvelope xdr
    is present.
 - Will throw if `clientDomain` is provided, but
    `clientSigningKey` is missing
+- Will throw if `clientDomain` is provided, and
+   `clientSigningKey` is the server's public key
 
 **Example**
 
@@ -67,7 +69,7 @@ let challenge = WebAuth.buildChallengeTx(
 
 - `SEP-10: Stellar Web Auth`
 
-**Source:** [src/webauth/challenge_transaction.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L69)
+**Source:** [src/webauth/challenge_transaction.ts:71](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L71)
 
 ## WebAuth.gatherTxSigners
 
@@ -148,7 +150,7 @@ The actual transaction and the
 
 - `SEP-10: Stellar Web Auth`
 
-**Source:** [src/webauth/challenge_transaction.ts:169](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L169)
+**Source:** [src/webauth/challenge_transaction.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L174)
 
 ## WebAuth.verifyChallengeTxSigners
 
@@ -193,7 +195,8 @@ verifyChallengeTxSigners(challengeTx: string, serverAccountID: string, networkPa
 **Returns**
 
 The list of signers public keys that have signed
-   the transaction, excluding the server account ID.
+   the transaction, excluding the server account ID and the
+   'client_domain' signing key.
 
 **Example**
 
@@ -236,7 +239,7 @@ WebAuth.verifyChallengeTxSigners(
 
 - `SEP-10: Stellar Web Auth`
 
-**Source:** [src/webauth/challenge_transaction.ts:432](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L432)
+**Source:** [src/webauth/challenge_transaction.ts:448](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L448)
 
 ## WebAuth.verifyChallengeTxThreshold
 
@@ -271,7 +274,8 @@ verifyChallengeTxThreshold(challengeTx: string, serverAccountID: string, network
      this transaction.
 - **`signerSummary`** — `AccountRecordSigners[]` (required) — a map of all
      authorized signers to their weights. It's used to validate if the
-     transaction signatures have met the given threshold.
+     transaction signatures have met the given threshold. Signers with zero
+     weight are ignored.
 - **`homeDomains`** — `string | string[]` (required) — The home domain(s) that should
      be included in the first Manage Data operation's string key. Required in
      `verifyChallengeTxSigners() => readChallengeTx()`.
@@ -282,8 +286,8 @@ verifyChallengeTxThreshold(challengeTx: string, serverAccountID: string, network
 **Returns**
 
 The list of signers public keys that have signed
-   the transaction, excluding the server account ID, given that the threshold
-   was met.
+   the transaction, excluding the server account ID and the 'client_domain'
+   signing key, given that the threshold was met.
 
 **Throws**
 
@@ -346,7 +350,7 @@ WebAuth.verifyChallengeTxThreshold(
 
 - `SEP-10: Stellar Web Auth`
 
-**Source:** [src/webauth/challenge_transaction.ts:658](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L658)
+**Source:** [src/webauth/challenge_transaction.ts:672](https://github.com/stellar/js-stellar-sdk/blob/main/src/webauth/challenge_transaction.ts#L672)
 
 ## WebAuth.verifyTxSignedBy
 

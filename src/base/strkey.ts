@@ -3,6 +3,7 @@
 import { concatUint8Arrays } from "uint8array-extras";
 import { fromBase32, toBase32 } from "@exodus/bytes/base32.js";
 import { verifyChecksum } from "./util/checksum.js";
+import { assertBigIntFits } from "../xdr/values/bigint-parts.js";
 
 type VersionByteName =
   | "claimableBalance"
@@ -11,6 +12,7 @@ type VersionByteName =
   | "ed25519SecretSeed"
   | "liquidityPool"
   | "med25519PublicKey"
+  | "muxedContract"
   | "preAuthTx"
   | "sha256Hash"
   | "signedPayload";
@@ -25,6 +27,7 @@ const versionBytes: Record<VersionByteName, number> = {
   contract: 2 << 3, // C
   liquidityPool: 11 << 3, // L
   claimableBalance: 1 << 3, // B
+  muxedContract: 22 << 3, // W
 };
 
 const strkeyTypes: Record<string, VersionByteName> = {
@@ -37,6 +40,7 @@ const strkeyTypes: Record<string, VersionByteName> = {
   C: "contract",
   L: "liquidityPool",
   B: "claimableBalance",
+  W: "muxedContract",
 };
 
 type StrKeyPrefix = keyof typeof strkeyTypes;
@@ -60,6 +64,7 @@ function encodedLengthRange(name: VersionByteName): [number, number] {
     case "claimableBalance":
       return [58, 58];
     case "med25519PublicKey":
+    case "muxedContract":
       return [69, 69];
     case "signedPayload":
       return [56, 165];
@@ -382,6 +387,34 @@ export class StrKey {
   }
 
   /**
+   * Encodes raw data to strkey muxed contract (W...): the 32-byte contract ID
+   * followed by the 8-byte big-endian mux ID.
+   *
+   * @param data - data to encode
+   */
+  static encodeMuxedContract(data: Uint8Array): string {
+    return encodeCheck("muxedContract", data);
+  }
+
+  /**
+   * Decodes strkey muxed contract (W...) to raw data.
+   *
+   * @param address - address to decode
+   */
+  static decodeMuxedContract(address: string): Uint8Array {
+    return decodeCheck("muxedContract", address);
+  }
+
+  /**
+   * Checks validity of alleged muxed contract (W...) strkey address.
+   *
+   * @param address - address to check
+   */
+  static isValidMuxedContract(address: string): boolean {
+    return isValid("muxedContract", address);
+  }
+
+  /**
    * Encodes raw data to strkey liquidity pool (L...).
    *
    * @param data - data to encode
@@ -472,6 +505,7 @@ function isValid(versionByteName: string, encoded: unknown): boolean {
       return decoded.length === 32 + 1; // +1 byte for discriminant
 
     case "med25519PublicKey":
+    case "muxedContract":
       return decoded.length === 40; // +8 bytes for the ID
 
     case "signedPayload":
@@ -614,4 +648,29 @@ function calculateChecksum(payload: Uint8Array): Uint8Array {
   checksum[0] = crc16 & 0xff;
   checksum[1] = (crc16 >> 8) & 0xff;
   return checksum;
+}
+
+// The W... payload is the 32-byte contract ID then the 8-byte big-endian mux
+// ID, unlike the XDR struct, which puts the ID first.
+export function packMuxedContract(
+  contractId: Uint8Array,
+  id: bigint,
+): Uint8Array {
+  assertBigIntFits(id, false, 64, "MuxedContract.id");
+  const raw = new Uint8Array(40);
+  raw.set(contractId, 0);
+  new DataView(raw.buffer).setBigUint64(32, id);
+  return raw;
+}
+
+export function unpackMuxedContract(raw: Uint8Array): {
+  contractId: Uint8Array;
+  id: bigint;
+} {
+  return {
+    contractId: raw.subarray(0, 32),
+    id: new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getBigUint64(
+      32,
+    ),
+  };
 }

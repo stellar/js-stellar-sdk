@@ -21,8 +21,11 @@ import { StrKey } from "./strkey.js";
 import type { Networks } from "./network.js";
 import { hash } from "./hashing.js";
 
-import { Address } from "./address.js";
+import { Address, assertNotMuxed } from "./address.js";
 import { nativeToScVal } from "./scval.js";
+
+const MUXED_CREDENTIAL_REASON =
+  "cannot sign authorization entries; use its base address";
 
 /**
  * A callback for signing an XDR structure representing all of the details
@@ -39,11 +42,10 @@ import { nativeToScVal } from "./scval.js";
  * @returns one of the following:
  *
  *  - the signature of the payload as a naked `Uint8Array`, implying it is
- *    signed by the key corresponding to the public key in the entry you pass to
- *    {@link authorizeEntry} (decipherable from the entry's address
- *    credentials — `credentials.address.address` on the legacy arm or
- *    `credentials.addressV2.address` on the CAP-71 V2 arm, which is the
- *    default; {@link inspectAuthEntry} handles both),
+ *    signed by the key corresponding to `forAddress` when supplied to
+ *    {@link authorizeEntry}, otherwise the entry's top-level credential
+ *    address. Use the explicit `publicKey` form when the signing key differs
+ *    from the target address,
  *  - an object with the `signature` alongside an explicit `publicKey` string
  *    identifying the Ed25519 signer, or
  *  - an object with a `signatureScVal`: an arbitrary, caller-built
@@ -110,6 +112,15 @@ function toScVal(value: unknown): ScVal | null {
  * anything with a `sign(Uint8Array): Uint8Array` method) or a callback function (see
  * {@link SigningCallback}) to handle signing the envelope hash.
  *
+ * When `validUntilLedgerSeq` differs from a non-zero stored expiration, every
+ * other node's signature is replaced with `scvVoid`, because it commits to the
+ * stored expiration and would no longer verify. This includes a custom
+ * signature that does not depend on the payload. A stored 0 (as simulation
+ * returns) commits to nothing: a signature in the SDK's ed25519 format is kept
+ * only when it verifies at `validUntilLedgerSeq`, and a custom signature is
+ * kept as it is. Use {@link checkAuthEntryReadiness} to find the nodes that
+ * need to sign again, or sign every node with the same `validUntilLedgerSeq`.
+ *
  * @param entry - an unsigned authorization entry
  * @param signer - either a {@link Keypair} instance or a function (see
  *    {@link SigningCallback}) which receives the
@@ -120,7 +131,8 @@ function toScVal(value: unknown): ScVal | null {
  *          bytes as a `Uint8Array` and a `publicKey` string representing who just
  *          created this signature,
  *      (b) just the naked signature of the hash of the raw payload bytes (where
- *          the signing key is implied to be the address in the `entry`), or
+ *          the signing key is implied to be `forAddress` when supplied,
+ *          otherwise the entry's top-level credential address), or
  *      (c) an object containing a `signatureScVal` — an arbitrary, caller-built
  *          {@link xdr.ScVal} written verbatim as the credentials' signature,
  *          for custom account contracts (smart wallets, passkey/WebAuthn
@@ -134,10 +146,6 @@ function toScVal(value: unknown): ScVal | null {
  * @param networkPassphrase - the network passphrase is incorporated into the
  *    signature (see {@link Networks} for options)
  *
- * If using the `SigningCallback` variation, the signer is assumed to be
- * the entry's credential address unless you use the variant that returns
- * the object.
- *
  * @param forAddress - which credential node the signature should be written
  *    to. Only relevant for `SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES`, where
  *    a single entry can be signed by the top-level account and/or any of its
@@ -147,8 +155,11 @@ function toScVal(value: unknown): ScVal | null {
  *    `forAddress`. When omitted, the signature is written to the top-level
  *    credentials, which preserves the behavior for `SOROBAN_CREDENTIALS_ADDRESS`
  *    / `SOROBAN_CREDENTIALS_ADDRESS_V2` and for accounts whose signing key
- *    differs from the credential address (e.g. multisig).
+ *    differs from the credential address (e.g. multisig). A bare signature is
+ *    verified against this address.
  *
+ * @throws `TypeError` if the entry's address or any delegate address is muxed
+ *    (`M...` or `W...`).
  * @see authorizeInvocation
  * @example
  * ```ts
@@ -240,6 +251,23 @@ export async function authorizeEntry(
     throw new Error(`unsupported credential type ${credentials.type}`);
   }
 
+  // Both checks run before signing, so a wallet isn't prompted for a
+  // discarded signature.
+  const addresses = collectSignatureNodes(credentials).map((node) =>
+    Address.fromScAddress(node.address),
+  );
+  addresses.forEach((address) =>
+    assertNotMuxed(address, MUXED_CREDENTIAL_REASON),
+  );
+  if (
+    forAddress !== undefined &&
+    !addresses.some((address) => address.toString() === forAddress)
+  ) {
+    throw new Error(
+      `the authorization entry has no credential node for address ${forAddress}`,
+    );
+  }
+
   // The preimage commits to the (updated) expiration ledger, so build it with
   // `validUntilLedgerSeq` directly; the same value gets written back onto the
   // credentials below, keeping the signed hash and the stored expiration in
@@ -294,9 +322,9 @@ export async function authorizeEntry(
         signature = sigResult.signature;
         publicKey = sigResult.publicKey;
       } else if (isUint8Array(sigResult)) {
-        // if using the deprecated form, assume it's for the entry
         signature = sigResult;
-        publicKey = Address.fromScAddress(addrAuth.address).toString();
+        publicKey =
+          targetAddress ?? Address.fromScAddress(addrAuth.address).toString();
       } else {
         // Without this the value reached `verify` unchecked. A wrong shape that
         // still carries a signature (an `xdr.Signature` wrapper) got a forgery
@@ -325,6 +353,21 @@ export async function authorizeEntry(
     if (!isUint8Array(signature)) {
       throw new TypeError(
         `expected a Uint8Array signature from the signer, got ${signature === null ? "null" : typeof signature}`,
+      );
+    }
+
+    // A contract address has no Ed25519 key; name the remedy instead of
+    // surfacing StrKey's "invalid version byte".
+    if (!StrKey.isValidEd25519PublicKey(publicKey)) {
+      throw new TypeError(
+        StrKey.isValidContract(publicKey) ||
+          StrKey.isValidMuxedContract(publicKey)
+          ? `cannot verify an Ed25519 signature against contract ${publicKey}; ` +
+              "sign for a contract address with a callback returning " +
+              "{ signatureScVal }, or with a custom `authorizeEntry` when " +
+              "signing through signAuthEntries"
+          : "expected an Ed25519 public key (G...) to verify the signature " +
+              `against, got ${JSON.stringify(publicKey)}`,
       );
     }
 
@@ -366,6 +409,7 @@ export async function authorizeEntry(
       credentials,
       validUntilLedgerSeq,
       signatureScVal,
+      payload,
       targetAddress,
     );
 
@@ -457,7 +501,7 @@ export function authorizeInvocation(
   // credential union arm differs. authorizeEntry picks the matching signature
   // preimage (legacy vs. address-bound) off whichever arm we build here.
   const addressCredentials = new SorobanAddressCredentials({
-    address: new Address(pk).toScAddress(),
+    address: credentialAddress(pk),
     nonce,
     signatureExpirationLedger: 0, // replaced
     signature: ScVal.scvVec([]), // replaced
@@ -568,7 +612,12 @@ export interface BuildWithDelegatesParams {
    * simulation — whose address credentials should be wrapped.
    */
   entry: SorobanAuthorizationEntry;
-  /** the expiration ledger sequence stored on the top-level credentials. */
+  /**
+   * the expiration ledger sequence stored on the top-level credentials. Every
+   * signature commits to it, so pass the value the signatures were made for.
+   * With `0` (as simulation returns), {@link authorizeEntry} keeps an ed25519
+   * signature only when it verifies at the expiration it is given.
+   */
   validUntilLedgerSeq: number;
   /** the delegate signers to attach. */
   delegates: DelegateSignature[];
@@ -601,7 +650,8 @@ export interface BuildWithDelegatesParams {
  *
  * @param params - see {@link BuildWithDelegatesParams}
  * @throws `Error` if `entry` is not an `ADDRESS`/`ADDRESS_V2` entry, or if any
- *    delegates array contains a duplicate address.
+ *    delegates array contains a duplicate address. `TypeError` if the entry's
+ *    address or any delegate address is muxed (`M...` or `W...`).
  */
 export function buildWithDelegatesEntry(
   params: BuildWithDelegatesParams,
@@ -617,6 +667,11 @@ export function buildWithDelegatesEntry(
       `buildWithDelegatesEntry expects ADDRESS or ADDRESS_V2 credentials, got ${credentials.type}`,
     );
   }
+
+  assertNotMuxed(
+    Address.fromScAddress(addrAuth.address),
+    MUXED_CREDENTIAL_REASON,
+  );
 
   return new SorobanAuthorizationEntry({
     rootInvocation: entry.rootInvocation,
@@ -634,6 +689,14 @@ export function buildWithDelegatesEntry(
   });
 }
 
+// The host rejects muxed (M... / W...) addresses in auth credentials and
+// delegate signers, so fail before building an entry that can never verify.
+function credentialAddress(address: string): ScAddress {
+  const addr = new Address(address);
+  assertNotMuxed(addr, MUXED_CREDENTIAL_REASON);
+  return addr.toScAddress();
+}
+
 /**
  * Recursively converts {@link DelegateSignature} descriptors into
  * {@link xdr.SorobanDelegateSignature} nodes, sorting each level by address and
@@ -645,7 +708,7 @@ function buildDelegateNodes(
   const nodes = delegates.map(
     (delegate) =>
       new SorobanDelegateSignature({
-        address: new Address(delegate.address).toScAddress(),
+        address: credentialAddress(delegate.address),
         signature: delegate.signature ?? ScVal.scvVoid(),
         nestedDelegates: buildDelegateNodes(delegate.nestedDelegates ?? []),
       }),
@@ -717,7 +780,9 @@ export function getAddressCredentials(
  * node commits to the same payload (bound to the top-level address), so the
  * caller can fill any of them with a signature produced from that shared
  * payload. When `forAddress` is omitted, only the top-level address credentials
- * receive the signature.
+ * receive the signature. When a non-zero stored expiration changes, every other
+ * node's signature becomes `scvVoid`. When the stored expiration is 0, a
+ * signature stays only when it verifies at the new value (see `keepOther`).
  *
  * @returns the rebuilt credentials and the number of nodes that received the
  *    signature (`0` means `forAddress` matched no node).
@@ -726,6 +791,7 @@ function applyExpirationAndSignature(
   credentials: SorobanCredentials,
   validUntilLedgerSeq: number,
   signature: ScVal,
+  payload: Uint8Array,
   forAddress: string | undefined,
 ): { credentials: SorobanCredentials; matched: number } {
   const topAddr = getAddressCredentials(credentials);
@@ -741,11 +807,32 @@ function applyExpirationAndSignature(
     matched++;
   }
 
+  // see `authorizeEntry`: a stored 0 commits to nothing, so a signature on it
+  // is kept only when it verifies at the new expiration
+  const stored = topAddr.signatureExpirationLedger;
+  const keepOther = (other: ScVal): boolean => {
+    if (stored === validUntilLedgerSeq || !signaturePresent(other)) {
+      return true;
+    }
+    if (stored !== 0) {
+      return false;
+    }
+    const pairs = parseEd25519Signatures(other);
+    return (
+      pairs === null ||
+      pairs.every((pair) =>
+        Keypair.fromPublicKey(pair.publicKey).verify(payload, pair.signature),
+      )
+    );
+  };
+
   const newTopAddr = new SorobanAddressCredentials({
     address: topAddr.address,
     nonce: topAddr.nonce,
     signatureExpirationLedger: validUntilLedgerSeq,
-    signature: topIsTarget ? signature : topAddr.signature,
+    signature: topIsTarget
+      ? signature
+      : carryOver(topAddr.signature, keepOther),
   });
 
   switch (credentials.type) {
@@ -762,12 +849,13 @@ function applyExpirationAndSignature(
     case "sorobanCredentialsAddressWithDelegates": {
       const withDelegates = credentials.addressWithDelegates;
       const newDelegates =
-        forAddress === undefined
+        forAddress === undefined && stored === validUntilLedgerSeq
           ? withDelegates.delegates
           : rebuildDelegatesWithSignature(
               withDelegates.delegates,
               forAddress,
               signature,
+              keepOther,
               () => {
                 matched++;
               },
@@ -788,29 +876,44 @@ function applyExpirationAndSignature(
 }
 
 /**
+ * Internal helper. Returns the signature of a node that this call does not
+ * sign: unchanged when `keep` accepts it, otherwise `scvVoid`.
+ */
+function carryOver(
+  signature: ScVal,
+  keep: (signature: ScVal) => boolean,
+): ScVal {
+  return keep(signature) ? signature : ScVal.scvVoid();
+}
+
+/**
  * Internal helper. Recursively rebuilds a delegate tree, writing `signature`
  * onto every (possibly nested) node whose address matches `forAddress` and
- * invoking `onMatch` for each one, leaving all other nodes untouched.
+ * invoking `onMatch` for each one. Every other node's signature is passed
+ * through `keepOther` (see {@link carryOver}).
  */
 function rebuildDelegatesWithSignature(
   delegates: SorobanDelegateSignature[],
-  forAddress: string,
+  forAddress: string | undefined,
   signature: ScVal,
+  keepOther: (signature: ScVal) => boolean,
   onMatch: () => void,
 ): SorobanDelegateSignature[] {
   return delegates.map((delegate) => {
     const isMatch =
+      forAddress !== undefined &&
       Address.fromScAddress(delegate.address).toString() === forAddress;
     if (isMatch) {
       onMatch();
     }
     return new SorobanDelegateSignature({
       address: delegate.address,
-      signature: isMatch ? signature : delegate.signature,
+      signature: isMatch ? signature : carryOver(delegate.signature, keepOther),
       nestedDelegates: rebuildDelegatesWithSignature(
         delegate.nestedDelegates,
         forAddress,
         signature,
+        keepOther,
         onMatch,
       ),
     });
@@ -1087,7 +1190,7 @@ export function checkAuthEntryReadiness(
  * (the delegate/CAP-71 placeholder) or an empty `scvVec` (the placeholder
  * {@link authorizeInvocation} writes); anything else is a signature payload.
  */
-function signaturePresent(signature: ScVal): boolean {
+export function signaturePresent(signature: ScVal): boolean {
   switch (signature.type) {
     case "scvVoid":
       return false;

@@ -103,7 +103,7 @@ const tx = await client.myWriteMethod(
     my: 'method',
     ...
   }, {
-    fee: '10000', // default: {@link BASE_FEE}
+    fee: '<your max inclusion fee per operation, in stroops>', // default: {@link BASE_FEE}, the network minimum
     simulate: false,
     timeoutInSeconds: 20, // default: {@link DEFAULT_TIMEOUT}
   }
@@ -114,7 +114,7 @@ Since we've skipped simulation, we can now edit the `raw` transaction and
 then manually call `simulate`:
 
 ```ts
-tx.raw.addMemo(Memo.text('Nice memo, friend!'))
+tx.raw.setLedgerbounds(0, latestLedger + 100)
 await tx.simulate()
 ```
 
@@ -229,8 +229,8 @@ class AssembledTransaction<T> {
   needsNonInvokerSigningBy(__namedParameters: { includeAlreadySigned?: boolean } = {}): string[];
   restoreFootprint(restorePreamble: { minResourceFee: string; transactionData: SorobanDataBuilder }, account?: Account): Promise<GetTransactionResponse>;
   send(watcher?: Watcher): Promise<SentTransaction<T>>;
-  sign(__namedParameters: { force?: boolean; signTransaction?: SignTransactionLike } = {}): Promise<void>;
-  signAndSend(__namedParameters: { force?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher } = {}): Promise<SentTransaction<T>>;
+  sign(__namedParameters: { force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike } = {}): Promise<void>;
+  signAndSend(__namedParameters: { force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher } = {}): Promise<SentTransaction<T>>;
   signAuthEntries(__namedParameters: { address?: string; authorizeEntry?: (entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallback, validUntilLedgerSeq: number, networkPassphrase: string, forAddress?: string) => Promise<SorobanAuthorizationEntry>; expiration?: number | Promise<number>; signAuthEntry?: SignAuthEntryLike } = {}): Promise<void>;
   simulate(__namedParameters: { restore?: boolean; useUpgradedAuth?: boolean } = {}): Promise<AssembledTransaction<T>>;
   toJson(): string;
@@ -240,7 +240,7 @@ class AssembledTransaction<T> {
 }
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:270](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L270)
+**Source:** [src/contract/assembled_transaction.ts:274](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L274)
 
 ### `AssembledTransaction.Errors`
 
@@ -252,7 +252,7 @@ logic.
 static Errors: { ExpiredState: typeof ExpiredStateError; ExternalServiceError: typeof ExternalServiceError; FakeAccount: typeof FakeAccountError; InternalWalletError: typeof InternalWalletError; InvalidClientRequest: typeof InvalidClientRequestError; NeedsMoreSignatures: typeof NeedsMoreSignaturesError; NoSignatureNeeded: typeof NoSignatureNeededError; NoSigner: typeof NoSignerError; NotYetSimulated: typeof NotYetSimulatedError; NoUnsignedNonInvokerAuthEntries: typeof NoUnsignedNonInvokerAuthEntriesError; RestorationFailure: typeof RestoreFailureError; SimulationFailed: typeof SimulationFailedError; UserRejected: typeof UserRejectedError };
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:351](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L351)
+**Source:** [src/contract/assembled_transaction.ts:355](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L355)
 
 ### `AssembledTransaction.build(options)`
 
@@ -288,7 +288,7 @@ const tx = await AssembledTransaction.build({
 })
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:619](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L619)
+**Source:** [src/contract/assembled_transaction.ts:622](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L622)
 
 ### `AssembledTransaction.buildWithOp(operation, options)`
 
@@ -320,7 +320,7 @@ const tx = await AssembledTransaction.buildWithOp(
 )
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:648](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L648)
+**Source:** [src/contract/assembled_transaction.ts:651](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L651)
 
 ### `AssembledTransaction.fromJson(options, __namedParameters)`
 
@@ -333,7 +333,7 @@ static fromJson<T>(options: Omit<AssembledTransactionOptions<T>, "args">, __name
 - **`options`** — `Omit<AssembledTransactionOptions<T>, "args">` (required)
 - **`__namedParameters`** — `{ simulationResult: { auth: string[]; retval: string }; simulationTransactionData: string; tx: string }` (required)
 
-**Source:** [src/contract/assembled_transaction.ts:454](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L454)
+**Source:** [src/contract/assembled_transaction.ts:458](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L458)
 
 ### `AssembledTransaction.fromJSON(args)`
 
@@ -347,7 +347,7 @@ static fromJSON<T>(...args: [options: Omit<AssembledTransactionOptions<T>, "args
 
 - **`...args`** — `[options: Omit<AssembledTransactionOptions<T>, "args">, { simulationResult: { auth: string[]; retval: string }; simulationTransactionData: string; tx: string }]` (required)
 
-**Source:** [src/contract/assembled_transaction.ts:501](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L501)
+**Source:** [src/contract/assembled_transaction.ts:505](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L505)
 
 ### `AssembledTransaction.fromXdr(options, encodedXDR, spec)`
 
@@ -363,7 +363,7 @@ static fromXdr<T>(options: Omit<AssembledTransactionOptions<T>, "args" | "method
 - **`encodedXDR`** — `string` (required)
 - **`spec`** — `Spec` (required)
 
-**Source:** [src/contract/assembled_transaction.ts:522](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L522)
+**Source:** [src/contract/assembled_transaction.ts:526](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L526)
 
 ### `AssembledTransaction.fromXDR(args)`
 
@@ -378,7 +378,7 @@ static fromXDR<T>(...args: [options: Omit<AssembledTransactionOptions<T>, "metho
 
 - **`...args`** — `[options: Omit<AssembledTransactionOptions<T>, "method" | "args" | "parseResultXdr">, encodedXDR: string, spec: Spec]` (required)
 
-**Source:** [src/contract/assembled_transaction.ts:563](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L563)
+**Source:** [src/contract/assembled_transaction.ts:566](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L566)
 
 ### `assembledTransaction.built`
 
@@ -390,7 +390,7 @@ you call `tx.simulate()` again.
 built?: Transaction;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:298](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L298)
+**Source:** [src/contract/assembled_transaction.ts:302](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L302)
 
 ### `assembledTransaction.options`
 
@@ -398,7 +398,7 @@ built?: Transaction;
 options: AssembledTransactionOptions<T>;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:589](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L589)
+**Source:** [src/contract/assembled_transaction.ts:592](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L592)
 
 ### `assembledTransaction.raw`
 
@@ -411,7 +411,7 @@ const tx = await myContract.myMethod(
   { args: 'for', my: 'method', ... },
   { simulate: false }
 );
-tx.raw.addMemo(Memo.text('Nice memo, friend!'))
+tx.raw.setLedgerbounds(0, latestLedger + 100)
 await tx.simulate();
 ```
 
@@ -419,7 +419,7 @@ await tx.simulate();
 raw?: TransactionBuilder;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:285](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L285)
+**Source:** [src/contract/assembled_transaction.ts:289](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L289)
 
 ### `assembledTransaction.signed`
 
@@ -429,7 +429,7 @@ The signed transaction.
 signed?: Transaction;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:344](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L344)
+**Source:** [src/contract/assembled_transaction.ts:348](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L348)
 
 ### `assembledTransaction.simulation`
 
@@ -443,7 +443,7 @@ logic.
 simulation?: SimulateTransactionResponse;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:307](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L307)
+**Source:** [src/contract/assembled_transaction.ts:311](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L311)
 
 ### `assembledTransaction.isReadCall`
 
@@ -456,7 +456,7 @@ returns `false`, then you need to call `signAndSend` on this transaction.
 readonly isReadCall: boolean;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:1159](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1159)
+**Source:** [src/contract/assembled_transaction.ts:1264](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1264)
 
 ### `assembledTransaction.result`
 
@@ -464,7 +464,7 @@ readonly isReadCall: boolean;
 readonly result: T;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:794](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L794)
+**Source:** [src/contract/assembled_transaction.ts:796](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L796)
 
 ### `assembledTransaction.simulationData`
 
@@ -472,27 +472,25 @@ readonly result: T;
 readonly simulationData: { result: SimulateHostFunctionResult; transactionData: SorobanTransactionData };
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:751](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L751)
+**Source:** [src/contract/assembled_transaction.ts:753](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L753)
 
 ### `assembledTransaction.needsNonInvokerSigningBy(__namedParameters)`
 
-Get a list of accounts, other than the invoker of the simulation, that
-need to sign auth entries in this transaction.
+Lists each address in the address-credential auth entries that still
+lacks a signature (or every such address, with `includeAlreadySigned`):
+the top-level address, plus the CAP-71 delegates under a `C…` account,
+signed or not. On p27 a `G…` account's delegates are never listed. Source
+account credentials are skipped, since the envelope signature covers them;
+address credentials are listed even when their address is the transaction
+source.
 
-Soroban allows multiple people to sign a transaction. Someone needs to
-sign the final transaction envelope; this person/account is called the
-_invoker_, or _source_. Other accounts might need to sign individual auth
-entries in the transaction, if they're not also the invoker.
-
-This function returns a list of accounts that need to sign auth entries,
-assuming that the same invoker/source account will sign the final
-transaction envelope as signed the initial simulation.
-
-One at a time, for each public key in this array, you will need to
-serialize this transaction with `toJson`, send to the owner of that key,
-deserialize the transaction with `txFromJson`, and call
-[`AssembledTransaction.signAuthEntries`](#assembledtransactionsignauthentries__namedparameters). Then re-serialize and send to
-the next account in this list.
+An unsigned `C…` account stays listed even once its delegates have signed;
+filter it out if it authorizes only through delegates. `signAuthEntries`
+signs top-level addresses only; sign delegates with `authorizeEntry` and
+`forAddress`.
+This is a signature-presence heuristic, not an authorization check: it
+does not see custom account policy or requirements raised inside
+`__check_auth`. The contract auth guide covers the caveats.
 
 ```ts
 needsNonInvokerSigningBy(__namedParameters: { includeAlreadySigned?: boolean } = {}): string[];
@@ -502,7 +500,7 @@ needsNonInvokerSigningBy(__namedParameters: { includeAlreadySigned?: boolean } =
 
 - **`__namedParameters`** — `{ includeAlreadySigned?: boolean }` (optional) (default: `{}`)
 
-**Source:** [src/contract/assembled_transaction.ts:987](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L987)
+**Source:** [src/contract/assembled_transaction.ts:1009](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1009)
 
 ### `assembledTransaction.restoreFootprint(restorePreamble, account)`
 
@@ -515,10 +513,13 @@ The method will:
 3. Send the signed transaction to the network.
 4. Await and return the response from the network.
 
+The restore transaction uses the `fee` option (default: [`BASE_FEE`](/reference/core-transactions/#base_fee)) as
+its inclusion fee, and takes its resource fee from its own simulation.
+`restorePreamble.minResourceFee` is not used.
+
 Preconditions:
 - A `signTransaction` function must be provided during the Client initialization.
-- The provided `restorePreamble` should include a minimum resource fee and valid
-  transaction data.
+- The provided `restorePreamble` should include valid transaction data.
 
 ```ts
 restoreFootprint(restorePreamble: { minResourceFee: string; transactionData: SorobanDataBuilder }, account?: Account): Promise<GetTransactionResponse>;
@@ -537,7 +538,7 @@ Client initialization.
 - - Throws a custom error if the
 restore transaction fails, providing the details of the failure.
 
-**Source:** [src/contract/assembled_transaction.ts:1186](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1186)
+**Source:** [src/contract/assembled_transaction.ts:1294](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1294)
 
 ### `assembledTransaction.send(watcher)`
 
@@ -554,7 +555,7 @@ send(watcher?: Watcher): Promise<SentTransaction<T>>;
 
 - **`watcher`** — `Watcher` (optional)
 
-**Source:** [src/contract/assembled_transaction.ts:912](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L912)
+**Source:** [src/contract/assembled_transaction.ts:925](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L925)
 
 ### `assembledTransaction.sign(__namedParameters)`
 
@@ -562,14 +563,14 @@ Sign the transaction with the signTransaction function included previously.
 If you did not previously include one, you need to include one now.
 
 ```ts
-sign(__namedParameters: { force?: boolean; signTransaction?: SignTransactionLike } = {}): Promise<void>;
+sign(__namedParameters: { force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike } = {}): Promise<void>;
 ```
 
 **Parameters**
 
-- **`__namedParameters`** — `{ force?: boolean; signTransaction?: SignTransactionLike }` (optional) (default: `{}`)
+- **`__namedParameters`** — `{ force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike }` (optional) (default: `{}`)
 
-**Source:** [src/contract/assembled_transaction.ts:822](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L822)
+**Source:** [src/contract/assembled_transaction.ts:824](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L824)
 
 ### `assembledTransaction.signAndSend(__namedParameters)`
 
@@ -581,14 +582,14 @@ the transaction. You may pass a [`Watcher`](#contractwatcher) to keep
 track of this progress.
 
 ```ts
-signAndSend(__namedParameters: { force?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher } = {}): Promise<SentTransaction<T>>;
+signAndSend(__namedParameters: { force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher } = {}): Promise<SentTransaction<T>>;
 ```
 
 **Parameters**
 
-- **`__namedParameters`** — `{ force?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher }` (optional) (default: `{}`)
+- **`__namedParameters`** — `{ force?: boolean; ignoreContractDelegates?: boolean; signTransaction?: SignTransactionLike; watcher?: Watcher }` (optional) (default: `{}`)
 
-**Source:** [src/contract/assembled_transaction.ts:930](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L930)
+**Source:** [src/contract/assembled_transaction.ts:943](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L943)
 
 ### `assembledTransaction.signAuthEntries(__namedParameters)`
 
@@ -607,6 +608,16 @@ network.
 Sending to all `needsNonInvokerSigningBy` owners in parallel is not
 currently supported!
 
+Only top-level address credentials are selected; delegate nodes and
+requirements raised inside a custom account's `__check_auth` are not.
+`needsNonInvokerSigningBy` also lists `C…` delegates, which this method
+rejects, and keeps a `C…` account listed after its delegates sign, so a
+loop until that list is empty may never finish. Sign delegates with
+`authorizeEntry` and `forAddress` instead.
+
+With the default authorizer, the wallet's returned `signerAddress` names
+the key the signature is verified against, which may differ from `address`.
+
 ```ts
 signAuthEntries(__namedParameters: { address?: string; authorizeEntry?: (entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallback, validUntilLedgerSeq: number, networkPassphrase: string, forAddress?: string) => Promise<SorobanAuthorizationEntry>; expiration?: number | Promise<number>; signAuthEntry?: SignAuthEntryLike } = {}): Promise<void>;
 ```
@@ -615,7 +626,7 @@ signAuthEntries(__namedParameters: { address?: string; authorizeEntry?: (entry: 
 
 - **`__namedParameters`** — `{ address?: string; authorizeEntry?: (entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallback, validUntilLedgerSeq: number, networkPassphrase: string, forAddress?: string) => Promise<SorobanAuthorizationEntry>; expiration?: number | Promise<number>; signAuthEntry?: SignAuthEntryLike }` (optional) (default: `{}`)
 
-**Source:** [src/contract/assembled_transaction.ts:1048](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1048)
+**Source:** [src/contract/assembled_transaction.ts:1084](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L1084)
 
 ### `assembledTransaction.simulate(__namedParameters)`
 
@@ -627,7 +638,7 @@ simulate(__namedParameters: { restore?: boolean; useUpgradedAuth?: boolean } = {
 
 - **`__namedParameters`** — `{ restore?: boolean; useUpgradedAuth?: boolean }` (optional) (default: `{}`)
 
-**Source:** [src/contract/assembled_transaction.ts:689](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L689)
+**Source:** [src/contract/assembled_transaction.ts:691](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L691)
 
 ### `assembledTransaction.toJson()`
 
@@ -640,7 +651,7 @@ transaction. This only works with transactions that have been simulated.
 toJson(): string;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:373](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L373)
+**Source:** [src/contract/assembled_transaction.ts:377](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L377)
 
 ### `assembledTransaction.toJSON()`
 
@@ -651,7 +662,7 @@ toJson(): string;
 toJSON(): string;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:390](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L390)
+**Source:** [src/contract/assembled_transaction.ts:394](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L394)
 
 ### `assembledTransaction.toXdr()`
 
@@ -661,7 +672,7 @@ Serialize the AssembledTransaction to a base64-encoded XDR string.
 toXdr(): string;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:510](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L510)
+**Source:** [src/contract/assembled_transaction.ts:514](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L514)
 
 ### `assembledTransaction.toXDR()`
 
@@ -672,12 +683,18 @@ Deprecated in version v17.0.0
 toXDR(): string;
 ```
 
-**Source:** [src/contract/assembled_transaction.ts:555](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L555)
+**Source:** [src/contract/assembled_transaction.ts:558](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/assembled_transaction.ts#L558)
 
 ## contract.Client
 
-Generate a class from the contract spec that where each contract method
-gets included with an identical name.
+Generate a class from the contract spec where each contract function gets a
+method. The method name is the function name, made safe as a JavaScript
+identifier: for example, `delete` becomes `delete_`.
+
+A function gets no method when its method name is a `Client` member or
+another reserved name, such as `then` or `toString`. Two functions that map
+to one method name both get no method. [`Client.invoke`](#clientinvokeclient-name-args-options) still calls
+such a function by its on-chain name.
 
 Each method returns an [`AssembledTransaction`](#contractassembledtransaction) that can
 be used to modify, simulate, decode results, and possibly sign, & submit the
@@ -690,6 +707,7 @@ class Client {
   static from<T = unknown>(options: ClientOptions): Promise<Client & T>;
   static fromWasm<T = unknown>(wasm: Uint8Array, options: ClientOptions): Promise<Client & T>;
   static fromWasmHash<T = unknown>(wasmHash: string | Uint8Array<ArrayBufferLike>, options: ClientOptions, format: "hex" | "base64" = "hex"): Promise<Client & T>;
+  static invoke<T = unknown>(client: Client, name: string, args?: Record<string, unknown> | null, options?: MethodOptions): Promise<AssembledTransaction<T>>;
   readonly options: ClientOptions;
   readonly spec: Spec;
   txFromJSON: <T>(json: string) => AssembledTransaction<T>;
@@ -698,7 +716,7 @@ class Client {
 }
 ```
 
-**Source:** [src/contract/client.ts:26](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L26)
+**Source:** [src/contract/client.ts:33](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L33)
 
 ### `new Client(spec, options)`
 
@@ -711,7 +729,7 @@ constructor(spec: Spec, options: ClientOptions);
 - **`spec`** — `Spec` (required)
 - **`options`** — `ClientOptions` (required)
 
-**Source:** [src/contract/client.ts:134](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L134)
+**Source:** [src/contract/client.ts:141](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L141)
 
 ### `Client.deploy(args, options)`
 
@@ -724,7 +742,7 @@ static deploy<T = Client>(args: Record<string, any> | null, options: MethodOptio
 - **`args`** — `Record<string, any> | null` (required) — Constructor/Initialization Args for the contract's `__constructor` method
 - **`options`** — `MethodOptions & Omit<ClientOptions, "contractId"> & { salt?: Uint8Array<ArrayBufferLike> | undefined; address?: string | undefined; } & ({ wasmHash: string | Uint8Array<ArrayBufferLike>; format?: "hex" | ... 1 more ... | undefined; externalRef?: undefined; } | { ...; })` (required) — Options for initializing a Client as well as for calling a method, with extras specific to deploying.
 
-**Source:** [src/contract/client.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L27)
+**Source:** [src/contract/client.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L34)
 
 ### `Client.from(options)`
 
@@ -765,7 +783,19 @@ const client = await contract.Client.from<MyContract>(options);
 const tx = await client.increment(); // typed
 ```
 
-**Source:** [src/contract/client.ts:284](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L284)
+**Example**
+
+```ts
+// Set a request timeout through your own rpc.Server
+const client = await contract.Client.from({
+  contractId,
+  networkPassphrase,
+  rpcUrl,
+  server: new rpc.Server(rpcUrl, { timeout: 30_000 }),
+});
+```
+
+**Source:** [src/contract/client.ts:288](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L288)
 
 ### `Client.fromWasm(wasm, options)`
 
@@ -787,6 +817,7 @@ A Promise that resolves to a Client instance.
 **Throws**
 
 - If the contract spec cannot be obtained from the provided wasm binary.
+- If the wasm binary has more than one `contractspecv0` section.
 
 **Example**
 
@@ -798,7 +829,7 @@ const client = await contract.Client.fromWasm<MyContract>(wasm, options);
 const tx = await client.increment(); // typed
 ```
 
-**Source:** [src/contract/client.ts:246](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L246)
+**Source:** [src/contract/client.ts:239](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L239)
 
 ### `Client.fromWasmHash(wasmHash, options, format)`
 
@@ -833,7 +864,45 @@ const client = await contract.Client.fromWasmHash<MyContract>(hash, options);
 const tx = await client.increment(); // typed
 ```
 
-**Source:** [src/contract/client.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L204)
+**Source:** [src/contract/client.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L196)
+
+### `Client.invoke(client, name, args, options)`
+
+Builds a call to a contract function by its on-chain name, as the
+function's client method does. It also reaches a function that has no
+client method because its name is reserved or shared.
+
+```ts
+static invoke<T = unknown>(client: Client, name: string, args?: Record<string, unknown> | null, options?: MethodOptions): Promise<AssembledTransaction<T>>;
+```
+
+**Parameters**
+
+- **`client`** — `Client` (required) — The client of the contract to call.
+- **`name`** — `string` (required) — The on-chain function name, such as `delete`, not `delete_`.
+- **`args`** — `Record<string, unknown> | null` (optional) — The function arguments by parameter name. `undefined` and
+     `null` mean no arguments. They are never read as call options.
+- **`options`** — `MethodOptions` (optional) — The call options, as for a client method.
+
+**Returns**
+
+The assembled call, simulated unless `options.simulate` is
+   `false`. Sign and send it for a write.
+
+**Throws**
+
+- If the contract has no function with this name, or if the name is
+   `__constructor`.
+
+**Example**
+
+```ts
+// `delete` and `delete_` both map to `delete_`, so neither has a method.
+const tx = await contract.Client.invoke(client, "delete", { id: 7 });
+await tx.signAndSend();
+```
+
+**Source:** [src/contract/client.ts:347](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L347)
 
 ### `client.options`
 
@@ -841,7 +910,7 @@ const tx = await client.increment(); // typed
 readonly options: ClientOptions;
 ```
 
-**Source:** [src/contract/client.ts:136](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L136)
+**Source:** [src/contract/client.ts:143](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L143)
 
 ### `client.spec`
 
@@ -849,7 +918,7 @@ readonly options: ClientOptions;
 readonly spec: Spec;
 ```
 
-**Source:** [src/contract/client.ts:135](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L135)
+**Source:** [src/contract/client.ts:142](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L142)
 
 ### `client.txFromJSON`
 
@@ -863,7 +932,7 @@ txFromJSON: <T>(json: string) => AssembledTransaction<T>;
 
 - **`json`** — `string` (required)
 
-**Source:** [src/contract/client.ts:336](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L336)
+**Source:** [src/contract/client.ts:386](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L386)
 
 ### `client.txFromJson(json)`
 
@@ -875,7 +944,7 @@ txFromJson<T>(json: string): AssembledTransaction<T>;
 
 - **`json`** — `string` (required)
 
-**Source:** [src/contract/client.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L320)
+**Source:** [src/contract/client.ts:370](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L370)
 
 ### `client.txFromXDR(xdrBase64)`
 
@@ -887,7 +956,7 @@ txFromXDR<T>(xdrBase64: string): AssembledTransaction<T>;
 
 - **`xdrBase64`** — `string` (required)
 
-**Source:** [src/contract/client.ts:338](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L338)
+**Source:** [src/contract/client.ts:388](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/client.ts#L388)
 
 ## contract.DEFAULT_TIMEOUT
 
@@ -900,7 +969,7 @@ _before_ transaction signing.
 const DEFAULT_TIMEOUT: number
 ```
 
-**Source:** [src/contract/types.ts:310](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L310)
+**Source:** [src/contract/types.ts:324](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L324)
 
 ## contract.KeypairSigner
 
@@ -935,7 +1004,7 @@ const client = await Client.from({
 });
 ```
 
-**Source:** [src/contract/signer.ts:59](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L59)
+**Source:** [src/contract/signer.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L65)
 
 ### `new KeypairSigner(keypair, networkPassphrase)`
 
@@ -950,7 +1019,7 @@ constructor(keypair: Keypair, networkPassphrase: string);
 - **`networkPassphrase`** — `string` (required) — passphrase of the network to sign for, used
      whenever the caller does not pass one at signing time
 
-**Source:** [src/contract/signer.ts:71](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L71)
+**Source:** [src/contract/signer.ts:77](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L77)
 
 ### `keypairSigner.address`
 
@@ -960,7 +1029,7 @@ The keypair's Ed25519 account address (`G…`), always `keypair.publicKey()`.
 readonly address: string;
 ```
 
-**Source:** [src/contract/signer.ts:63](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L63)
+**Source:** [src/contract/signer.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L69)
 
 ### `keypairSigner.signAuthEntry`
 
@@ -970,7 +1039,7 @@ Signs an auth entry preimage. Matches `signAuthEntry` from Freighter.
 signAuthEntry: SignAuthEntry;
 ```
 
-**Source:** [src/contract/signer.ts:104](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L104)
+**Source:** [src/contract/signer.ts:110](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L110)
 
 ### `keypairSigner.signTransaction`
 
@@ -980,7 +1049,7 @@ Signs a transaction envelope. Matches `signTransaction` from Freighter.
 signTransaction: SignTransaction;
 ```
 
-**Source:** [src/contract/signer.ts:89](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L89)
+**Source:** [src/contract/signer.ts:95](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L95)
 
 ## contract.NULL_ACCOUNT
 
@@ -990,7 +1059,7 @@ An impossible account on the Stellar network
 const NULL_ACCOUNT: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
 ```
 
-**Source:** [src/contract/types.ts:316](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L316)
+**Source:** [src/contract/types.ts:330](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L330)
 
 ## contract.SentTransaction
 
@@ -1016,7 +1085,7 @@ class SentTransaction<T> {
   getTransactionResponse?: GetTransactionResponse;
   getTransactionResponseAll?: GetTransactionResponse[];
   sendTransactionResponse?: SendTransactionResponse;
-  server: RpcServer;
+  server: rpc.Server;
   readonly result: T;
 }
 ```
@@ -1106,7 +1175,7 @@ sendTransactionResponse?: SendTransactionResponse;
 ### `sentTransaction.server`
 
 ```ts
-server: RpcServer;
+server: rpc.Server;
 ```
 
 **Source:** [src/contract/sent_transaction.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L32)
@@ -1170,7 +1239,7 @@ const result = contractSpec.funcResToNative('funcName', resultScv);
 console.log(result); // {success: true}
 ```
 
-**Source:** [src/contract/spec.ts:523](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L523)
+**Source:** [src/contract/spec.ts:544](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L544)
 
 ### `new Spec(entries)`
 
@@ -1197,7 +1266,7 @@ A Promise that resolves to a Client instance.
 
 - If the contract spec cannot be obtained from the provided wasm binary.
 
-**Source:** [src/contract/spec.ts:552](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L552)
+**Source:** [src/contract/spec.ts:574](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L574)
 
 ### `Spec.fromWasm(wasm)`
 
@@ -1218,8 +1287,9 @@ A Promise that resolves to a Spec instance.
 **Throws**
 
 - If the contract spec cannot be obtained from the provided wasm binary.
+- If the wasm binary has more than one `contractspecv0` section.
 
-**Source:** [src/contract/spec.ts:536](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L536)
+**Source:** [src/contract/spec.ts:558](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L558)
 
 ### `spec.entries`
 
@@ -1229,7 +1299,7 @@ The XDR spec entries.
 entries: ScSpecEntry[];
 ```
 
-**Source:** [src/contract/spec.ts:527](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L527)
+**Source:** [src/contract/spec.ts:548](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L548)
 
 ### `spec.errorCases()`
 
@@ -1243,7 +1313,7 @@ errorCases(): ScSpecUdtErrorEnumCaseV0[];
 
 all contract functions
 
-**Source:** [src/contract/spec.ts:1223](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1223)
+**Source:** [src/contract/spec.ts:1267](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1267)
 
 ### `spec.events()`
 
@@ -1257,7 +1327,7 @@ events(): ScSpecEventV0[];
 
 all contract events
 
-**Source:** [src/contract/spec.ts:1234](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1234)
+**Source:** [src/contract/spec.ts:1278](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1278)
 
 ### `spec.eventTopicFilter(name, topicValues, occurrence)`
 
@@ -1294,7 +1364,7 @@ a single topic filter row
 const topics = contractSpec.eventTopicFilter('transfer', { to: someAddress });
 ```
 
-**Source:** [src/contract/spec.ts:1322](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1322)
+**Source:** [src/contract/spec.ts:1380](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1380)
 
 ### `spec.findEntry(name)`
 
@@ -1316,7 +1386,7 @@ the entry
 
 - if no entry with the given name exists
 
-**Source:** [src/contract/spec.ts:674](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L674)
+**Source:** [src/contract/spec.ts:696](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L696)
 
 ### `spec.findEvent(name, occurrence)`
 
@@ -1354,7 +1424,7 @@ if (contractSpec.findEvent("transfer")) {
 }
 ```
 
-**Source:** [src/contract/spec.ts:1261](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1261)
+**Source:** [src/contract/spec.ts:1305](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1305)
 
 ### `spec.funcArgsToScVals(name, args)`
 
@@ -1387,7 +1457,7 @@ const args = {
 const scArgs = contractSpec.funcArgsToScVals('funcName', args);
 ```
 
-**Source:** [src/contract/spec.ts:616](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L616)
+**Source:** [src/contract/spec.ts:638](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L638)
 
 ### `spec.funcResToNative(name, val_or_base64)`
 
@@ -1417,7 +1487,7 @@ const resultScv = 'AAA=='; // Base64 encoded ScVal
 const result = contractSpec.funcResToNative('funcName', resultScv);
 ```
 
-**Source:** [src/contract/spec.ts:638](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L638)
+**Source:** [src/contract/spec.ts:660](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L660)
 
 ### `spec.funcs()`
 
@@ -1431,7 +1501,7 @@ funcs(): ScSpecFunctionV0[];
 
 all contract functions
 
-**Source:** [src/contract/spec.ts:576](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L576)
+**Source:** [src/contract/spec.ts:598](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L598)
 
 ### `spec.getFunc(name)`
 
@@ -1453,7 +1523,7 @@ the function spec
 
 - if no function with the given name exists
 
-**Source:** [src/contract/spec.ts:590](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L590)
+**Source:** [src/contract/spec.ts:612](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L612)
 
 ### `spec.jsonSchema(funcName)`
 
@@ -1477,7 +1547,7 @@ the converted JSON schema
 
 - if the contract spec is invalid
 
-**Source:** [src/contract/spec.ts:1346](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1346)
+**Source:** [src/contract/spec.ts:1404](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1404)
 
 ### `spec.nativeToScVal(val, ty)`
 
@@ -1500,7 +1570,7 @@ the converted ScVal
 
 - if value cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:697](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L697)
+**Source:** [src/contract/spec.ts:732](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L732)
 
 ### `spec.parseEvent(topics, data)`
 
@@ -1527,10 +1597,24 @@ the parsed event (its name plus all decoded params — topic-list
          no event spec matches (e.g. when filtering a mixed stream of
          events from multiple contracts/specs)
 
-Note that matching compares only the prefix topics and the topic count;
-if two event specs share both (in particular, events with no prefix
-topics match on arity alone), the first declared spec whose values
-decode successfully wins.
+A spec matches when its prefix topics match and the event has at least
+one topic for each prefix topic and topic-list param. If more than one
+spec matches (in particular, events with no prefix topics match on arity
+alone), the first declared exact fit whose values decode wins, and then
+the first declared loose fit. A spec whose topics and data have exactly
+the shape that soroban-sdk emits for it wins over a spec that fits only
+loosely. The exact shape is one topic for each prefix topic and topic-list
+param, and void data for a single-value spec with no data params, a vec
+with one element for each data param, or a map whose keys are all symbols
+that name a data param. A loose fit has more values, which are ignored:
+trailing topics, data that is not void, extra vec elements, or extra map
+keys. So older bindings can still read an event from a newer contract
+version that adds fields, and an event with an undeclared trailing topic,
+such as the SEP-11 asset topic of SAC events, still parses. But if a later
+spec declares that trailing topic, the later spec wins, because the event
+bytes are the same for both. A vec cannot have fewer elements than the
+data params, and a map key can be missing only for a param of type
+`Option`, `()` or `Val`.
 
 **Example**
 
@@ -1541,7 +1625,7 @@ if (parsed) {
 }
 ```
 
-**Source:** [src/contract/spec.ts:1293](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1293)
+**Source:** [src/contract/spec.ts:1351](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1351)
 
 ### `spec.scValStrToNative(scv, typeDef)`
 
@@ -1564,7 +1648,7 @@ the converted native JS value
 
 - if ScVal cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:1007](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1007)
+**Source:** [src/contract/spec.ts:1051](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1051)
 
 ### `spec.scValToNative(scv, typeDef)`
 
@@ -1587,7 +1671,7 @@ the converted native JS value
 
 - if ScVal cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:1020](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1020)
+**Source:** [src/contract/spec.ts:1064](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1064)
 
 ## contract.Watcher
 
@@ -1668,7 +1752,7 @@ basicNodeSigner(keypair: Keypair, networkPassphrase: string): { signAuthEntry: S
 type AssembledTransactionOptions<T = string> = MethodOptions & ClientOptions & { address?: string; args?: any[]; method: string; parseResultXdr: (xdr: ScVal) => T; submit?: boolean; submitUrl?: string }
 ```
 
-**Source:** [src/contract/types.ts:278](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L278)
+**Source:** [src/contract/types.ts:292](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L292)
 
 ### contract.ClientOptions
 
@@ -1678,7 +1762,7 @@ Options for a smart contract client.
 type ClientOptions = { allowHttp?: boolean; contractId: string; errorTypes?: Record<number, { message: string }>; headers?: Record<string, string>; networkPassphrase: string; publicKey?: string; rpcUrl: string; server?: Server; signAuthEntry?: SignAuthEntryLike; signTransaction?: SignTransactionLike }
 ```
 
-**Source:** [src/contract/types.ts:129](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L129)
+**Source:** [src/contract/types.ts:130](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L130)
 
 ### contract.Duration
 
@@ -1688,7 +1772,7 @@ An unsigned 64-bit integer.
 type Duration = bigint
 ```
 
-**Source:** [src/contract/types.ts:55](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L55)
+**Source:** [src/contract/types.ts:56](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L56)
 
 ### contract.ErrorMessage
 
@@ -1722,7 +1806,7 @@ Options for a smart contract method invocation.
 type MethodOptions = { fee?: string; publicKey?: string; restore?: boolean; signAuthEntry?: SignAuthEntryLike; signTransaction?: SignTransactionLike; simulate?: boolean; timeoutInSeconds?: number; useUpgradedAuth?: boolean }
 ```
 
-**Source:** [src/contract/types.ts:207](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L207)
+**Source:** [src/contract/types.ts:220](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L220)
 
 ### contract.Option
 
@@ -1730,7 +1814,7 @@ type MethodOptions = { fee?: string; publicKey?: string; restore?: boolean; sign
 type Option<T> = T | undefined
 ```
 
-**Source:** [src/contract/types.ts:43](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L43)
+**Source:** [src/contract/types.ts:44](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L44)
 
 ### contract.ParsedEvent
 
@@ -1748,7 +1832,7 @@ interface ParsedEvent {
 
 - Spec.parseEvent
 
-**Source:** [src/contract/event_spec.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L18)
+**Source:** [src/contract/event_spec.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L17)
 
 #### `parsedEvent.data`
 
@@ -1761,7 +1845,7 @@ the topic list is just a way to mark which fields are indexed.
 data: Record<string, any>;
 ```
 
-**Source:** [src/contract/event_spec.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L27)
+**Source:** [src/contract/event_spec.ts:26](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L26)
 
 #### `parsedEvent.name`
 
@@ -1771,7 +1855,7 @@ The name of the matched event (the event spec's declared name).
 name: string;
 ```
 
-**Source:** [src/contract/event_spec.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L20)
+**Source:** [src/contract/event_spec.ts:19](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/event_spec.ts#L19)
 
 ### contract.Result
 
@@ -1860,7 +1944,7 @@ It returns a signed hash of the same authorization entry and the signer address 
 type SignAuthEntry = (authEntry: string, opts?: { address?: string; networkPassphrase?: string }) => Promise<{ signedAuthEntry: string; signerAddress?: string } & { error?: WalletError }>
 ```
 
-**Source:** [src/contract/types.ts:113](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L113)
+**Source:** [src/contract/types.ts:114](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L114)
 
 ### contract.SignAuthEntryLike
 
@@ -1871,7 +1955,7 @@ SEP-43 callback, a [`Signer`](#contractsigner), or a [`Keypair`](/reference/core
 type SignAuthEntryLike = SignAuthEntry | Signer | Keypair
 ```
 
-**Source:** [src/contract/signer.ts:126](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L126)
+**Source:** [src/contract/signer.ts:132](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L132)
 
 ### contract.SignTransaction
 
@@ -1885,7 +1969,7 @@ and the signer address back to the requester.
 type SignTransaction = (xdr: string, opts?: { address?: string; networkPassphrase?: string; submit?: boolean; submitUrl?: string }) => Promise<{ signedTxXdr: string; signerAddress?: string } & { error?: WalletError }>
 ```
 
-**Source:** [src/contract/types.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L84)
+**Source:** [src/contract/types.ts:85](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L85)
 
 ### contract.SignTransactionLike
 
@@ -1896,7 +1980,7 @@ SEP-43 callback, a [`Signer`](#contractsigner), or a [`Keypair`](/reference/core
 type SignTransactionLike = SignTransaction | Signer | Keypair
 ```
 
-**Source:** [src/contract/signer.ts:120](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L120)
+**Source:** [src/contract/signer.ts:126](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L126)
 
 ### contract.Signer
 
@@ -1930,7 +2014,7 @@ interface Signer {
 }
 ```
 
-**Source:** [src/contract/signer.ts:28](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L28)
+**Source:** [src/contract/signer.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L34)
 
 #### `signer.address`
 
@@ -1940,7 +2024,7 @@ The address this signer signs as: `G…` for accounts, `C…` for contracts.
 readonly address: string;
 ```
 
-**Source:** [src/contract/signer.ts:30](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L30)
+**Source:** [src/contract/signer.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L36)
 
 #### `signer.signAuthEntry`
 
@@ -1950,7 +2034,7 @@ Signs an auth entry preimage. Matches `signAuthEntry` from Freighter.
 signAuthEntry?: SignAuthEntry;
 ```
 
-**Source:** [src/contract/signer.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L34)
+**Source:** [src/contract/signer.ts:40](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L40)
 
 #### `signer.signTransaction`
 
@@ -1960,7 +2044,7 @@ Signs a transaction envelope. Matches `signTransaction` from Freighter.
 signTransaction: SignTransaction;
 ```
 
-**Source:** [src/contract/signer.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L32)
+**Source:** [src/contract/signer.ts:38](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/signer.ts#L38)
 
 ### contract.Timepoint
 
@@ -1970,7 +2054,7 @@ An unsigned 64-bit integer.
 type Timepoint = bigint
 ```
 
-**Source:** [src/contract/types.ts:51](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L51)
+**Source:** [src/contract/types.ts:52](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L52)
 
 ### contract.Tx
 
@@ -1980,7 +2064,7 @@ A "regular" transaction, as opposed to a FeeBumpTransaction.
 type Tx = Transaction
 ```
 
-**Source:** [src/contract/types.ts:60](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L60)
+**Source:** [src/contract/types.ts:61](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L61)
 
 ### contract.Typepoint
 
@@ -1990,7 +2074,7 @@ type Tx = Transaction
 type Typepoint = bigint
 ```
 
-**Source:** [src/contract/types.ts:47](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L47)
+**Source:** [src/contract/types.ts:48](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L48)
 
 ### contract.Union
 
@@ -2001,7 +2085,7 @@ interface Union<T> {
 }
 ```
 
-**Source:** [src/contract/spec.ts:47](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L47)
+**Source:** [src/contract/spec.ts:48](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L48)
 
 #### `union.tag`
 
@@ -2009,7 +2093,7 @@ interface Union<T> {
 tag: string;
 ```
 
-**Source:** [src/contract/spec.ts:48](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L48)
+**Source:** [src/contract/spec.ts:49](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L49)
 
 #### `union.values`
 
@@ -2017,7 +2101,7 @@ tag: string;
 values?: T;
 ```
 
-**Source:** [src/contract/spec.ts:49](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L49)
+**Source:** [src/contract/spec.ts:50](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L50)
 
 ### contract.WalletError
 
@@ -2029,7 +2113,7 @@ interface WalletError {
 }
 ```
 
-**Source:** [src/contract/types.ts:62](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L62)
+**Source:** [src/contract/types.ts:63](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L63)
 
 #### `walletError.code`
 
@@ -2037,7 +2121,7 @@ interface WalletError {
 code: number;
 ```
 
-**Source:** [src/contract/types.ts:64](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L64)
+**Source:** [src/contract/types.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L65)
 
 #### `walletError.ext`
 
@@ -2045,7 +2129,7 @@ code: number;
 ext?: string[];
 ```
 
-**Source:** [src/contract/types.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L65)
+**Source:** [src/contract/types.ts:66](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L66)
 
 #### `walletError.message`
 
@@ -2053,7 +2137,7 @@ ext?: string[];
 message: string;
 ```
 
-**Source:** [src/contract/types.ts:63](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L63)
+**Source:** [src/contract/types.ts:64](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L64)
 
 ### contract.XDR_BASE64
 
@@ -2061,7 +2145,7 @@ message: string;
 type XDR_BASE64 = string
 ```
 
-**Source:** [src/contract/types.ts:10](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L10)
+**Source:** [src/contract/types.ts:11](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L11)
 
 ### contract.i128
 
@@ -2071,7 +2155,7 @@ A signed 128-bit integer.
 type i128 = bigint
 ```
 
-**Source:** [src/contract/types.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L34)
+**Source:** [src/contract/types.ts:35](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L35)
 
 ### contract.i256
 
@@ -2081,7 +2165,7 @@ A signed 256-bit integer.
 type i256 = bigint
 ```
 
-**Source:** [src/contract/types.ts:42](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L42)
+**Source:** [src/contract/types.ts:43](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L43)
 
 ### contract.i32
 
@@ -2091,7 +2175,7 @@ A signed 32-bit integer.
 type i32 = number
 ```
 
-**Source:** [src/contract/types.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L18)
+**Source:** [src/contract/types.ts:19](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L19)
 
 ### contract.i64
 
@@ -2101,7 +2185,7 @@ A signed 64-bit integer.
 type i64 = bigint
 ```
 
-**Source:** [src/contract/types.ts:26](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L26)
+**Source:** [src/contract/types.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L27)
 
 ### contract.u128
 
@@ -2111,7 +2195,7 @@ An unsigned 128-bit integer.
 type u128 = bigint
 ```
 
-**Source:** [src/contract/types.ts:30](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L30)
+**Source:** [src/contract/types.ts:31](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L31)
 
 ### contract.u256
 
@@ -2121,7 +2205,7 @@ An unsigned 256-bit integer.
 type u256 = bigint
 ```
 
-**Source:** [src/contract/types.ts:38](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L38)
+**Source:** [src/contract/types.ts:39](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L39)
 
 ### contract.u32
 
@@ -2131,7 +2215,7 @@ An unsigned 32-bit integer.
 type u32 = number
 ```
 
-**Source:** [src/contract/types.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L14)
+**Source:** [src/contract/types.ts:15](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L15)
 
 ### contract.u64
 
@@ -2141,4 +2225,4 @@ An unsigned 64-bit integer.
 type u64 = bigint
 ```
 
-**Source:** [src/contract/types.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L22)
+**Source:** [src/contract/types.ts:23](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/types.ts#L23)

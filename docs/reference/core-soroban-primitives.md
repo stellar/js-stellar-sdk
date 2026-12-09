@@ -18,6 +18,7 @@ class Address {
   static fromString(address: string): Address;
   static liquidityPool(buffer: Uint8Array): Address;
   static muxedAccount(buffer: Uint8Array): Address;
+  static muxedContract(buffer: Uint8Array): Address;
   readonly type: AddressType;
   toBuffer(): Uint8Array;
   toScAddress(): ScAddress;
@@ -26,7 +27,7 @@ class Address {
 }
 ```
 
-**Source:** [src/base/address.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L32)
+**Source:** [src/base/address.ts:35](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L35)
 
 ### `new Address(address)`
 
@@ -38,7 +39,7 @@ constructor(address: string);
 
 - **`address`** — `string` (required) — a [`StrKey`](/reference/core-keys/#strkey) of the address value
 
-**Source:** [src/base/address.ts:39](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L39)
+**Source:** [src/base/address.ts:42](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L42)
 
 ### `Address.account(buffer)`
 
@@ -52,7 +53,7 @@ static account(buffer: Uint8Array): Address;
 
 - **`buffer`** — `Uint8Array` (required) — The bytes of an address to parse.
 
-**Source:** [src/base/address.ts:74](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L74)
+**Source:** [src/base/address.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L80)
 
 ### `Address.claimableBalance(buffer)`
 
@@ -66,7 +67,7 @@ static claimableBalance(buffer: Uint8Array): Address;
 
 - **`buffer`** — `Uint8Array` (required) — The bytes of a claimable balance ID to parse.
 
-**Source:** [src/base/address.ts:92](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L92)
+**Source:** [src/base/address.ts:98](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L98)
 
 ### `Address.contract(buffer)`
 
@@ -80,7 +81,7 @@ static contract(buffer: Uint8Array): Address;
 
 - **`buffer`** — `Uint8Array` (required) — The bytes of an address to parse.
 
-**Source:** [src/base/address.ts:83](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L83)
+**Source:** [src/base/address.ts:89](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L89)
 
 ### `Address.fromScAddress(scAddress)`
 
@@ -94,7 +95,7 @@ static fromScAddress(scAddress: ScAddress): Address;
 
 - **`scAddress`** — `ScAddress` (required) — The xdr.ScAddress type to parse
 
-**Source:** [src/base/address.ts:131](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L131)
+**Source:** [src/base/address.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L147)
 
 ### `Address.fromScVal(scVal)`
 
@@ -108,7 +109,7 @@ static fromScVal(scVal: ScVal): Address;
 
 - **`scVal`** — `ScVal` (required) — The xdr.ScVal type to parse
 
-**Source:** [src/base/address.ts:119](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L119)
+**Source:** [src/base/address.ts:135](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L135)
 
 ### `Address.fromString(address)`
 
@@ -122,7 +123,7 @@ static fromString(address: string): Address;
 
 - **`address`** — `string` (required) — The address to parse. ex. `GB3KJPLFUYN5VL6R3GU3EGCGVCKFDSD7BEDX42HWG5BWFKB3KQGJJRMA`
 
-**Source:** [src/base/address.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L65)
+**Source:** [src/base/address.ts:71](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L71)
 
 ### `Address.liquidityPool(buffer)`
 
@@ -136,7 +137,7 @@ static liquidityPool(buffer: Uint8Array): Address;
 
 - **`buffer`** — `Uint8Array` (required) — The bytes of an LP ID to parse.
 
-**Source:** [src/base/address.ts:101](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L101)
+**Source:** [src/base/address.ts:107](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L107)
 
 ### `Address.muxedAccount(buffer)`
 
@@ -150,7 +151,22 @@ static muxedAccount(buffer: Uint8Array): Address;
 
 - **`buffer`** — `Uint8Array` (required) — The bytes of an address to parse.
 
-**Source:** [src/base/address.ts:110](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L110)
+**Source:** [src/base/address.ts:116](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L116)
+
+### `Address.muxedContract(buffer)`
+
+Creates a new muxed contract Address object from raw bytes: the 32-byte
+contract ID followed by the 8-byte big-endian mux ID.
+
+```ts
+static muxedContract(buffer: Uint8Array): Address;
+```
+
+**Parameters**
+
+- **`buffer`** — `Uint8Array` (required) — The bytes of an address to parse.
+
+**Source:** [src/base/address.ts:126](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L126)
 
 ### `address.type`
 
@@ -160,7 +176,7 @@ Return the type of this address.
 readonly type: AddressType;
 ```
 
-**Source:** [src/base/address.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L232)
+**Source:** [src/base/address.ts:263](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L263)
 
 ### `address.toBuffer()`
 
@@ -170,7 +186,7 @@ Return the raw public key bytes for this address.
 toBuffer(): Uint8Array;
 ```
 
-**Source:** [src/base/address.ts:225](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L225)
+**Source:** [src/base/address.ts:256](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L256)
 
 ### `address.toScAddress()`
 
@@ -180,7 +196,7 @@ Convert this Address to an xdr.ScAddress type.
 toScAddress(): ScAddress;
 ```
 
-**Source:** [src/base/address.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L193)
+**Source:** [src/base/address.ts:217](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L217)
 
 ### `address.toScVal()`
 
@@ -190,7 +206,7 @@ Convert this Address to an xdr.ScVal type.
 toScVal(): ScVal;
 ```
 
-**Source:** [src/base/address.ts:186](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L186)
+**Source:** [src/base/address.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L210)
 
 ### `address.toString()`
 
@@ -200,7 +216,7 @@ Serialize an address to string.
 toString(): string;
 ```
 
-**Source:** [src/base/address.ts:166](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L166)
+**Source:** [src/base/address.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/address.ts#L188)
 
 ## Contract
 
@@ -245,7 +261,7 @@ Returns the wrapped address of this contract.
 address(): Address;
 ```
 
-**Source:** [src/base/contract.ts:50](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L50)
+**Source:** [src/base/contract.ts:57](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L57)
 
 ### `contract.call(method, params)`
 
@@ -268,7 +284,7 @@ call(method: string, ...params: ScVal[]): Operation;
  - Operation.createStellarAssetContract
  - Operation.uploadContractWasm
 
-**Source:** [src/base/contract.ts:66](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L66)
+**Source:** [src/base/contract.ts:73](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L73)
 
 ### `contract.contractId()`
 
@@ -279,7 +295,7 @@ Returns Stellar contract ID as a strkey, ex.
 contractId(): string;
 ```
 
-**Source:** [src/base/contract.ts:40](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L40)
+**Source:** [src/base/contract.ts:47](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L47)
 
 ### `contract.getFootprint()`
 
@@ -291,7 +307,7 @@ transaction's overall footprint or doing bump/restore operations.
 getFootprint(): LedgerKey;
 ```
 
-**Source:** [src/base/contract.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L79)
+**Source:** [src/base/contract.ts:86](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L86)
 
 ### `contract.toString()`
 
@@ -301,7 +317,7 @@ Returns the ID as a strkey (C...).
 toString(): string;
 ```
 
-**Source:** [src/base/contract.ts:45](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L45)
+**Source:** [src/base/contract.ts:52](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/contract.ts#L52)
 
 ## Soroban
 
@@ -633,6 +649,15 @@ This one lets you pass either a [`Keypair`](/reference/core-keys/#keypair) (or, 
 anything with a `sign(Uint8Array): Uint8Array` method) or a callback function (see
 [`SigningCallback`](#signingcallback)) to handle signing the envelope hash.
 
+When `validUntilLedgerSeq` differs from a non-zero stored expiration, every
+other node's signature is replaced with `scvVoid`, because it commits to the
+stored expiration and would no longer verify. This includes a custom
+signature that does not depend on the payload. A stored 0 (as simulation
+returns) commits to nothing: a signature in the SDK's ed25519 format is kept
+only when it verifies at `validUntilLedgerSeq`, and a custom signature is
+kept as it is. Use [`checkAuthEntryReadiness`](#checkauthentryreadiness) to find the nodes that
+need to sign again, or sign every node with the same `validUntilLedgerSeq`.
+
 ```ts
 authorizeEntry(entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallback, validUntilLedgerSeq: number, networkPassphrase: string, forAddress?: string): Promise<SorobanAuthorizationEntry>
 ```
@@ -649,7 +674,8 @@ authorizeEntry(entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallba
            bytes as a `Uint8Array` and a `publicKey` string representing who just
            created this signature,
        (b) just the naked signature of the hash of the raw payload bytes (where
-           the signing key is implied to be the address in the `entry`), or
+           the signing key is implied to be `forAddress` when supplied,
+           otherwise the entry's top-level credential address), or
        (c) an object containing a `signatureScVal` — an arbitrary, caller-built
            `xdr.ScVal` written verbatim as the credentials' signature,
            for custom account contracts (smart wallets, passkey/WebAuthn
@@ -662,10 +688,6 @@ authorizeEntry(entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallba
      `currentLedgerSeq==validUntil`, this is expired)
 - **`networkPassphrase`** — `string` (required) — the network passphrase is incorporated into the
      signature (see [`Networks`](/reference/core-transactions/#networks) for options)
-  
-  If using the `SigningCallback` variation, the signer is assumed to be
-  the entry's credential address unless you use the variant that returns
-  the object.
 - **`forAddress`** — `string` (optional) — which credential node the signature should be written
      to. Only relevant for `SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES`, where
      a single entry can be signed by the top-level account and/or any of its
@@ -675,7 +697,13 @@ authorizeEntry(entry: SorobanAuthorizationEntry, signer: Keypair | SigningCallba
      `forAddress`. When omitted, the signature is written to the top-level
      credentials, which preserves the behavior for `SOROBAN_CREDENTIALS_ADDRESS`
      / `SOROBAN_CREDENTIALS_ADDRESS_V2` and for accounts whose signing key
-     differs from the credential address (e.g. multisig).
+     differs from the credential address (e.g. multisig). A bare signature is
+     verified against this address.
+
+**Throws**
+
+- `TypeError` if the entry's address or any delegate address is muxed
+   (`M...` or `W...`).
 
 **Example**
 
@@ -749,7 +777,7 @@ async function multiPartyAuth(
 
 - authorizeInvocation
 
-**Source:** [src/base/auth.ts:220](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L220)
+**Source:** [src/base/auth.ts:231](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L231)
 
 ## authorizeInvocation
 
@@ -761,7 +789,7 @@ authorizeInvocation(params: AuthorizeInvocationParams): Promise<SorobanAuthoriza
 
 - **`params`** — `AuthorizeInvocationParams` (required)
 
-**Source:** [src/base/auth.ts:433](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L433)
+**Source:** [src/base/auth.ts:477](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L477)
 
 ## buildAuthorizationEntryPreimage
 
@@ -796,7 +824,7 @@ buildAuthorizationEntryPreimage(entry: SorobanAuthorizationEntry, validUntilLedg
 - `Error` if `entry` carries source-account or otherwise non-address
    credentials
 
-**Source:** [src/base/auth.ts:499](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L499)
+**Source:** [src/base/auth.ts:543](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L543)
 
 ## buildInvocationTree
 
@@ -886,9 +914,10 @@ buildWithDelegatesEntry(params: BuildWithDelegatesParams): SorobanAuthorizationE
 **Throws**
 
 - `Error` if `entry` is not an `ADDRESS`/`ADDRESS_V2` entry, or if any
-   delegates array contains a duplicate address.
+   delegates array contains a duplicate address. `TypeError` if the entry's
+   address or any delegate address is muxed (`M...` or `W...`).
 
-**Source:** [src/base/auth.ts:606](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L606)
+**Source:** [src/base/auth.ts:656](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L656)
 
 ## checkAuthEntryReadiness
 
@@ -930,18 +959,13 @@ a [`AuthEntryReadiness`](#authentryreadiness): `ready`, `expired`, and which
    sequence (non-integer, negative, or above 2^32 - 1), which would make the
    expiration comparison unreliable
 
-**Source:** [src/base/auth.ts:1058](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1058)
+**Source:** [src/base/auth.ts:1161](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1161)
 
 ## humanizeEvents
 
 Converts raw diagnostic or contract events into something with a flatter,
-human-readable, and understandable structure.
-
-Each element in the returned list has the following properties:
- - `type`: one of `'system'`, `'contract'`, `'diagnostic'`
- - `contractId`: optionally, a `C...` encoded strkey
- - `topics`: a list of [`scValToNative`](#scvaltonative) invocations on the topics
- - `data`: a [`scValToNative`](#scvaltonative) invocation on the raw event data
+human-readable, and understandable structure. See [`SorobanEvent`](#sorobanevent) for
+the properties of each returned element.
 
 ```ts
 humanizeEvents(events: ContractEvent[] | DiagnosticEvent[]): SorobanEvent[]
@@ -952,7 +976,7 @@ humanizeEvents(events: ContractEvent[] | DiagnosticEvent[]): SorobanEvent[]
 - **`events`** — `ContractEvent[] | DiagnosticEvent[]` (required) — either contract events or diagnostic events to parse into a
      friendly format
 
-**Source:** [src/base/events.ts:44](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L44)
+**Source:** [src/base/events.ts:45](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L45)
 
 ## inspectAuthEntry
 
@@ -993,7 +1017,7 @@ if (!info.signed && info.address !== null) {
 
 - checkAuthEntryReadiness
 
-**Source:** [src/base/auth.ts:938](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L938)
+**Source:** [src/base/auth.ts:1041](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1041)
 
 ## nativeToScVal
 
@@ -1152,7 +1176,7 @@ scValToNative(scv) == gigaMap;       // true
 
 - scValToNative
 
-**Source:** [src/base/scval.ts:172](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L172)
+**Source:** [src/base/scval.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L174)
 
 ## scValToNative
 
@@ -1169,6 +1193,9 @@ Possible conversions include:
  - symbol → `string`
  - string → `string` IF the underlying buffer can be decoded as ascii/utf8,
              `Uint8Array` of the raw contents in any error case
+ - error → `{ type: "contract", code }` for a contract error, or
+           `{ type: "system", errorType, code, value }` for any other, where
+           `errorType` is the error type's name, such as `"sceStorage"`
 
 If no viable conversion can be determined, this just "unwraps" the smart
 value to return its underlying XDR value.
@@ -1181,15 +1208,21 @@ scValToNative(scv: ScVal): any
 
 - **`scv`** — `ScVal` (required) — the input smart contract value
 
+**Throws**
+
+- TypeError if two keys of a map convert to the same object property,
+  such as `u32 1` and `symbol "1"`
+
 **See also**
 
 - nativeToScVal
 
-**Source:** [src/base/scval.ts:431](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L431)
+**Source:** [src/base/scval.ts:432](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L432)
 
 ## scvSortedMap
 
-Build a sorted ScVal map from unsorted entries, sorted by key.
+Build a sorted ScVal map from unsorted entries, sorted by key in the order
+the Soroban host requires.
 
 ```ts
 scvSortedMap(items: ScMapEntry[]): ScVal
@@ -1199,7 +1232,7 @@ scvSortedMap(items: ScMapEntry[]): ScVal
 
 - **`items`** — `ScMapEntry[]` (required) — the unsorted map entries
 
-**Source:** [src/base/scval.ts:530](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L530)
+**Source:** [src/base/scval.ts:546](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L546)
 
 ## walkInvocationTree
 
@@ -1230,7 +1263,7 @@ The credential arm of a `xdr.SorobanAuthorizationEntry`.
 type AuthEntryCredentialType = "sourceAccount" | "address" | "addressV2" | "addressWithDelegates"
 ```
 
-**Source:** [src/base/auth.ts:821](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L821)
+**Source:** [src/base/auth.ts:924](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L924)
 
 ### AuthEntryInfo
 
@@ -1249,7 +1282,7 @@ interface AuthEntryInfo {
 }
 ```
 
-**Source:** [src/base/auth.ts:868](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L868)
+**Source:** [src/base/auth.ts:971](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L971)
 
 #### `authEntryInfo.address`
 
@@ -1259,7 +1292,7 @@ the authorizing address, or `null` for source-account credentials.
 address: string | null;
 ```
 
-**Source:** [src/base/auth.ts:871](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L871)
+**Source:** [src/base/auth.ts:974](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L974)
 
 #### `authEntryInfo.credentialType`
 
@@ -1267,7 +1300,7 @@ address: string | null;
 credentialType: AuthEntryCredentialType;
 ```
 
-**Source:** [src/base/auth.ts:869](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L869)
+**Source:** [src/base/auth.ts:972](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L972)
 
 #### `authEntryInfo.invocation`
 
@@ -1277,7 +1310,7 @@ the invocation tree this entry authorizes.
 invocation: SorobanAuthorizedInvocation;
 ```
 
-**Source:** [src/base/auth.ts:897](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L897)
+**Source:** [src/base/auth.ts:1000](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1000)
 
 #### `authEntryInfo.nonce`
 
@@ -1287,7 +1320,7 @@ the credential nonce, or `null` for source-account credentials.
 nonce: bigint | null;
 ```
 
-**Source:** [src/base/auth.ts:873](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L873)
+**Source:** [src/base/auth.ts:976](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L976)
 
 #### `authEntryInfo.signatureExpirationLedger`
 
@@ -1299,7 +1332,7 @@ carry a placeholder (often `0`) until [`authorizeEntry`](#authorizeentry) sets i
 signatureExpirationLedger: number | null;
 ```
 
-**Source:** [src/base/auth.ts:879](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L879)
+**Source:** [src/base/auth.ts:982](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L982)
 
 #### `authEntryInfo.signed`
 
@@ -1315,7 +1348,7 @@ support that.
 signed: boolean;
 ```
 
-**Source:** [src/base/auth.ts:895](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L895)
+**Source:** [src/base/auth.ts:998](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L998)
 
 #### `authEntryInfo.signers`
 
@@ -1327,7 +1360,7 @@ source-account credentials.
 signers: AuthEntrySigner[];
 ```
 
-**Source:** [src/base/auth.ts:885](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L885)
+**Source:** [src/base/auth.ts:988](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L988)
 
 ### AuthEntryReadiness
 
@@ -1341,7 +1374,7 @@ interface AuthEntryReadiness {
 }
 ```
 
-**Source:** [src/base/auth.ts:901](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L901)
+**Source:** [src/base/auth.ts:1004](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1004)
 
 #### `authEntryReadiness.expired`
 
@@ -1352,7 +1385,7 @@ exclusive). Always `false` for source-account credentials.
 expired: boolean;
 ```
 
-**Source:** [src/base/auth.ts:908](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L908)
+**Source:** [src/base/auth.ts:1011](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1011)
 
 #### `authEntryReadiness.ready`
 
@@ -1362,7 +1395,7 @@ expired: boolean;
 ready: boolean;
 ```
 
-**Source:** [src/base/auth.ts:903](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L903)
+**Source:** [src/base/auth.ts:1006](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1006)
 
 #### `authEntryReadiness.unsignedBy`
 
@@ -1372,7 +1405,7 @@ addresses of signer nodes that carry no signature payload.
 unsignedBy: string[];
 ```
 
-**Source:** [src/base/auth.ts:910](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L910)
+**Source:** [src/base/auth.ts:1013](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1013)
 
 ### AuthEntrySignature
 
@@ -1386,7 +1419,7 @@ interface AuthEntrySignature {
 }
 ```
 
-**Source:** [src/base/auth.ts:828](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L828)
+**Source:** [src/base/auth.ts:931](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L931)
 
 #### `authEntrySignature.publicKey`
 
@@ -1396,7 +1429,7 @@ the signer's public key, as a `G…` strkey.
 publicKey: string;
 ```
 
-**Source:** [src/base/auth.ts:830](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L830)
+**Source:** [src/base/auth.ts:933](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L933)
 
 #### `authEntrySignature.signature`
 
@@ -1406,7 +1439,7 @@ the raw 64-byte ed25519 signature.
 signature: Uint8Array;
 ```
 
-**Source:** [src/base/auth.ts:832](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L832)
+**Source:** [src/base/auth.ts:935](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L935)
 
 ### AuthEntrySigner
 
@@ -1423,7 +1456,7 @@ interface AuthEntrySigner {
 }
 ```
 
-**Source:** [src/base/auth.ts:840](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L840)
+**Source:** [src/base/auth.ts:943](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L943)
 
 #### `authEntrySigner.address`
 
@@ -1433,7 +1466,7 @@ the node's address (`G…` account or `C…` contract).
 address: string;
 ```
 
-**Source:** [src/base/auth.ts:842](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L842)
+**Source:** [src/base/auth.ts:945](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L945)
 
 #### `authEntrySigner.rawSignature`
 
@@ -1443,7 +1476,7 @@ the raw signature value, whatever its shape.
 rawSignature: ScVal;
 ```
 
-**Source:** [src/base/auth.ts:861](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L861)
+**Source:** [src/base/auth.ts:964](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L964)
 
 #### `authEntrySigner.signatures`
 
@@ -1459,7 +1492,7 @@ node is unsigned.
 signatures: AuthEntrySignature[] | null;
 ```
 
-**Source:** [src/base/auth.ts:859](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L859)
+**Source:** [src/base/auth.ts:962](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L962)
 
 #### `authEntrySigner.signed`
 
@@ -1472,7 +1505,7 @@ contract's `__check_auth` cannot be verified client-side.
 signed: boolean;
 ```
 
-**Source:** [src/base/auth.ts:849](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L849)
+**Source:** [src/base/auth.ts:952](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L952)
 
 ### AuthorizeInvocationParams
 
@@ -1502,7 +1535,7 @@ interface AuthorizeInvocationParams {
 
 - authorizeEntry
 
-**Source:** [src/base/auth.ts:418](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L418)
+**Source:** [src/base/auth.ts:462](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L462)
 
 #### `authorizeInvocationParams.authV2`
 
@@ -1514,7 +1547,7 @@ the signed payload.
 authV2?: boolean;
 ```
 
-**Source:** [src/base/auth.ts:430](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L430)
+**Source:** [src/base/auth.ts:474](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L474)
 
 #### `authorizeInvocationParams.invocation`
 
@@ -1522,7 +1555,7 @@ authV2?: boolean;
 invocation: SorobanAuthorizedInvocation;
 ```
 
-**Source:** [src/base/auth.ts:421](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L421)
+**Source:** [src/base/auth.ts:465](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L465)
 
 #### `authorizeInvocationParams.networkPassphrase`
 
@@ -1530,7 +1563,7 @@ invocation: SorobanAuthorizedInvocation;
 networkPassphrase: string;
 ```
 
-**Source:** [src/base/auth.ts:422](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L422)
+**Source:** [src/base/auth.ts:466](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L466)
 
 #### `authorizeInvocationParams.publicKey`
 
@@ -1538,7 +1571,7 @@ networkPassphrase: string;
 publicKey?: string;
 ```
 
-**Source:** [src/base/auth.ts:423](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L423)
+**Source:** [src/base/auth.ts:467](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L467)
 
 #### `authorizeInvocationParams.signer`
 
@@ -1546,7 +1579,7 @@ publicKey?: string;
 signer: Keypair | SigningCallback;
 ```
 
-**Source:** [src/base/auth.ts:419](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L419)
+**Source:** [src/base/auth.ts:463](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L463)
 
 #### `authorizeInvocationParams.validUntilLedgerSeq`
 
@@ -1554,7 +1587,7 @@ signer: Keypair | SigningCallback;
 validUntilLedgerSeq: number;
 ```
 
-**Source:** [src/base/auth.ts:420](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L420)
+**Source:** [src/base/auth.ts:464](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L464)
 
 ### BuildWithDelegatesParams
 
@@ -1569,7 +1602,7 @@ interface BuildWithDelegatesParams {
 }
 ```
 
-**Source:** [src/base/auth.ts:564](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L564)
+**Source:** [src/base/auth.ts:608](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L608)
 
 #### `buildWithDelegatesParams.delegates`
 
@@ -1579,7 +1612,7 @@ the delegate signers to attach.
 delegates: DelegateSignature[];
 ```
 
-**Source:** [src/base/auth.ts:574](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L574)
+**Source:** [src/base/auth.ts:623](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L623)
 
 #### `buildWithDelegatesParams.entry`
 
@@ -1591,7 +1624,7 @@ simulation — whose address credentials should be wrapped.
 entry: SorobanAuthorizationEntry;
 ```
 
-**Source:** [src/base/auth.ts:570](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L570)
+**Source:** [src/base/auth.ts:614](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L614)
 
 #### `buildWithDelegatesParams.signature`
 
@@ -1602,17 +1635,20 @@ for accounts that authorize purely via delegated signers (CAP-71-01).
 signature?: ScVal;
 ```
 
-**Source:** [src/base/auth.ts:579](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L579)
+**Source:** [src/base/auth.ts:628](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L628)
 
 #### `buildWithDelegatesParams.validUntilLedgerSeq`
 
-the expiration ledger sequence stored on the top-level credentials.
+the expiration ledger sequence stored on the top-level credentials. Every
+signature commits to it, so pass the value the signatures were made for.
+With `0` (as simulation returns), [`authorizeEntry`](#authorizeentry) keeps an ed25519
+signature only when it verifies at the expiration it is given.
 
 ```ts
 validUntilLedgerSeq: number;
 ```
 
-**Source:** [src/base/auth.ts:572](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L572)
+**Source:** [src/base/auth.ts:621](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L621)
 
 ### CreateInvocation
 
@@ -1684,7 +1720,7 @@ interface DelegateSignature {
 }
 ```
 
-**Source:** [src/base/auth.ts:550](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L550)
+**Source:** [src/base/auth.ts:594](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L594)
 
 #### `delegateSignature.address`
 
@@ -1694,7 +1730,7 @@ the delegate's address (`G…` account or `C…` contract).
 address: string;
 ```
 
-**Source:** [src/base/auth.ts:552](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L552)
+**Source:** [src/base/auth.ts:596](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L596)
 
 #### `delegateSignature.nestedDelegates`
 
@@ -1704,7 +1740,7 @@ signers this delegate in turn delegates to (recursive).
 nestedDelegates?: DelegateSignature[];
 ```
 
-**Source:** [src/base/auth.ts:560](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L560)
+**Source:** [src/base/auth.ts:604](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L604)
 
 #### `delegateSignature.signature`
 
@@ -1716,7 +1752,7 @@ as `forAddress`) or by editing the entry directly.
 signature?: ScVal;
 ```
 
-**Source:** [src/base/auth.ts:558](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L558)
+**Source:** [src/base/auth.ts:602](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L602)
 
 ### ExecuteInvocation
 
@@ -1900,7 +1936,7 @@ interface NativeToScValOpts {
 }
 ```
 
-**Source:** [src/base/scval.ts:25](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L25)
+**Source:** [src/base/scval.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L27)
 
 #### `nativeToScValOpts.type`
 
@@ -1908,7 +1944,7 @@ interface NativeToScValOpts {
 type?: ScValType | ScValMapTypeSpec | ScValType | null[];
 ```
 
-**Source:** [src/base/scval.ts:26](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L26)
+**Source:** [src/base/scval.ts:28](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L28)
 
 ### SigningCallback
 
@@ -1919,7 +1955,63 @@ necessary to authorize an invocation tree.
 type SigningCallback = (preimage: HashIdPreimage, payload: Uint8Array) => Promise<Uint8Array | { publicKey: string; signature: Uint8Array } | { address?: string; signatureScVal: ScVal }>
 ```
 
-**Source:** [src/base/auth.ts:60](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L60)
+**Source:** [src/base/auth.ts:62](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L62)
+
+### SorobanEvent
+
+A contract or diagnostic event in a flat, readable form, as
+[`humanizeEvents`](#humanizeevents) returns it.
+
+```ts
+interface SorobanEvent {
+  contractId?: string;
+  data: any;
+  topics: any[];
+  type: "contract" | "system" | "diagnostic";
+}
+```
+
+**Source:** [src/base/events.ts:10](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L10)
+
+#### `sorobanEvent.contractId`
+
+the emitting contract (`C...`), absent for events from the host itself
+
+```ts
+contractId?: string;
+```
+
+**Source:** [src/base/events.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L14)
+
+#### `sorobanEvent.data`
+
+the event data, converted with [`scValToNative`](#scvaltonative)
+
+```ts
+data: any;
+```
+
+**Source:** [src/base/events.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L18)
+
+#### `sorobanEvent.topics`
+
+the event topics, each converted with [`scValToNative`](#scvaltonative)
+
+```ts
+topics: any[];
+```
+
+**Source:** [src/base/events.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L16)
+
+#### `sorobanEvent.type`
+
+the kind of event, from the XDR `ContractEventType`
+
+```ts
+type: "contract" | "system" | "diagnostic";
+```
+
+**Source:** [src/base/events.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/events.ts#L12)
 
 ### WasmCreateDetails
 

@@ -111,9 +111,16 @@ function buildBoundedUrl(config: HttpClientRequestConfig): string {
     const qs = new URLSearchParams(
       config.params as Record<string, string>,
     ).toString();
+    url = stripFragment(url);
     url += (url.includes("?") ? "&" : "?") + qs;
   }
   return url;
+}
+
+// Params after a fragment never reach the server. Axios drops it too.
+function stripFragment(url: string): string {
+  const hashIndex = url.indexOf("#");
+  return hashIndex === -1 ? url : url.slice(0, hashIndex);
 }
 
 // Mirrors feaxios's defaultTransformer: serialize request bodies based on
@@ -265,31 +272,57 @@ function applyRedirectSemantics(
   headers.delete("content-type");
   headers.delete("content-length");
   headers.delete("transfer-encoding");
+  headers.delete("content-encoding");
+  headers.delete("content-language");
+  headers.delete("content-location");
+  headers.delete("content-range");
   next.headers = headers;
   return next;
 }
 
-// Axios's Node adapter strips credential-bearing headers on cross-origin
-// redirects so a malicious/compromised hop can't harvest bearer tokens
-// intended for the original host. Without this the bounded adapter would
-// happily hand "Authorization: Bearer …" to whatever URL Location points
-function stripCrossOriginAuth(
+// An allowlist also catches credential headers the SDK cannot name, such as
+// a provider API key in `opts.headers`.
+const SAFE_CROSS_ORIGIN_HEADERS = new Set([
+  "accept",
+  "accept-encoding",
+  "accept-language",
+  "content-type",
+  "content-length",
+  "content-encoding",
+  "content-language",
+  "content-location",
+  "content-range",
+  "user-agent",
+  "range",
+  "if-range",
+  "if-match",
+  "if-none-match",
+  "if-modified-since",
+  "if-unmodified-since",
+  "cache-control",
+  "pragma",
+  "x-client-name",
+  "x-client-version",
+  "x-app-name",
+  "x-app-version",
+]);
+
+// A cross-origin hop must not receive the credentials meant for the
+// original host, so it gets only the safe headers.
+function stripCrossOriginHeaders(
   init: RequestInit,
-  fromUrl: string,
-  toUrl: string,
+  fromUrl: URL,
+  toUrl: URL,
 ): RequestInit {
-  let sameOrigin: boolean;
-  try {
-    sameOrigin = new URL(fromUrl).origin === new URL(toUrl).origin;
-  } catch {
-    // Malformed URL: treat as cross-origin (the safer default).
-    sameOrigin = false;
-  }
-  if (sameOrigin) return init;
-  const headers = new Headers(init.headers || {});
-  headers.delete("authorization");
-  headers.delete("proxy-authorization");
-  headers.delete("cookie");
+  if (fromUrl.origin === toUrl.origin) return init;
+  const source =
+    init.headers instanceof Headers
+      ? init.headers
+      : new Headers(init.headers || {});
+  const headers = new Headers();
+  source.forEach((value, name) => {
+    if (SAFE_CROSS_ORIGIN_HEADERS.has(name)) headers.set(name, value);
+  });
   return { ...init, headers };
 }
 
@@ -318,6 +351,9 @@ function buildHttpError(
   };
   return err;
 }
+
+// Created on first use, so importing the SDK needs no TextDecoder.
+let strictUtf8Decoder: TextDecoder | undefined;
 
 // feaxios ignores maxRedirects and maxContentLength. When either is set,
 // perform the request via native fetch with explicit enforcement — otherwise
@@ -374,13 +410,15 @@ async function boundedFetchAdapter<T>(
     ...(signal ? { signal } : {}),
   };
 
-  let currentUrl = buildBoundedUrl(config);
+  const startUrl = buildBoundedUrl(config);
+  // Set only once a redirect arrives, so other requests skip the URL parse.
+  let current: URL | undefined;
   let redirectsRemaining = maxRedirects ?? 0;
   let response: Response;
 
   while (true) {
     try {
-      response = await fetch(currentUrl, currentInit);
+      response = await fetch(current?.href ?? startUrl, currentInit);
     } catch (err: any) {
       if (err?.name === "TimeoutError") {
         throw new Error(`timeout of ${config.timeout}ms exceeded`);
@@ -405,10 +443,19 @@ async function boundedFetchAdapter<T>(
     }
     const location = response.headers.get("location");
     if (!location) break;
-    const nextUrl = new URL(location, currentUrl).toString();
+    const from = current ?? new URL(startUrl);
+    const target = new URL(location, from);
+    // Node's fetch serves data: URLs without a request. The message matches
+    // the one inside axios's "Redirected request failed: …" error.
+    if (target.protocol !== "http:" && target.protocol !== "https:") {
+      throw new Error(`Unsupported protocol ${target.protocol}`);
+    }
+    if (from.protocol === "https:" && target.protocol === "http:") {
+      throw new Error("Redirect from https: to http: is not allowed");
+    }
     currentInit = applyRedirectSemantics(currentInit, response.status);
-    currentInit = stripCrossOriginAuth(currentInit, currentUrl, nextUrl);
-    currentUrl = nextUrl;
+    currentInit = stripCrossOriginHeaders(currentInit, from, target);
+    current = target;
     redirectsRemaining -= 1;
   }
 
@@ -435,7 +482,15 @@ async function boundedFetchAdapter<T>(
   }
 
   const bytes = await readBodyBounded(response, maxContentLength);
-  const text = new TextDecoder().decode(bytes);
+  // TOML and network JSON must be UTF-8 (TOML v1.0.0, RFC 8259), so the
+  // charset label is ignored and invalid bytes throw instead of becoming U+FFFD.
+  strictUtf8Decoder ??= new TextDecoder("utf-8", { fatal: true });
+  let text: string;
+  try {
+    text = strictUtf8Decoder.decode(bytes);
+  } catch (err) {
+    throw new Error("Response body is not valid UTF-8", { cause: err });
+  }
   let data: any = text;
   try {
     data = JSON.parse(text);
@@ -485,6 +540,17 @@ function createFetchClient(
           config.maxContentLength !== undefined
         ) {
           return boundedFetchAdapter(config);
+        }
+        // feaxios appends params after the fragment.
+        if (
+          config.url?.includes("#") &&
+          config.params &&
+          Object.keys(config.params).length > 0
+        ) {
+          return instance.request({
+            ...config,
+            url: stripFragment(config.url),
+          });
         }
         return instance.request(config);
       },

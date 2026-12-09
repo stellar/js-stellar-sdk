@@ -64,6 +64,7 @@ export {
   encodeMuxedAccountToAddress,
   extractBaseAddress,
   encodeMuxedAccount,
+  encodeMuxedContractAddress,
 } from "./util/decode_encode_muxed_account.js";
 
 //
@@ -98,4 +99,6 @@ export type {
   AuthEntryReadiness,
 } from "./auth.js";
 export * from "./invocation.js";
+export * from "./inspect_transaction.js";
+export { minimumBalance } from "./minimum_balance.js";
 export * from "./numbers/index.js";

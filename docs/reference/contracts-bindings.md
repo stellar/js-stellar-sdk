@@ -15,10 +15,10 @@ and compile-time type checking.
 
 ```ts
 class BindingGenerator {
-  static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   static fromSpec(spec: Spec): BindingGenerator;
   static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
-  static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   generate(options: GenerateOptions): GeneratedBindings;
 }
 ```
@@ -28,7 +28,7 @@ class BindingGenerator {
 ```ts
 // Create from a local WASM file
 const wasmBytes = fs.readFileSync("./my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
 
@@ -36,10 +36,10 @@ const bindings = generator.generate({ contractName: "my-contract" });
 
 ```ts
 // Create from a contract deployed on the network
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromContractId(
   "CABC...XYZ",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
@@ -53,7 +53,7 @@ const generator = BindingGenerator.fromSpec(spec);
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
 
-**Source:** [src/bindings/generator.ts:107](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L107)
+**Source:** [src/bindings/generator.ts:171](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L171)
 
 ### `BindingGenerator.fromContractId(contractId, rpcServer)`
 
@@ -64,13 +64,13 @@ then parses the specification. If the contract is a Stellar Asset Contract (SAC)
 returns a generator with the standard SAC specification.
 
 ```ts
-static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`contractId`** — `string` (required) — The contract ID (C... address) of the deployed contract
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 
@@ -89,7 +89,7 @@ const generator = await BindingGenerator.fromContractId(
 );
 ```
 
-**Source:** [src/bindings/generator.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L211)
+**Source:** [src/bindings/generator.ts:276](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L276)
 
 ### `BindingGenerator.fromSpec(spec)`
 
@@ -117,7 +117,7 @@ const spec = new Spec(specEntries);
 const generator = BindingGenerator.fromSpec(spec);
 ```
 
-**Source:** [src/bindings/generator.ts:134](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L134)
+**Source:** [src/bindings/generator.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L198)
 
 ### `BindingGenerator.fromWasm(wasmBytes)`
 
@@ -136,20 +136,21 @@ static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
 
 **Returns**
 
-A Promise resolving to a new BindingGenerator instance
+A new BindingGenerator instance
 
 **Throws**
 
 - If the WASM file doesn't contain a valid contract spec
+- If the WASM file has more than one `contractspecv0` section
 
 **Example**
 
 ```ts
 const wasmBytes = fs.readFileSync("./target/wasm32-unknown-unknown/release/my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 ```
 
-**Source:** [src/bindings/generator.ts:154](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L154)
+**Source:** [src/bindings/generator.ts:219](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L219)
 
 ### `BindingGenerator.fromWasmHash(wasmHash, rpcServer)`
 
@@ -160,13 +161,13 @@ then parses the contract specification from it. Useful when you know
 the hash of an installed WASM but don't have the binary locally.
 
 ```ts
-static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`wasmHash`** — `string` (required) — The hex-encoded hash of the installed WASM blob
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 
@@ -179,14 +180,14 @@ A Promise resolving to a new BindingGenerator instance
 **Example**
 
 ```ts
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromWasmHash(
   "a1b2c3...xyz",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 ```
 
-**Source:** [src/bindings/generator.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L180)
+**Source:** [src/bindings/generator.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L245)
 
 ### `bindingGenerator.generate(options)`
 
@@ -209,6 +210,7 @@ generate(options: GenerateOptions): GeneratedBindings;
 
 - **`options`** — `GenerateOptions` (required) — Configuration options for generation
     - `contractName`: Required. The name for the generated package (kebab-case recommended)
+    - `contractId` and `networkPassphrase`: Optional. When both are set, `index.ts` exports `networks`
 
 **Returns**
 
@@ -223,8 +225,7 @@ An object containing all generated file contents as strings
 ```ts
 const bindings = generator.generate({
   contractName: "my-token",
-  contractAddress: "CABC...XYZ",
-  rpcUrl: "https://soroban-testnet.stellar.org",
+  contractId: "CABC...XYZ",
   networkPassphrase: Networks.TESTNET
 });
 
@@ -233,4 +234,4 @@ fs.writeFileSync("./src/client.ts", bindings.client);
 fs.writeFileSync("./src/types.ts", bindings.types);
 ```
 
-**Source:** [src/bindings/generator.ts:255](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L255)
+**Source:** [src/bindings/generator.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L320)

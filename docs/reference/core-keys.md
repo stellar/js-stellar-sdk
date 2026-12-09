@@ -44,7 +44,7 @@ class Keypair {
 }
 ```
 
-**Source:** [src/base/keypair.ts:68](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L68)
+**Source:** [src/base/keypair.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L69)
 
 ### `new Keypair(keys)`
 
@@ -59,7 +59,7 @@ constructor(keys: { publicKey?: string | Uint8Array<ArrayBufferLike>; secretKey:
     - `publicKey`: raw public key
     - `secretKey`: raw secret key (32-byte secret seed in ed25519)
 
-**Source:** [src/base/keypair.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L80)
+**Source:** [src/base/keypair.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L81)
 
 ### `Keypair.fromPublicKey(publicKey)`
 
@@ -73,7 +73,7 @@ static fromPublicKey(publicKey: string): Keypair;
 
 - **`publicKey`** — `string` (required) — public key (ex. `GB3KJPLFUYN5VL6R3GU3EGCGVCKFDSD7BEDX42HWG5BWFKB3KQGJJRMA`)
 
-**Source:** [src/base/keypair.ts:162](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L162)
+**Source:** [src/base/keypair.ts:163](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L163)
 
 ### `Keypair.fromRawEd25519Seed(rawSeed)`
 
@@ -87,7 +87,7 @@ static fromRawEd25519Seed(rawSeed: Uint8Array): Keypair;
 
 - **`rawSeed`** — `Uint8Array` (required) — raw 32-byte ed25519 secret key seed
 
-**Source:** [src/base/keypair.ts:140](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L140)
+**Source:** [src/base/keypair.ts:141](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L141)
 
 ### `Keypair.fromSecret(secret)`
 
@@ -102,7 +102,7 @@ static fromSecret(secret: string): Keypair;
 
 - **`secret`** — `string` (required) — secret key (ex. `SDAK....`)
 
-**Source:** [src/base/keypair.ts:130](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L130)
+**Source:** [src/base/keypair.ts:131](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L131)
 
 ### `Keypair.master(networkPassphrase)`
 
@@ -116,7 +116,7 @@ static master(networkPassphrase: string): Keypair;
 
 - **`networkPassphrase`** — `string` (required) — passphrase of the target stellar network (e.g. "Public Global Stellar Network ; September 2015")
 
-**Source:** [src/base/keypair.ts:148](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L148)
+**Source:** [src/base/keypair.ts:149](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L149)
 
 ### `Keypair.random()`
 
@@ -126,7 +126,7 @@ Create a random `Keypair` object.
 static random(): Keypair;
 ```
 
-**Source:** [src/base/keypair.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L174)
+**Source:** [src/base/keypair.ts:175](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L175)
 
 ### `keypair.type`
 
@@ -134,7 +134,7 @@ static random(): Keypair;
 readonly type: "ed25519";
 ```
 
-**Source:** [src/base/keypair.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L69)
+**Source:** [src/base/keypair.ts:70](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L70)
 
 ### `keypair.canSign()`
 
@@ -144,7 +144,7 @@ Returns `true` if this `Keypair` object contains secret key and can sign.
 canSign(): boolean;
 ```
 
-**Source:** [src/base/keypair.ts:273](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L273)
+**Source:** [src/base/keypair.ts:274](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L274)
 
 ### `keypair.publicKey()`
 
@@ -154,7 +154,7 @@ Returns public key associated with this `Keypair` object.
 publicKey(): string;
 ```
 
-**Source:** [src/base/keypair.ts:235](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L235)
+**Source:** [src/base/keypair.ts:236](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L236)
 
 ### `keypair.rawPublicKey()`
 
@@ -164,7 +164,7 @@ Returns raw public key bytes
 rawPublicKey(): Uint8Array;
 ```
 
-**Source:** [src/base/keypair.ts:218](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L218)
+**Source:** [src/base/keypair.ts:219](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L219)
 
 ### `keypair.rawSecretKey()`
 
@@ -178,7 +178,7 @@ rawSecretKey(): Uint8Array;
 
 - if no secret seed is available
 
-**Source:** [src/base/keypair.ts:263](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L263)
+**Source:** [src/base/keypair.ts:264](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L264)
 
 ### `keypair.secret()`
 
@@ -194,7 +194,7 @@ secret(): string;
 
 - if no secret key is available
 
-**Source:** [src/base/keypair.ts:246](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L246)
+**Source:** [src/base/keypair.ts:247](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L247)
 
 ### `keypair.sign(data)`
 
@@ -212,7 +212,7 @@ sign(data: Uint8Array): Uint8Array;
 
 - if no secret key is available
 
-**Source:** [src/base/keypair.ts:283](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L283)
+**Source:** [src/base/keypair.ts:284](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L284)
 
 ### `keypair.signatureHint()`
 
@@ -223,7 +223,7 @@ The hint is the last 4 bytes of the account ID XDR representation.
 signatureHint(): Uint8Array;
 ```
 
-**Source:** [src/base/keypair.ts:226](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L226)
+**Source:** [src/base/keypair.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L227)
 
 ### `keypair.signDecorated(data)`
 
@@ -243,7 +243,7 @@ signDecorated(data: Uint8Array): DecoratedSignature;
 
 - TransactionBase.addDecoratedSignature
 
-**Source:** [src/base/keypair.ts:394](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L394)
+**Source:** [src/base/keypair.ts:395](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L395)
 
 ### `keypair.signMessage(message)`
 
@@ -274,7 +274,7 @@ the 64-byte ed25519 signature
 
 - https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md
 
-**Source:** [src/base/keypair.ts:346](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L346)
+**Source:** [src/base/keypair.ts:347](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L347)
 
 ### `keypair.signPayloadDecorated(data)`
 
@@ -296,7 +296,7 @@ signPayloadDecorated(data: Uint8Array): DecoratedSignature;
 - - https://github.com/stellar/stellar-protocol/blob/master/core/cap-0040.md#signature-hint
  - TransactionBase.addDecoratedSignature
 
-**Source:** [src/base/keypair.ts:412](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L412)
+**Source:** [src/base/keypair.ts:413](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L413)
 
 ### `keypair.verify(data, signature)`
 
@@ -324,7 +324,7 @@ verify(data: Uint8Array, signature: Uint8Array<ArrayBufferLike> | Signature): bo
    `tx.signatures[0]` holds is rejected rather than reported as an invalid
    signature.
 
-**Source:** [src/base/keypair.ts:307](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L307)
+**Source:** [src/base/keypair.ts:308](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L308)
 
 ### `keypair.verifyMessage(message, signature)`
 
@@ -355,7 +355,7 @@ verifyMessage(message: string | Uint8Array<ArrayBufferLike>, signature: Uint8Arr
 
 - https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md
 
-**Source:** [src/base/keypair.ts:363](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L363)
+**Source:** [src/base/keypair.ts:364](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L364)
 
 ### `keypair.xdrAccountId()`
 
@@ -365,7 +365,7 @@ Returns this public key as an xdr.AccountId.
 xdrAccountId(): PublicKeyEd25519;
 ```
 
-**Source:** [src/base/keypair.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L180)
+**Source:** [src/base/keypair.ts:181](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L181)
 
 ### `keypair.xdrMuxedAccount(id)`
 
@@ -380,10 +380,10 @@ xdrMuxedAccount(id?: string): MuxedAccount;
 
 **Parameters**
 
-- **`id`** — `string` (optional) — stringified integer indicating the underlying muxed
-      ID of the new account object
+- **`id`** — `string` (optional) — the underlying muxed ID of the new account object, as a
+      uint64 in decimal digits. Leading zeros are removed. At most 22 digits.
 
-**Source:** [src/base/keypair.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L198)
+**Source:** [src/base/keypair.ts:199](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L199)
 
 ### `keypair.xdrPublicKey()`
 
@@ -393,7 +393,7 @@ Returns this public key as an xdr.PublicKey.
 xdrPublicKey(): PublicKeyEd25519;
 ```
 
-**Source:** [src/base/keypair.ts:185](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L185)
+**Source:** [src/base/keypair.ts:186](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/keypair.ts#L186)
 
 ## SignerKey
 
@@ -470,6 +470,7 @@ class StrKey {
   static decodeEd25519SecretSeed(address: string): Uint8Array;
   static decodeLiquidityPool(address: string): Uint8Array;
   static decodeMed25519PublicKey(address: string): Uint8Array;
+  static decodeMuxedContract(address: string): Uint8Array;
   static decodePreAuthTx(address: string): Uint8Array;
   static decodeSha256Hash(address: string): Uint8Array;
   static decodeSignedPayload(address: string): Uint8Array;
@@ -479,6 +480,7 @@ class StrKey {
   static encodeEd25519SecretSeed(data: Uint8Array): string;
   static encodeLiquidityPool(data: Uint8Array): string;
   static encodeMed25519PublicKey(data: Uint8Array): string;
+  static encodeMuxedContract(data: Uint8Array): string;
   static encodePreAuthTx(data: Uint8Array): string;
   static encodeSha256Hash(data: Uint8Array): string;
   static encodeSignedPayload(data: Uint8Array): string;
@@ -489,11 +491,12 @@ class StrKey {
   static isValidEd25519SecretSeed(seed: string): boolean;
   static isValidLiquidityPool(address: string): boolean;
   static isValidMed25519PublicKey(publicKey: string): boolean;
+  static isValidMuxedContract(address: string): boolean;
   static isValidSignedPayload(address: string): boolean;
 }
 ```
 
-**Source:** [src/base/strkey.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L180)
+**Source:** [src/base/strkey.ts:185](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L185)
 
 ### `new StrKey()`
 
@@ -507,7 +510,7 @@ constructor();
 static types: Record<string, VersionByteName>;
 ```
 
-**Source:** [src/base/strkey.ts:181](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L181)
+**Source:** [src/base/strkey.ts:186](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L186)
 
 ### `StrKey.decodeClaimableBalance(address)`
 
@@ -521,7 +524,7 @@ static decodeClaimableBalance(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — balance to decode
 
-**Source:** [src/base/strkey.ts:371](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L371)
+**Source:** [src/base/strkey.ts:376](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L376)
 
 ### `StrKey.decodeContract(address)`
 
@@ -535,7 +538,7 @@ static decodeContract(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — address to decode
 
-**Source:** [src/base/strkey.ts:344](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L344)
+**Source:** [src/base/strkey.ts:349](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L349)
 
 ### `StrKey.decodeEd25519PublicKey(data)`
 
@@ -552,7 +555,7 @@ static decodeEd25519PublicKey(data: string): Uint8Array;
 
 - **`data`** — `string` (required) — "G..." (or "M...") key representation to decode
 
-**Source:** [src/base/strkey.ts:200](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L200)
+**Source:** [src/base/strkey.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L205)
 
 ### `StrKey.decodeEd25519SecretSeed(address)`
 
@@ -566,7 +569,7 @@ static decodeEd25519SecretSeed(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — data to decode
 
-**Source:** [src/base/strkey.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L227)
+**Source:** [src/base/strkey.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L232)
 
 ### `StrKey.decodeLiquidityPool(address)`
 
@@ -580,7 +583,7 @@ static decodeLiquidityPool(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — address to decode
 
-**Source:** [src/base/strkey.ts:398](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L398)
+**Source:** [src/base/strkey.ts:431](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L431)
 
 ### `StrKey.decodeMed25519PublicKey(address)`
 
@@ -594,7 +597,21 @@ static decodeMed25519PublicKey(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — data to decode
 
-**Source:** [src/base/strkey.ts:254](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L254)
+**Source:** [src/base/strkey.ts:259](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L259)
+
+### `StrKey.decodeMuxedContract(address)`
+
+Decodes strkey muxed contract (W...) to raw data.
+
+```ts
+static decodeMuxedContract(address: string): Uint8Array;
+```
+
+**Parameters**
+
+- **`address`** — `string` (required) — address to decode
+
+**Source:** [src/base/strkey.ts:404](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L404)
 
 ### `StrKey.decodePreAuthTx(address)`
 
@@ -608,7 +625,7 @@ static decodePreAuthTx(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — data to decode
 
-**Source:** [src/base/strkey.ts:281](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L281)
+**Source:** [src/base/strkey.ts:286](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L286)
 
 ### `StrKey.decodeSha256Hash(address)`
 
@@ -622,7 +639,7 @@ static decodeSha256Hash(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — data to decode
 
-**Source:** [src/base/strkey.ts:299](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L299)
+**Source:** [src/base/strkey.ts:304](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L304)
 
 ### `StrKey.decodeSignedPayload(address)`
 
@@ -636,7 +653,7 @@ static decodeSignedPayload(address: string): Uint8Array;
 
 - **`address`** — `string` (required) — address to decode
 
-**Source:** [src/base/strkey.ts:317](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L317)
+**Source:** [src/base/strkey.ts:322](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L322)
 
 ### `StrKey.encodeClaimableBalance(data)`
 
@@ -650,7 +667,7 @@ static encodeClaimableBalance(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:362](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L362)
+**Source:** [src/base/strkey.ts:367](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L367)
 
 ### `StrKey.encodeContract(data)`
 
@@ -664,7 +681,7 @@ static encodeContract(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:335](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L335)
+**Source:** [src/base/strkey.ts:340](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L340)
 
 ### `StrKey.encodeEd25519PublicKey(data)`
 
@@ -678,7 +695,7 @@ static encodeEd25519PublicKey(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — raw data to encode
 
-**Source:** [src/base/strkey.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L188)
+**Source:** [src/base/strkey.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L193)
 
 ### `StrKey.encodeEd25519SecretSeed(data)`
 
@@ -692,7 +709,7 @@ static encodeEd25519SecretSeed(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:218](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L218)
+**Source:** [src/base/strkey.ts:223](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L223)
 
 ### `StrKey.encodeLiquidityPool(data)`
 
@@ -706,7 +723,7 @@ static encodeLiquidityPool(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:389](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L389)
+**Source:** [src/base/strkey.ts:422](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L422)
 
 ### `StrKey.encodeMed25519PublicKey(data)`
 
@@ -720,7 +737,22 @@ static encodeMed25519PublicKey(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L245)
+**Source:** [src/base/strkey.ts:250](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L250)
+
+### `StrKey.encodeMuxedContract(data)`
+
+Encodes raw data to strkey muxed contract (W...): the 32-byte contract ID
+followed by the 8-byte big-endian mux ID.
+
+```ts
+static encodeMuxedContract(data: Uint8Array): string;
+```
+
+**Parameters**
+
+- **`data`** — `Uint8Array` (required) — data to encode
+
+**Source:** [src/base/strkey.ts:395](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L395)
 
 ### `StrKey.encodePreAuthTx(data)`
 
@@ -734,7 +766,7 @@ static encodePreAuthTx(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:272](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L272)
+**Source:** [src/base/strkey.ts:277](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L277)
 
 ### `StrKey.encodeSha256Hash(data)`
 
@@ -748,7 +780,7 @@ static encodeSha256Hash(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:290](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L290)
+**Source:** [src/base/strkey.ts:295](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L295)
 
 ### `StrKey.encodeSignedPayload(data)`
 
@@ -762,7 +794,7 @@ static encodeSignedPayload(data: Uint8Array): string;
 
 - **`data`** — `Uint8Array` (required) — data to encode
 
-**Source:** [src/base/strkey.ts:308](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L308)
+**Source:** [src/base/strkey.ts:313](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L313)
 
 ### `StrKey.getVersionByteForPrefix(address)`
 
@@ -777,7 +809,7 @@ static getVersionByteForPrefix(address: string): VersionByteName | undefined;
 
 - **`address`** — `string` (required) — the strkey address to check
 
-**Source:** [src/base/strkey.ts:417](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L417)
+**Source:** [src/base/strkey.ts:450](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L450)
 
 ### `StrKey.isValidClaimableBalance(address)`
 
@@ -791,7 +823,7 @@ static isValidClaimableBalance(address: string): boolean;
 
 - **`address`** — `string` (required) — balance to check
 
-**Source:** [src/base/strkey.ts:380](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L380)
+**Source:** [src/base/strkey.ts:385](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L385)
 
 ### `StrKey.isValidContract(address)`
 
@@ -805,7 +837,7 @@ static isValidContract(address: string): boolean;
 
 - **`address`** — `string` (required) — signer key to check
 
-**Source:** [src/base/strkey.ts:353](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L353)
+**Source:** [src/base/strkey.ts:358](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L358)
 
 ### `StrKey.isValidEd25519PublicKey(publicKey)`
 
@@ -819,7 +851,7 @@ static isValidEd25519PublicKey(publicKey: string): boolean;
 
 - **`publicKey`** — `string` (required) — public key to check
 
-**Source:** [src/base/strkey.ts:209](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L209)
+**Source:** [src/base/strkey.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L214)
 
 ### `StrKey.isValidEd25519SecretSeed(seed)`
 
@@ -833,7 +865,7 @@ static isValidEd25519SecretSeed(seed: string): boolean;
 
 - **`seed`** — `string` (required) — seed to check
 
-**Source:** [src/base/strkey.ts:236](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L236)
+**Source:** [src/base/strkey.ts:241](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L241)
 
 ### `StrKey.isValidLiquidityPool(address)`
 
@@ -847,7 +879,7 @@ static isValidLiquidityPool(address: string): boolean;
 
 - **`address`** — `string` (required) — pool to check
 
-**Source:** [src/base/strkey.ts:407](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L407)
+**Source:** [src/base/strkey.ts:440](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L440)
 
 ### `StrKey.isValidMed25519PublicKey(publicKey)`
 
@@ -861,7 +893,21 @@ static isValidMed25519PublicKey(publicKey: string): boolean;
 
 - **`publicKey`** — `string` (required) — public key to check
 
-**Source:** [src/base/strkey.ts:263](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L263)
+**Source:** [src/base/strkey.ts:268](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L268)
+
+### `StrKey.isValidMuxedContract(address)`
+
+Checks validity of alleged muxed contract (W...) strkey address.
+
+```ts
+static isValidMuxedContract(address: string): boolean;
+```
+
+**Parameters**
+
+- **`address`** — `string` (required) — address to check
+
+**Source:** [src/base/strkey.ts:413](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L413)
 
 ### `StrKey.isValidSignedPayload(address)`
 
@@ -875,7 +921,7 @@ static isValidSignedPayload(address: string): boolean;
 
 - **`address`** — `string` (required) — signer key to check
 
-**Source:** [src/base/strkey.ts:326](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L326)
+**Source:** [src/base/strkey.ts:331](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/strkey.ts#L331)
 
 ## sign
 

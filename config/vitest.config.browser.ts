@@ -75,7 +75,7 @@ export default defineConfig({
     // Run all unit tests in browser
     include: ["test/unit/**/*.test.ts"],
     exclude: [
-      "test/unit/call_builders.test.ts",
+      // Node-only: `msw/node` loads @mswjs/interceptors, which needs node:http.
       "test/unit/server/horizon/server.test.ts",
       // Node-only class-XDR tests: they read corpus/fixture files from disk
       // via `node:fs`, which isn't available in the browser environment.
@@ -87,6 +87,8 @@ export default defineConfig({
       // Tests the docs snippet-expansion machinery (config/snippets.ts),
       // which reads snippet files with node:fs — Node-only, not SDK code.
       "test/unit/guide-snippets.test.ts",
+      // Node-only: the CLI (src/cli) reads and writes files with node:fs.
+      "test/unit/cli/**",
     ],
     // Setup files to load the browser bundle
     setupFiles: [resolve(__dirname, "../test/setup-browser.ts")],

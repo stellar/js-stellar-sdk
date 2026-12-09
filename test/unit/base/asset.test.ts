@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { areUint8ArraysEqual } from "uint8array-extras";
 import { Asset } from "../../../src/base/asset.js";
 import { Keypair } from "../../../src/base/keypair.js";
+import { StrKey } from "../../../src/base/strkey.js";
 import { Networks } from "../../../src/base/network.js";
 import { expectDefined } from "./support/expect_defined.js";
 import { stringToUint8Array } from "uint8array-extras";
@@ -297,6 +298,36 @@ describe("Asset", () => {
       expect(asset.getAssetType()).toBe("credit_alphanum12");
       expect(asset.toXdrObject().toXdr()).toEqual(assetXdr.toXdr());
     });
+
+    it("keeps the case of an issued XLM code", () => {
+      const assetXdr = xdr.Asset.assetTypeCreditAlphanum4(
+        new xdr.AlphaNum4({
+          assetCode: stringToUint8Array("xlm\0"),
+          issuer: Keypair.fromPublicKey(ISSUER).xdrAccountId(),
+        }),
+      );
+
+      const asset = Asset.fromOperation(assetXdr);
+
+      expect(asset.getCode()).toBe("xlm");
+      expect(asset.isNative()).toBe(false);
+      expect(asset.toXdrObject().toXdr()).toEqual(assetXdr.toXdr());
+    });
+
+    it("keeps the case of an issued XLM code in an alphanum12 arm", () => {
+      const assetXdr = xdr.Asset.assetTypeCreditAlphanum12(
+        new xdr.AlphaNum12({
+          assetCode: stringToUint8Array("xlm".padEnd(12, "\0")),
+          issuer: Keypair.fromPublicKey(ISSUER).xdrAccountId(),
+        }),
+      );
+
+      const asset = Asset.fromOperation(assetXdr);
+
+      expect(asset.getCode()).toBe("xlm");
+      expect(asset.getAssetType()).toBe("credit_alphanum12");
+      expect(asset.toXdrObject().toXdr()).toEqual(assetXdr.toXdr());
+    });
   });
 
   describe("toString()", () => {
@@ -378,6 +409,20 @@ describe("Asset", () => {
       expect(Asset.compare(assetIssuerB, assetIssuerB)).toBe(0);
     });
 
+    it("orders issuers by key bytes, not strkey text", () => {
+      // 0x00… encodes as GAA… and 0x3a… as GA5…, so text order is reversed
+      const low = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
+      const high = StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(0x3a));
+      expect(high < low).toBe(true);
+
+      expect(
+        Asset.compare(new Asset("ARST", low), new Asset("ARST", high)),
+      ).toBe(-1);
+      expect(
+        Asset.compare(new Asset("ARST", high), new Asset("ARST", low)),
+      ).toBe(1);
+    });
+
     it("sorts upper-case letters before lower-case letters", () => {
       const issuer = "GA7NLOF4EHWMJF6DBXXV2H6AYI7IHYWNFZR6R52BYBLY7TE5Q74AIDRA";
       const upper = new Asset("B", issuer);
@@ -424,6 +469,23 @@ describe("Asset", () => {
       const asset = new Asset("XLM");
       expect(asset.isNative()).toBe(true);
       expect(asset.getIssuer()).toBeUndefined();
+    });
+
+    it("keeps the case of an issued XLM code", () => {
+      for (const code of ["xlm", "xLm", "Xlm", "xLM", "XLM"]) {
+        const asset = new Asset(code, ISSUER);
+        expect(asset.getCode()).toBe(code);
+        expect(asset.getIssuer()).toBe(ISSUER);
+        expect(asset.isNative()).toBe(false);
+        expect(asset.getAssetType()).toBe("credit_alphanum4");
+      }
+    });
+
+    it("treats issued XLM codes that differ only in case as different assets", () => {
+      const lower = new Asset("xlm", ISSUER);
+      const upper = new Asset("XLM", ISSUER);
+      expect(lower.equals(upper)).toBe(false);
+      expect(Asset.compare(lower, upper)).toBe(1);
     });
 
     it("keeps the JSON shape to code and issuer", () => {

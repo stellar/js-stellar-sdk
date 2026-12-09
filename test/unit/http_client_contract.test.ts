@@ -7,10 +7,11 @@
 // Tests run in Node only (they spin up real HTTP servers to exercise
 // wire-level behavior rather than mocking the adapter). Browser tests are
 // covered separately.
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import http, { IncomingMessage, ServerResponse } from "http";
 import { AddressInfo } from "net";
-import { httpClient } from "../../src/http-client/index.js";
+import { create, httpClient } from "../../src/http-client/index.js";
+import { Horizon } from "../../src/index.js";
 
 type RequestRecord = {
   method: string;
@@ -134,6 +135,42 @@ describe("HttpClient contract", () => {
       expect(requests[0].url).toContain("a=1");
       expect(requests[0].url).toContain("b=two");
     });
+
+    it.each([
+      {
+        path: "bounded",
+        maxContentLength: 10_000,
+        url: "/q#frag",
+        expected: "/q?a=1",
+      },
+      {
+        path: "bounded",
+        maxContentLength: 10_000,
+        url: "/q?x=1#frag?y=2",
+        expected: "/q?x=1&a=1",
+      },
+      {
+        path: "default",
+        maxContentLength: undefined,
+        url: "/q#frag",
+        expected: "/q?a=1",
+      },
+      {
+        path: "default",
+        maxContentLength: undefined,
+        url: "/q?x=1#frag?y=2",
+        expected: "/q?x=1&a=1",
+      },
+    ])(
+      "sends config.params before the fragment on the $path path: $url",
+      async ({ maxContentLength, url, expected }) => {
+        await httpClient.get(`${baseUrl}${url}`, {
+          params: { a: "1" },
+          maxContentLength,
+        });
+        expect(requests[0].url).toBe(expected);
+      },
+    );
   });
 
   describe("request headers", () => {
@@ -357,6 +394,98 @@ describe("HttpClient contract", () => {
       ).rejects.toThrow();
       expect(visited).toEqual(["/start"]);
     });
+
+    it("rejects a redirect to a data: URL", async () => {
+      respond = (_req, res) => {
+        res.writeHead(302, { location: "data:text/plain,from-a-data-url" });
+        res.end();
+      };
+      await expect(
+        httpClient.get(`${baseUrl}/start`, {
+          maxRedirects: 1,
+          maxContentLength: 10_000,
+        }),
+      ).rejects.toThrow(/Unsupported protocol data:/);
+    });
+
+    it("follows a protocol-relative Location on the same scheme", async () => {
+      const visited: string[] = [];
+      respond = (req, res) => {
+        visited.push(req.url || "");
+        if (req.url === "/start") {
+          res.writeHead(302, { location: `//${new URL(baseUrl).host}/after` });
+          return res.end();
+        }
+        res.setHeader("Content-Type", "application/json");
+        res.writeHead(200);
+        return res.end("{}");
+      };
+      await httpClient.get(`${baseUrl}/start`, {
+        maxRedirects: 1,
+        maxContentLength: 10_000,
+      });
+      expect(visited).toEqual(["/start", "/after"]);
+    });
+
+    const contentHeaders = {
+      "Content-Encoding": "identity",
+      "Content-Language": "en",
+      "Content-Location": "/original",
+      "Content-Range": "bytes 0-6/7",
+    };
+
+    it("drops every request-body header when a 302 switches POST to GET", async () => {
+      respond = (req, res) => {
+        if (req.url === "/start") {
+          res.writeHead(302, { location: "/after" });
+          return res.end();
+        }
+        res.setHeader("Content-Type", "application/json");
+        res.writeHead(200);
+        return res.end("{}");
+      };
+      await httpClient.post(
+        `${baseUrl}/start`,
+        { a: 1 },
+        {
+          headers: contentHeaders,
+          maxRedirects: 1,
+          maxContentLength: 10_000,
+        },
+      );
+      const after = requests[1].headers;
+      expect(
+        Object.keys(after).filter((name) => name.startsWith("content-")),
+      ).toEqual([]);
+      expect(after["transfer-encoding"]).toBeUndefined();
+    });
+
+    it("keeps the content headers on a 307", async () => {
+      respond = (req, res) => {
+        if (req.url === "/start") {
+          res.writeHead(307, { location: "/after" });
+          return res.end();
+        }
+        res.setHeader("Content-Type", "application/json");
+        res.writeHead(200);
+        return res.end("{}");
+      };
+      await httpClient.post(
+        `${baseUrl}/start`,
+        { a: 1 },
+        {
+          headers: contentHeaders,
+          maxRedirects: 1,
+          maxContentLength: 10_000,
+        },
+      );
+      expect(requests[1].headers).toMatchObject({
+        "content-encoding": "identity",
+        "content-language": "en",
+        "content-location": "/original",
+        "content-range": "bytes 0-6/7",
+      });
+    });
   });
 
   describe("bounded path — response size cap", () => {
@@ -546,6 +675,189 @@ describe("HttpClient contract", () => {
     });
   });
 
+  // `maxRedirects` sends the Fetch build through the bounded adapter, which
+  // follows redirects itself only in Node. The Axios build keeps the header
+  // rules of `follow-redirects`.
+  describe.skipIf(
+    typeof window !== "undefined" || process.env.TRANSPORT === "axios",
+  )("cross-origin redirect keeps only safe headers", () => {
+    let secondary: Awaited<ReturnType<typeof startServer>>;
+
+    beforeEach(async () => {
+      secondary = await startServer((_req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.writeHead(200);
+        res.end("{}");
+      });
+    });
+
+    afterEach(async () => {
+      await closeServer(secondary.server);
+    });
+
+    function redirectTo(location: string, status = 302) {
+      respond = (_req, res) => {
+        res.writeHead(status, { location });
+        res.end();
+      };
+    }
+
+    it("removes credential headers and keeps the safe set", async () => {
+      redirectTo(`${secondary.url}/after`);
+      await create().get(`${baseUrl}/start`, {
+        headers: {
+          Authorization: "Bearer secret",
+          "X-Auth-Token": "token",
+          "X-Api-Key": "key",
+          Accept: "application/json",
+          "X-Client-Name": "js-stellar-sdk",
+          "X-App-Name": "app",
+        },
+        maxRedirects: 1,
+      });
+      expect(secondary.requests).toHaveLength(1);
+      const { headers } = secondary.requests[0];
+      expect(headers.authorization).toBeUndefined();
+      expect(headers["x-auth-token"]).toBeUndefined();
+      expect(headers["x-api-key"]).toBeUndefined();
+      expect(headers.accept).toBe("application/json");
+      expect(headers["x-client-name"]).toBe("js-stellar-sdk");
+      expect(headers["x-app-name"]).toBe("app");
+    });
+
+    it("keeps range and conditional headers", async () => {
+      redirectTo(`${secondary.url}/after`);
+      await create().get(`${baseUrl}/start`, {
+        headers: {
+          Range: "bytes=0-1023",
+          "If-None-Match": '"etag"',
+          "Cache-Control": "no-cache",
+        },
+        maxRedirects: 1,
+      });
+      const { headers } = secondary.requests[0];
+      expect(headers.range).toBe("bytes=0-1023");
+      expect(headers["if-none-match"]).toBe('"etag"');
+      expect(headers["cache-control"]).toBe("no-cache");
+    });
+
+    it("compares header names case-insensitively", async () => {
+      redirectTo(`${secondary.url}/after`);
+      await create().get(`${baseUrl}/start`, {
+        headers: { "x-AUTH-token": "token", "x-client-NAME": "js-stellar-sdk" },
+        maxRedirects: 1,
+      });
+      const { headers } = secondary.requests[0];
+      expect(headers["x-auth-token"]).toBeUndefined();
+      expect(headers["x-client-name"]).toBe("js-stellar-sdk");
+    });
+
+    it("keeps every header on a same-origin redirect", async () => {
+      respond = (req, res) => {
+        if (req.url === "/start") {
+          res.writeHead(302, { location: "/after" });
+          res.end();
+          return;
+        }
+        res.writeHead(200);
+        res.end("{}");
+      };
+      await create().get(`${baseUrl}/start`, {
+        headers: { "X-Auth-Token": "token", "X-Api-Key": "key" },
+        maxRedirects: 1,
+      });
+      expect(requests).toHaveLength(2);
+      expect(requests[1].headers["x-auth-token"]).toBe("token");
+      expect(requests[1].headers["x-api-key"]).toBe("key");
+    });
+
+    it("removes credential headers on a later cross-origin hop", async () => {
+      respond = (req, res) => {
+        const location =
+          req.url === "/start" ? "/mid" : `${secondary.url}/after`;
+        res.writeHead(302, { location });
+        res.end();
+      };
+      await create().get(`${baseUrl}/start`, {
+        headers: { "X-Auth-Token": "token" },
+        maxRedirects: 2,
+      });
+      expect(requests).toHaveLength(2);
+      expect(requests[1].headers["x-auth-token"]).toBe("token");
+      expect(secondary.requests).toHaveLength(1);
+      expect(secondary.requests[0].headers["x-auth-token"]).toBeUndefined();
+    });
+
+    it("keeps the body and Content-Type on a cross-origin 307", async () => {
+      redirectTo(`${secondary.url}/after`, 307);
+      await create().post(
+        `${baseUrl}/start`,
+        { a: 1 },
+        { headers: { "X-Auth-Token": "token" }, maxRedirects: 1 },
+      );
+      const rec = secondary.requests[0];
+      expect(rec.method).toBe("POST");
+      expect(rec.body).toBe('{"a":1}');
+      expect(String(rec.headers["content-type"])).toMatch(/application\/json/);
+      expect(rec.headers["x-auth-token"]).toBeUndefined();
+    });
+
+    it("keeps the body headers with the body on a cross-origin 307", async () => {
+      redirectTo(`${secondary.url}/after`, 307);
+      await create().put(`${baseUrl}/start`, new TextEncoder().encode("def"), {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Encoding": "gzip",
+          "Content-Language": "en",
+          "Content-Location": "/doc",
+          "Content-Range": "bytes 3-5/6",
+        },
+        maxRedirects: 1,
+      });
+      const rec = secondary.requests[0];
+      expect(rec.method).toBe("PUT");
+      expect(rec.body).toBe("def");
+      expect(rec.headers).toMatchObject({
+        "content-type": "application/octet-stream",
+        "content-encoding": "gzip",
+        "content-language": "en",
+        "content-location": "/doc",
+        "content-range": "bytes 3-5/6",
+      });
+    });
+
+    it("removes a header added to the defaults after create()", async () => {
+      redirectTo(`${secondary.url}/after`);
+      const client = create({ headers: {} });
+      const defaults = client.defaults.headers;
+      if (!defaults || defaults instanceof Headers || Array.isArray(defaults)) {
+        throw new Error("expected plain-object default headers");
+      }
+      defaults["X-Api-Key"] = "key";
+      await client.get(`${baseUrl}/start`, { maxRedirects: 1 });
+      expect(requests[0].headers["x-api-key"]).toBe("key");
+      expect(secondary.requests[0].headers["x-api-key"]).toBeUndefined();
+    });
+
+    // Horizon does not set `maxRedirects`, so its default path is native
+    // `fetch`.
+    it("removes the Horizon authToken", async () => {
+      redirectTo(`${secondary.url}/after`);
+      const horizon = new Horizon.Server(baseUrl, {
+        allowHttp: true,
+        authToken: "token",
+        appName: "app",
+      });
+      horizon.httpClient.defaults.maxRedirects = 1;
+      await horizon.httpClient.get(`${baseUrl}/start`);
+      expect(requests[0].headers["x-auth-token"]).toBe("token");
+      const { headers } = secondary.requests[0];
+      expect(headers["x-auth-token"]).toBeUndefined();
+      expect(headers["x-app-name"]).toBe("app");
+      expect(headers["x-client-name"]).toBe("js-stellar-sdk");
+    });
+  });
+
   describe("form-encoded bodies", () => {
     // Note: the {post,put,patch}Form helpers actually diverge between axios
     // (multipart/form-data) and the custom fetch-client (URL-encoded). The
@@ -680,6 +992,192 @@ describe("HttpClient contract", () => {
       await client.get(`${baseUrl}/d`, { params: { a: "1" } });
       expect(requests[0].url).toContain("a=1");
       expect(requests[0].headers["x-default"]).toBe("yes");
+    });
+  });
+});
+
+// The Axios build follows an https: -> http: redirect, so the downgrade
+// rule is Fetch only. A stubbed fetch stands in for an https: server, and
+// the adapter follows redirects itself only in Node.
+describe.skipIf(
+  typeof window !== "undefined" || process.env.TRANSPORT === "axios",
+)("bounded path — redirect targets (fetch adapter)", () => {
+  function stubRedirectTo(location: string) {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location } }),
+      )
+      .mockResolvedValue(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it.each([
+    "data:text/plain,x",
+    "DATA:text/plain,x",
+    "file:///etc/passwd",
+    "ftp://a.example/x",
+    "javascript:alert(1)",
+  ])("rejects a redirect to %s without fetching it", async (location) => {
+    const fetchMock = stubRedirectTo(location);
+    await expect(
+      httpClient.get("https://a.example/start", {
+        maxRedirects: 1,
+        maxContentLength: 10_000,
+      }),
+    ).rejects.toThrow(/Unsupported protocol/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["https://a.example/start", "HTTPS://A.EXAMPLE/start"])(
+    "rejects a redirect from %s to http: without fetching it",
+    async (start) => {
+      const fetchMock = stubRedirectTo("http://a.example/after");
+      await expect(
+        httpClient.get(start, {
+          maxRedirects: 1,
+          maxContentLength: 10_000,
+        }),
+      ).rejects.toThrow(/https: to http:/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("rejects a downgrade on a later hop", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://b.example/hop" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "http://c.example/after" },
+        }),
+      )
+      .mockResolvedValue(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      httpClient.get("http://a.example/start", {
+        maxRedirects: 2,
+        maxContentLength: 10_000,
+      }),
+    ).rejects.toThrow(/https: to http:/);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["http://a.example/start", "https://a.example/after"],
+    ["https://a.example/start", "https://b.example/after"],
+    ["https://a.example/start", "/after"],
+  ])("follows a redirect from %s to %s", async (start, location) => {
+    const fetchMock = stubRedirectTo(location);
+    await httpClient.get(start, {
+      maxRedirects: 1,
+      maxContentLength: 10_000,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      new URL(location, start).toString(),
+    );
+  });
+});
+
+// TOML and network JSON must be UTF-8 (TOML v1.0.0, RFC 8259 section 8.1),
+// so the bounded Fetch adapter ignores the charset label and rejects a body
+// that is not valid UTF-8. The Axios and feaxios paths decode leniently.
+describe.skipIf(
+  typeof window !== "undefined" || process.env.TRANSPORT === "axios",
+)("bounded path — UTF-8 response body (fetch adapter)", () => {
+  // "café" in ISO-8859-1. The last byte is not valid UTF-8 on its own.
+  const latin1Cafe = new Uint8Array([0x63, 0x61, 0x66, 0xe9]);
+
+  function stubResponse(body: Uint8Array<ArrayBuffer>, init: ResponseInit) {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation(() => Promise.resolve(new Response(body, init))),
+    );
+  }
+
+  it.each([
+    ["no Content-Type", {}],
+    ["text/plain", { "content-type": "text/plain" }],
+    [
+      "charset=iso-8859-1",
+      { "content-type": "text/plain; charset=iso-8859-1" },
+    ],
+    ["charset=utf8mb4", { "content-type": "text/plain; charset=utf8mb4" }],
+    ['charset="utf-8', { "content-type": 'text/plain; charset="utf-8' }],
+  ])("decodes a UTF-8 body as UTF-8 with %s", async (_label, headers) => {
+    stubResponse(new TextEncoder().encode("café"), { headers });
+    const resp = await httpClient.get("https://a.example/x", {
+      maxContentLength: 10_000,
+    });
+    expect(resp.data).toBe("café");
+  });
+
+  it("loads without a global TextDecoder", async () => {
+    vi.resetModules();
+    vi.stubGlobal("TextDecoder", undefined);
+    await expect(
+      import("../../src/http-client/fetch-client.js"),
+    ).resolves.toHaveProperty("fetchClient");
+  });
+
+  it("parses a UTF-8 JSON body labelled with another charset", async () => {
+    stubResponse(new TextEncoder().encode('{"name":"café"}'), {
+      headers: { "content-type": "application/json; charset=iso-8859-1" },
+    });
+    const resp = await httpClient.get("https://a.example/x", {
+      maxContentLength: 10_000,
+    });
+    expect(resp.data).toEqual({ name: "café" });
+  });
+
+  it.each([
+    ["no Content-Type", {}],
+    [
+      "charset=iso-8859-1",
+      { "content-type": "text/plain; charset=iso-8859-1" },
+    ],
+  ])(
+    "rejects a body that is not valid UTF-8 with %s",
+    async (_label, headers) => {
+      stubResponse(latin1Cafe, { headers });
+      await expect(
+        httpClient.get("https://a.example/x", { maxContentLength: 10_000 }),
+      ).rejects.toMatchObject({
+        message: "Response body is not valid UTF-8",
+        cause: expect.any(TypeError),
+      });
+    },
+  );
+
+  it("keeps the HTTP error for a non-2xx body that is not valid UTF-8", async () => {
+    stubResponse(latin1Cafe, {
+      status: 404,
+      headers: { "content-type": "text/plain" },
+    });
+    await expect(
+      httpClient.get("https://a.example/x", { maxContentLength: 10_000 }),
+    ).rejects.toMatchObject({
+      response: { status: 404, data: "caf\uFFFD" },
     });
   });
 });

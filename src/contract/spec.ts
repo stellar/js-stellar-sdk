@@ -9,6 +9,7 @@ import {
   nativeToScVal,
   scValToNative,
 } from "../base/index.js";
+import { assertNotMuxed } from "../base/address.js";
 import { Ok, Err } from "./rust_result.js";
 import { processSpecEntryStream } from "./utils.js";
 import { specFromWasm } from "./wasm_spec_parser.js";
@@ -100,6 +101,16 @@ function findCase(name: string) {
   };
 }
 
+// The host rejects muxed (M... / W...) addresses for `Address` parameters;
+// only `MuxedAddress` parameters accept them.
+function plainAddress(address: Address): Address {
+  assertNotMuxed(
+    address,
+    "is not allowed for an Address parameter; the parameter must be MuxedAddress",
+  );
+  return address;
+}
+
 function stringToScVal(str: string, ty: string): ScVal {
   switch (ty) {
     case "scSpecTypeString":
@@ -107,6 +118,7 @@ function stringToScVal(str: string, ty: string): ScVal {
     case "scSpecTypeSymbol":
       return ScVal.scvSymbol(str);
     case "scSpecTypeAddress":
+      return plainAddress(Address.fromString(str)).toScVal();
     case "scSpecTypeMuxedAddress":
       return Address.fromString(str).toScVal();
     case "scSpecTypeU64":
@@ -203,7 +215,7 @@ const PRIMITIVE_DEFINITONS: { [key: string]: JSONSchema7Definition } = {
     type: "string",
     format: "address",
     description:
-      "Stellar public key with M prefix combining a G address and unique ID",
+      "Account or contract address, optionally muxed: an M address (G address plus ID) or W address (C address plus ID)",
   },
   ScString: {
     type: "string",
@@ -490,6 +502,15 @@ function unionToJsonSchema(udt: ScSpecUdtUnionV0): any {
   return res;
 }
 
+const FUNCTION_ENTRY_TYPES: ReadonlySet<ScSpecEntry["type"]> = new Set([
+  "scSpecEntryFunctionV0",
+]);
+const UDT_ENTRY_TYPES: ReadonlySet<ScSpecEntry["type"]> = new Set([
+  "scSpecEntryUdtEnumV0",
+  "scSpecEntryUdtStructV0",
+  "scSpecEntryUdtUnionV0",
+]);
+
 /**
  * Provides a ContractSpec class which can contains the XDR types defined by the contract.
  * This allows the class to be used to convert between native and raw `ScVal`s.
@@ -532,6 +553,7 @@ export class Spec {
    * @param wasm - The contract's wasm binary as a Uint8Array.
    * @returns A Promise that resolves to a Spec instance.
    * @throws If the contract spec cannot be obtained from the provided wasm binary.
+   * @throws If the wasm binary has more than one `contractspecv0` section.
    */
   static fromWasm(wasm: Uint8Array): Spec {
     const spec = specFromWasm(wasm);
@@ -588,7 +610,7 @@ export class Spec {
    * @throws if no function with the given name exists
    */
   getFunc(name: string): ScSpecFunctionV0 {
-    const entry = this.findEntry(name);
+    const entry = this.findEntryOfType(name, FUNCTION_ENTRY_TYPES);
     if (entry.type !== "scSpecEntryFunctionV0") {
       throw new Error(`${name} is not a function`);
     }
@@ -685,6 +707,19 @@ export class Spec {
     return entry;
   }
 
+  // A function, a UDT and an event can share a name. Without an entry of the
+  // wanted kind, fall back to findEntry so the callers keep their errors.
+  private findEntryOfType(
+    name: string,
+    types: ReadonlySet<ScSpecEntry["type"]>,
+  ): ScSpecEntry {
+    return (
+      this.entries.find(
+        (e) => types.has(e.type) && e.value.name.toString() === name,
+      ) ?? this.findEntry(name)
+    );
+  }
+
   /**
    * Converts a native JS value to an ScVal based on the given type.
    *
@@ -695,6 +730,11 @@ export class Spec {
    * @throws if value cannot be converted to the given type
    */
   nativeToScVal(val: any, ty: ScSpecTypeDef): ScVal {
+    // Before type dispatch: a struct type would read a function's own
+    // properties, such as `name`, as field values.
+    if (typeof val === "function") {
+      throw new TypeError(`failed to convert typeof function (${val})`);
+    }
     const tyType = ty.type;
     if (tyType === "scSpecTypeUdt") {
       const udt = ty.value;
@@ -734,22 +774,18 @@ export class Spec {
           return val;
         }
 
-        if (val instanceof Address) {
-          if (ty.type !== "scSpecTypeAddress") {
-            throw new TypeError(
-              `Type ${ty} was not address, but value was Address`,
-            );
+        if (val instanceof Address || val instanceof Contract) {
+          const address = val instanceof Contract ? val.address() : val;
+          switch (ty.type) {
+            case "scSpecTypeAddress":
+              return plainAddress(address).toScVal();
+            case "scSpecTypeMuxedAddress":
+              return address.toScVal();
+            default:
+              throw new TypeError(
+                `Type ${ty} was not address, but value was Address`,
+              );
           }
-          return val.toScVal();
-        }
-
-        if (val instanceof Contract) {
-          if (ty.type !== "scSpecTypeAddress") {
-            throw new TypeError(
-              `Type ${ty} was not address, but value was Address`,
-            );
-          }
-          return val.address().toScVal();
         }
 
         if (val instanceof Uint8Array) {
@@ -902,16 +938,13 @@ export class Spec {
         }
       }
 
-      case "function": // FIXME: Is this too helpful?
-        return this.nativeToScVal(val(), ty);
-
       default:
         throw new TypeError(`failed to convert typeof ${typeof val} (${val})`);
     }
   }
 
   private nativeToUdt(val: any, name: string): ScVal {
-    const entry = this.findEntry(name);
+    const entry = this.findEntryOfType(name, UDT_ENTRY_TYPES);
     switch (entry.type) {
       case "scSpecEntryUdtEnumV0":
         if (typeof val !== "number") {
@@ -980,9 +1013,20 @@ export class Spec {
     return ScVal.scvMap(
       fields.map((field: ScSpecUdtStructFieldV0) => {
         const name = field.name.toString();
+        const fieldVal = val[name];
+        // A field named like an inherited `Object.prototype` function, such
+        // as `toString`, must not read that function as its value.
+        // The `typeof` check is a fast path: those members are all functions.
+        const isInherited =
+          typeof fieldVal === "function" &&
+          fieldVal === Reflect.get(Object.prototype, name) &&
+          !Object.hasOwn(val, name);
         return new ScMapEntry({
           key: this.nativeToScVal(name, ScSpecTypeDef.scSpecTypeSymbol()),
-          val: this.nativeToScVal(val[name], field.type),
+          val: this.nativeToScVal(
+            isInherited ? undefined : fieldVal,
+            field.type,
+          ),
         });
       }),
     );
@@ -1130,7 +1174,7 @@ export class Spec {
   }
 
   private scValUdtToNative(scv: ScVal, udt: ScSpecTypeUdt): any {
-    const entry = this.findEntry(udt.name.toString());
+    const entry = this.findEntryOfType(udt.name.toString(), UDT_ENTRY_TYPES);
     switch (entry.type) {
       case "scSpecEntryUdtEnumV0":
         return this.enumToNative(scv);
@@ -1277,10 +1321,24 @@ export class Spec {
    *          no event spec matches (e.g. when filtering a mixed stream of
    *          events from multiple contracts/specs)
    *
-   * Note that matching compares only the prefix topics and the topic count;
-   * if two event specs share both (in particular, events with no prefix
-   * topics match on arity alone), the first declared spec whose values
-   * decode successfully wins.
+   * A spec matches when its prefix topics match and the event has at least
+   * one topic for each prefix topic and topic-list param. If more than one
+   * spec matches (in particular, events with no prefix topics match on arity
+   * alone), the first declared exact fit whose values decode wins, and then
+   * the first declared loose fit. A spec whose topics and data have exactly
+   * the shape that soroban-sdk emits for it wins over a spec that fits only
+   * loosely. The exact shape is one topic for each prefix topic and topic-list
+   * param, and void data for a single-value spec with no data params, a vec
+   * with one element for each data param, or a map whose keys are all symbols
+   * that name a data param. A loose fit has more values, which are ignored:
+   * trailing topics, data that is not void, extra vec elements, or extra map
+   * keys. So older bindings can still read an event from a newer contract
+   * version that adds fields, and an event with an undeclared trailing topic,
+   * such as the SEP-11 asset topic of SAC events, still parses. But if a later
+   * spec declares that trailing topic, the later spec wins, because the event
+   * bytes are the same for both. A vec cannot have fewer elements than the
+   * data params, and a map key can be missing only for a param of type
+   * `Option`, `()` or `Val`.
    *
    * @example
    * ```ts

@@ -20,6 +20,7 @@ import { StrKey } from "../../../src/base/strkey.js";
 import { hash } from "../../../src/base/hashing.js";
 import { scValToNative } from "../../../src/base/scval.js";
 import { expectDefined } from "./support/expect_defined.js";
+import { verifiesAtStored } from "./support/verifies_at_stored.js";
 import { Networks } from "../../../src/base/network.js";
 import { expectUnionVariant } from "../../../src/xdr/index.js";
 import * as xdr from "../../../src/xdr/index.js";
@@ -55,6 +56,64 @@ describe("building authorization entries", () => {
   });
 
   describe("authorizeEntry", () => {
+    const signatureScValSigner = () =>
+      vi.fn<SigningCallback>(() =>
+        Promise.resolve({ signatureScVal: xdr.ScVal.scvVoid() }),
+      );
+
+    it.each([
+      "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK",
+      "WA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAACWJY",
+    ])("rejects an entry whose address is muxed: %s", async (muxed) => {
+      const entry = new xdr.SorobanAuthorizationEntry({
+        rootInvocation: authEntry.rootInvocation,
+        credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+          new xdr.SorobanAddressCredentials({
+            address: new Address(muxed).toScAddress(),
+            nonce: 1n,
+            signatureExpirationLedger: 0,
+            signature: xdr.ScVal.scvVec([]),
+          }),
+        ),
+      });
+      const signer = signatureScValSigner();
+      await expect(
+        authorizeEntry(entry, signer, 10, Networks.TESTNET),
+      ).rejects.toThrow(/cannot sign authorization entries/);
+      expect(signer).not.toHaveBeenCalled();
+    });
+
+    it("rejects an entry with a muxed delegate address", async () => {
+      const entry = new xdr.SorobanAuthorizationEntry({
+        rootInvocation: authEntry.rootInvocation,
+        credentials:
+          xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(
+            new xdr.SorobanAddressCredentialsWithDelegates({
+              addressCredentials: new xdr.SorobanAddressCredentials({
+                address: new Address(kp.publicKey()).toScAddress(),
+                nonce: 1n,
+                signatureExpirationLedger: 0,
+                signature: xdr.ScVal.scvVoid(),
+              }),
+              delegates: [
+                new xdr.SorobanDelegateSignature({
+                  address: new Address(
+                    "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK",
+                  ).toScAddress(),
+                  signature: xdr.ScVal.scvVoid(),
+                  nestedDelegates: [],
+                }),
+              ],
+            }),
+          ),
+      });
+      const signer = signatureScValSigner();
+      await expect(
+        authorizeEntry(entry, signer, 10, Networks.TESTNET),
+      ).rejects.toThrow(/cannot sign authorization entries/);
+      expect(signer).not.toHaveBeenCalled();
+    });
+
     it("signs the entry correctly with a Keypair", async () => {
       const signedEntry = await authorizeEntry(
         authEntry,
@@ -582,6 +641,110 @@ describe("building authorization entries", () => {
       );
     });
 
+    it.each([false, true])(
+      "verifies a bare signature callback against forAddress (nested: %s)",
+      async (nested) => {
+        const delegate = Keypair.random();
+        const delegateNode = new xdr.SorobanDelegateSignature({
+          address: new Address(delegate.publicKey()).toScAddress(),
+          signature: xdr.ScVal.scvVoid(),
+          nestedDelegates: [],
+        });
+        const delegates = nested
+          ? [
+              new xdr.SorobanDelegateSignature({
+                address: new Address(contractId).toScAddress(),
+                signature: xdr.ScVal.scvVoid(),
+                nestedDelegates: [delegateNode],
+              }),
+            ]
+          : [delegateNode];
+        const entry = entryWith(
+          xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(
+            new xdr.SorobanAddressCredentialsWithDelegates({
+              addressCredentials: makeAddrCreds(),
+              delegates,
+            }),
+          ),
+        );
+        const original = entry.toXdr("base64");
+
+        const signed = await authorizeEntry(
+          entry,
+          (_preimage, payload) => Promise.resolve(delegate.sign(payload)),
+          EXPIRATION,
+          Networks.TESTNET,
+          delegate.publicKey(),
+        );
+
+        const info = inspectAuthEntry(signed);
+        const target = expectDefined(
+          info.signers.find((node) => node.address === delegate.publicKey()),
+        );
+        const signature = scValToNative(target.rawSignature)[0] as {
+          public_key: Uint8Array;
+          signature: Uint8Array;
+        };
+        expect(StrKey.encodeEd25519PublicKey(signature.public_key)).toBe(
+          delegate.publicKey(),
+        );
+        const preimage = buildAuthorizationEntryPreimage(
+          signed,
+          EXPIRATION,
+          Networks.TESTNET,
+        );
+        expect(
+          delegate.verify(hash(preimage.toXdr()), signature.signature),
+        ).toBe(true);
+        expect(
+          info.signers
+            .filter((node) => node.address !== delegate.publicKey())
+            .every((node) => !node.signed),
+        ).toBe(true);
+        expect(entry.toXdr("base64")).toBe(original);
+        expect(signed.rootInvocation.toXdr()).toEqual(
+          entry.rootInvocation.toXdr(),
+        );
+
+        await expect(
+          authorizeEntry(
+            entry,
+            (_preimage, payload) => Promise.resolve(kp.sign(payload)),
+            EXPIRATION,
+            Networks.TESTNET,
+            delegate.publicKey(),
+          ),
+        ).rejects.toThrow(/signature doesn't match payload/);
+      },
+    );
+
+    it("names the signatureScVal shape when forAddress is a contract", async () => {
+      const entry = entryWith(
+        xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(
+          new xdr.SorobanAddressCredentialsWithDelegates({
+            addressCredentials: makeAddrCreds(),
+            delegates: [
+              new xdr.SorobanDelegateSignature({
+                address: new Address(contractId).toScAddress(),
+                signature: xdr.ScVal.scvVoid(),
+                nestedDelegates: [],
+              }),
+            ],
+          }),
+        ),
+      );
+
+      await expect(
+        authorizeEntry(
+          entry,
+          (_preimage, payload) => Promise.resolve(kp.sign(payload)),
+          EXPIRATION,
+          Networks.TESTNET,
+          contractId,
+        ),
+      ).rejects.toThrow(/signatureScVal/);
+    });
+
     it("throws when forAddress matches no node in the entry", async () => {
       const stranger = Keypair.random();
       await expect(
@@ -600,6 +763,65 @@ describe("building authorization entries", () => {
           stranger.publicKey(),
         ),
       ).rejects.toThrow(/no credential node for address/);
+    });
+
+    it("rejects an unknown forAddress before calling the signer", async () => {
+      // Verified against `forAddress` since #1683, a bare signature for an
+      // address absent from the entry used to fail as a bad signature, after
+      // the wallet had already been asked for it.
+      const stranger = Keypair.random();
+      const signer = vi.fn(
+        (_preimage: xdr.HashIdPreimage, payload: Uint8Array) =>
+          Promise.resolve(stranger.sign(payload)),
+      );
+
+      await expect(
+        authorizeEntry(
+          entryWith(
+            xdr.SorobanCredentials.sorobanCredentialsAddressV2(makeAddrCreds()),
+          ),
+          signer,
+          EXPIRATION,
+          Networks.TESTNET,
+          stranger.publicKey(),
+        ),
+      ).rejects.toThrow(
+        `the authorization entry has no credential node for address ${stranger.publicKey()}`,
+      );
+      expect(signer).not.toHaveBeenCalled();
+    });
+
+    it("gives the contract remedy for a muxed contract publicKey", async () => {
+      const w = StrKey.encodeMuxedContract(new Uint8Array(40).fill(7));
+      await expect(
+        authorizeEntry(
+          entryWith(
+            xdr.SorobanCredentials.sorobanCredentialsAddressV2(makeAddrCreds()),
+          ),
+          (_preimage, payload) =>
+            Promise.resolve({ signature: kp.sign(payload), publicKey: w }),
+          EXPIRATION,
+          Networks.TESTNET,
+        ),
+      ).rejects.toThrow(
+        `cannot verify an Ed25519 signature against contract ${w}`,
+      );
+    });
+
+    it("reports a publicKey that is no address without the contract remedy", async () => {
+      await expect(
+        authorizeEntry(
+          entryWith(
+            xdr.SorobanCredentials.sorobanCredentialsAddressV2(makeAddrCreds()),
+          ),
+          (_preimage, payload) =>
+            Promise.resolve({ signature: kp.sign(payload), publicKey: "" }),
+          EXPIRATION,
+          Networks.TESTNET,
+        ),
+      ).rejects.toThrow(
+        'expected an Ed25519 public key (G...) to verify the signature against, got ""',
+      );
     });
 
     it("commits the expiration ledger into the signed payload (not the original)", async () => {
@@ -683,6 +905,21 @@ describe("building authorization entries", () => {
   });
 
   describe("authorizeInvocation", () => {
+    it.each([
+      "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK",
+      "WA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAACWJY",
+    ])("rejects a muxed publicKey %s", (muxed) => {
+      expect(() =>
+        authorizeInvocation({
+          signer: kp,
+          validUntilLedgerSeq: 10,
+          invocation: authEntry.rootInvocation,
+          networkPassphrase: Networks.TESTNET,
+          publicKey: muxed,
+        }),
+      ).toThrow(/cannot sign authorization entries/);
+    });
+
     // authorizeInvocation defaults to CAP-71 SOROBAN_CREDENTIALS_ADDRESS_V2
     // entries; the legacy arm is opt-in via `authV2: false`.
     it.each([
@@ -1010,6 +1247,56 @@ describe("building authorization entries", () => {
         expect(order).toEqual(expectedOrder);
       });
 
+      it.each([
+        "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK",
+        "WA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAACWJY",
+      ])("rejects a muxed delegate address %s, at any depth", (muxed) => {
+        for (const delegates of [
+          [{ address: muxed }],
+          [
+            {
+              address: Keypair.random().publicKey(),
+              nestedDelegates: [{ address: muxed }],
+            },
+          ],
+        ]) {
+          expect(() =>
+            buildWithDelegatesEntry({
+              entry: addressV2Entry(),
+              validUntilLedgerSeq: 100,
+              delegates,
+            }),
+          ).toThrow(/cannot sign authorization entries/);
+        }
+      });
+
+      it.each([
+        "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAAAJLK",
+        "WA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAAAAAAAAAAACWJY",
+      ])("rejects an entry whose top-level address is muxed: %s", (muxed) => {
+        const entry = addressV2Entry();
+        const creds = (entry.credentials as xdr.SorobanCredentialsAddressV2)
+          .value;
+        const muxedEntry = new xdr.SorobanAuthorizationEntry({
+          rootInvocation: entry.rootInvocation,
+          credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+            new xdr.SorobanAddressCredentials({
+              address: new Address(muxed).toScAddress(),
+              nonce: creds.nonce,
+              signatureExpirationLedger: creds.signatureExpirationLedger,
+              signature: creds.signature,
+            }),
+          ),
+        });
+        expect(() =>
+          buildWithDelegatesEntry({
+            entry: muxedEntry,
+            validUntilLedgerSeq: 100,
+            delegates: [{ address: Keypair.random().publicKey() }],
+          }),
+        ).toThrow(/cannot sign authorization entries/);
+      });
+
       it("throws on duplicate delegate addresses within a level", () => {
         const delegate = Keypair.random();
         expect(() =>
@@ -1073,6 +1360,426 @@ describe("building authorization entries", () => {
           delegate.publicKey(),
         );
       });
+    });
+
+    describe("shared expiration ledger", () => {
+      const top = kp;
+      const [alice, bob] = [Keypair.random(), Keypair.random()];
+
+      function twoDelegates(
+        validUntilLedgerSeq = 0,
+        placeholder?: xdr.ScVal,
+      ): xdr.SorobanAuthorizationEntry {
+        return buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq,
+          delegates: [
+            { address: alice.publicKey(), signature: placeholder },
+            { address: bob.publicKey(), signature: placeholder },
+          ],
+          signature: placeholder,
+        });
+      }
+
+      // addresses of the nodes that hold a signature
+      const signedBy = (entry: xdr.SorobanAuthorizationEntry): string[] =>
+        inspectAuthEntry(entry)
+          .signers.filter((s) => s.signed)
+          .map((s) => s.address);
+
+      // one entry of the SDK's multisig signature format
+      const pairVal = (publicKey: Uint8Array, signature: Uint8Array) =>
+        xdr.ScVal.scvMap([
+          new xdr.ScMapEntry({
+            key: xdr.ScVal.scvSymbol("public_key"),
+            val: xdr.ScVal.scvBytes(publicKey),
+          }),
+          new xdr.ScMapEntry({
+            key: xdr.ScVal.scvSymbol("signature"),
+            val: xdr.ScVal.scvBytes(signature),
+          }),
+        ]);
+
+      // `signer`'s pair for the shared payload at `ledger`
+      const signedPair = (signer: Keypair, ledger: number) =>
+        pairVal(
+          StrKey.decodeEd25519PublicKey(signer.publicKey()),
+          signer.sign(
+            hash(
+              buildAuthorizationEntryPreimage(
+                twoDelegates(),
+                ledger,
+                Networks.TESTNET,
+              ).toXdr(),
+            ),
+          ),
+        );
+
+      // a stored-0 entry whose alice node holds `signature`
+      const aliceHolding = (signature: xdr.ScVal) =>
+        buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 0,
+          delegates: [{ address: alice.publicKey(), signature }],
+        });
+
+      it("clears an earlier delegate's signature when a later delegate signs with a new expiration", async () => {
+        const signed = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          1000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+
+        const resigned = await authorizeEntry(
+          signed,
+          bob,
+          2000,
+          Networks.TESTNET,
+          bob.publicKey(),
+        );
+
+        expect(inspectAuthEntry(resigned).signatureExpirationLedger).toBe(2000);
+        expect(signedBy(resigned)).toEqual([bob.publicKey()]);
+        expect(verifiesAtStored(resigned, bob, Networks.TESTNET)).toBe(true);
+      });
+
+      it.each([
+        ["a Keypair", () => top],
+        [
+          "a bare-signature callback",
+          () => (_preimage: xdr.HashIdPreimage, payload: Uint8Array) =>
+            Promise.resolve(top.sign(payload)),
+        ],
+      ])(
+        "clears a delegate's signature when the top-level account signs with a new expiration through %s",
+        async (_name, makeSigner) => {
+          const signed = await authorizeEntry(
+            twoDelegates(),
+            alice,
+            1000,
+            Networks.TESTNET,
+            alice.publicKey(),
+          );
+
+          const resigned = await authorizeEntry(
+            signed,
+            makeSigner(),
+            2000,
+            Networks.TESTNET,
+          );
+
+          expect(signedBy(resigned)).toEqual([top.publicKey()]);
+          expect(verifiesAtStored(resigned, top, Networks.TESTNET)).toBe(true);
+        },
+      );
+
+      it("clears the top-level signature when a delegate signs with a new expiration", async () => {
+        const signed = await authorizeEntry(
+          twoDelegates(),
+          top,
+          1000,
+          Networks.TESTNET,
+        );
+
+        const resigned = await authorizeEntry(
+          signed,
+          alice,
+          2000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+
+        expect(signedBy(resigned)).toEqual([alice.publicKey()]);
+        expect(verifiesAtStored(resigned, alice, Networks.TESTNET)).toBe(true);
+      });
+
+      it("clears a custom signature on another node when the expiration changes", async () => {
+        const entry = buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 1000,
+          delegates: [
+            {
+              address: alice.publicKey(),
+              signature: xdr.ScVal.scvBytes(new Uint8Array([1, 2, 3])),
+            },
+          ],
+        });
+
+        const resigned = await authorizeEntry(
+          entry,
+          top,
+          2000,
+          Networks.TESTNET,
+        );
+
+        expect(signedBy(resigned)).toEqual([top.publicKey()]);
+      });
+
+      it("clears a signature made for expiration 0 when another node signs with a new one", async () => {
+        // it does not verify at 2000, so it goes like any stale signature
+        const signed = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          0,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+
+        const resigned = await authorizeEntry(
+          signed,
+          top,
+          2000,
+          Networks.TESTNET,
+        );
+
+        expect(inspectAuthEntry(resigned).signatureExpirationLedger).toBe(2000);
+        expect(signedBy(resigned)).toEqual([top.publicKey()]);
+      });
+
+      it("keeps a delegate's signature made for the new expiration while the stored one is still 0", async () => {
+        // the delegate signs for 5000 first, then its node is placed on an
+        // entry that still stores simulation's 0
+        const presigned = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          5000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+        const aliceNode = expectDefined(
+          inspectAuthEntry(presigned).signers.find(
+            (s) => s.address === alice.publicKey(),
+          ),
+        );
+        const entry = buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 0,
+          delegates: [
+            { address: alice.publicKey(), signature: aliceNode.rawSignature },
+          ],
+        });
+
+        const signed = await authorizeEntry(entry, top, 5000, Networks.TESTNET);
+
+        expect(signedBy(signed)).toEqual([top.publicKey(), alice.publicKey()]);
+        expect(verifiesAtStored(signed, top, Networks.TESTNET)).toBe(true);
+        expect(verifiesAtStored(signed, alice, Networks.TESTNET)).toBe(true);
+      });
+
+      it("clears a delegate's signature made for another expiration while the stored one is still 0", async () => {
+        const presigned = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          1000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+        const aliceNode = expectDefined(
+          inspectAuthEntry(presigned).signers.find(
+            (s) => s.address === alice.publicKey(),
+          ),
+        );
+        const entry = buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 0,
+          delegates: [
+            { address: alice.publicKey(), signature: aliceNode.rawSignature },
+          ],
+        });
+
+        const signed = await authorizeEntry(entry, top, 2000, Networks.TESTNET);
+
+        expect(signedBy(signed)).toEqual([top.publicKey()]);
+        expect(verifiesAtStored(signed, top, Networks.TESTNET)).toBe(true);
+      });
+
+      it("keeps a custom signature on another node while the stored one is still 0", async () => {
+        // a custom signature cannot be checked against the payload
+        const entry = buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 0,
+          delegates: [
+            {
+              address: alice.publicKey(),
+              signature: xdr.ScVal.scvBytes(new Uint8Array([1, 2, 3])),
+            },
+          ],
+        });
+
+        const signed = await authorizeEntry(entry, top, 2000, Networks.TESTNET);
+
+        expect(signedBy(signed)).toEqual([top.publicKey(), alice.publicKey()]);
+      });
+
+      it("keeps a multi-pair signature on a stored-0 entry only when every pair verifies", async () => {
+        const allValid = await authorizeEntry(
+          aliceHolding(
+            xdr.ScVal.scvVec([signedPair(alice, 2000), signedPair(bob, 2000)]),
+          ),
+          top,
+          2000,
+          Networks.TESTNET,
+        );
+        expect(signedBy(allValid)).toEqual([
+          top.publicKey(),
+          alice.publicKey(),
+        ]);
+
+        const oneStale = await authorizeEntry(
+          aliceHolding(
+            xdr.ScVal.scvVec([signedPair(alice, 2000), signedPair(bob, 1000)]),
+          ),
+          top,
+          2000,
+          Networks.TESTNET,
+        );
+        expect(signedBy(oneStale)).toEqual([top.publicKey()]);
+      });
+
+      it("clears a stored-0 signature whose public key is not an ed25519 point, without throwing", async () => {
+        const entry = aliceHolding(
+          xdr.ScVal.scvVec([
+            pairVal(new Uint8Array(32).fill(0xff), new Uint8Array(64).fill(1)),
+          ]),
+        );
+
+        const signed = await authorizeEntry(entry, top, 2000, Networks.TESTNET);
+
+        expect(signedBy(signed)).toEqual([top.publicKey()]);
+      });
+
+      it("clears a nested delegate's signature when a top-level delegate signs with a new expiration", async () => {
+        const entry = buildWithDelegatesEntry({
+          entry: addressV2Entry(top.publicKey()),
+          validUntilLedgerSeq: 0,
+          delegates: [
+            {
+              address: alice.publicKey(),
+              nestedDelegates: [{ address: bob.publicKey() }],
+            },
+          ],
+        });
+        const signed = await authorizeEntry(
+          entry,
+          bob,
+          1000,
+          Networks.TESTNET,
+          bob.publicKey(),
+        );
+
+        const resigned = await authorizeEntry(
+          signed,
+          alice,
+          2000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+
+        expect(signedBy(resigned)).toEqual([alice.publicKey()]);
+      });
+
+      it("refreshes a fully signed entry to a new expiration one node at a time", async () => {
+        let entry = twoDelegates();
+        for (const ledger of [1000, 2000]) {
+          for (const signer of [alice, bob]) {
+            entry = await authorizeEntry(
+              entry,
+              signer,
+              ledger,
+              Networks.TESTNET,
+              signer.publicKey(),
+            );
+          }
+        }
+
+        expect(inspectAuthEntry(entry).signatureExpirationLedger).toBe(2000);
+        expect(verifiesAtStored(entry, alice, Networks.TESTNET)).toBe(true);
+        expect(verifiesAtStored(entry, bob, Networks.TESTNET)).toBe(true);
+      });
+
+      it("keeps every signature valid when the delegates sign with the same expiration", async () => {
+        let signed = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          1000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+        signed = await authorizeEntry(
+          signed,
+          bob,
+          1000,
+          Networks.TESTNET,
+          bob.publicKey(),
+        );
+
+        expect(verifiesAtStored(signed, alice, Networks.TESTNET)).toBe(true);
+        expect(verifiesAtStored(signed, bob, Networks.TESTNET)).toBe(true);
+      });
+
+      it.each([
+        ["ADDRESS", () => authEntry],
+        ["ADDRESS_V2", () => addressV2Entry()],
+      ])(
+        "re-signs a %s entry with a new expiration",
+        async (_type, makeEntry) => {
+          const first = await authorizeEntry(
+            makeEntry(),
+            kp,
+            1000,
+            Networks.TESTNET,
+          );
+          const second = await authorizeEntry(
+            first,
+            kp,
+            2000,
+            Networks.TESTNET,
+          );
+
+          expect(inspectAuthEntry(second).signatureExpirationLedger).toBe(2000);
+          expect(verifiesAtStored(second, kp, Networks.TESTNET)).toBe(true);
+        },
+      );
+
+      it("lets a delegate re-sign its own node with a new expiration when no other node is signed", async () => {
+        const first = await authorizeEntry(
+          twoDelegates(),
+          alice,
+          1000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+        const second = await authorizeEntry(
+          first,
+          alice,
+          2000,
+          Networks.TESTNET,
+          alice.publicKey(),
+        );
+
+        expect(inspectAuthEntry(second).signatureExpirationLedger).toBe(2000);
+        expect(verifiesAtStored(second, alice, Networks.TESTNET)).toBe(true);
+      });
+
+      it.each([
+        ["scvVoid", xdr.ScVal.scvVoid()],
+        ["empty scvVec", xdr.ScVal.scvVec([])],
+      ])(
+        "signs over a %s placeholder on the other nodes",
+        async (_name, placeholder) => {
+          const signed = await authorizeEntry(
+            twoDelegates(1000, placeholder),
+            alice,
+            2000,
+            Networks.TESTNET,
+            alice.publicKey(),
+          );
+
+          expect(verifiesAtStored(signed, alice, Networks.TESTNET)).toBe(true);
+        },
+      );
     });
   });
 
@@ -1228,6 +1935,33 @@ describe("building authorization entries", () => {
       expect(wd.delegates[0].signature.toXdr("hex")).toBe(
         customSig.toXdr("hex"),
       );
+    });
+
+    it("clears the other nodes, not the node that the returned address picks, on a new expiration", async () => {
+      const delegate = Keypair.random();
+      const wrapped = buildWithDelegatesEntry({
+        entry: authEntry,
+        validUntilLedgerSeq: 10,
+        delegates: [{ address: delegate.publicKey(), signature: customSig }],
+      });
+      const topSigned = await authorizeEntry(wrapped, kp, 10, Networks.TESTNET);
+
+      const resigned = await authorizeEntry(
+        topSigned,
+        () =>
+          Promise.resolve({
+            signatureScVal: customSig,
+            address: delegate.publicKey(),
+          }),
+        20,
+        Networks.TESTNET,
+      );
+
+      const info = inspectAuthEntry(resigned);
+      expect(info.signatureExpirationLedger).toBe(20);
+      expect(
+        info.signers.filter((s) => s.signed).map((s) => s.address),
+      ).toEqual([delegate.publicKey()]);
     });
 
     it("throws when the returned address matches no node", async () => {

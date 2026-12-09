@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { concatUint8Arrays } from "uint8array-extras";
 import {
   TransactionBuilder,
+  type TransactionBuilderOptions,
   BASE_FEE,
   TimeoutInfinite,
   isValidDate,
@@ -25,6 +26,7 @@ import { SignerKey } from "../../../src/base/signerkey.js";
 import { encodeMuxedAccountToAddress } from "../../../src/base/util/decode_encode_muxed_account.js";
 import * as xdr from "../../../src/xdr/index.js";
 import { expectVariant } from "./support/xdr.js";
+import { withFees } from "./support/transaction.js";
 
 describe("TransactionBuilder", () => {
   describe("constructs a native payment transaction with one operation", () => {
@@ -418,6 +420,47 @@ describe("TransactionBuilder", () => {
         );
         expect(footprint.readWrite.map((k) => k.toXdr("base64"))).toEqual(
           expectedReadWrite.map((k) => k.toXdr("base64")),
+        );
+      });
+
+      it("destination muxed contract: keys the balance on the base contract", () => {
+        const muxedContract = StrKey.encodeMuxedContract(
+          concatUint8Arrays([
+            StrKey.decodeContract(DESTINATION_CONTRACT),
+            new Uint8Array([0, 0, 0, 0, 0, 0, 0, 42]),
+          ]),
+        );
+        const tx = buildSacTx(muxedContract, asset);
+
+        const v1Tx = expectVariant(tx.toEnvelope(), "envelopeTypeTx").v1.tx;
+        const footprint = expectVariant(v1Tx.ext, "sorobanData").sorobanData
+          .resources.footprint;
+        const expectedReadWrite = [
+          xdr.LedgerKey.contractData(
+            new xdr.LedgerKeyContractData({
+              contract: contractAddressFromId(contractId),
+              key: xdr.ScVal.scvVec([
+                nativeToScVal("Balance", { type: "symbol" }),
+                nativeToScVal(DESTINATION_CONTRACT, { type: "address" }),
+              ]),
+              durability: xdr.ContractDataDurability.persistent,
+            }),
+          ),
+          ledgerKeyAccount(SOURCE_ACCOUNT),
+        ];
+        expect(footprint.readWrite.map((k) => k.toXdr("base64"))).toEqual(
+          expectedReadWrite.map((k) => k.toXdr("base64")),
+        );
+
+        // The transfer itself still names the muxed destination.
+        const hostFn = expectVariant(
+          v1Tx.operations[0]!.body,
+          "invokeHostFunction",
+        ).invokeHostFunctionOp.hostFunction;
+        const args = expectVariant(hostFn, "hostFunctionTypeInvokeContract")
+          .invokeContract.args;
+        expect(args[1]!.toXdr("base64")).toBe(
+          nativeToScVal(muxedContract, { type: "address" }).toXdr("base64"),
         );
       });
 
@@ -1178,6 +1221,92 @@ describe("TransactionBuilder", () => {
       );
     });
 
+    describe("with an existing minTime", () => {
+      const MIN_TIME = 2000000000;
+      const builder = (
+        timebounds?: TransactionBuilderOptions["timebounds"],
+      ): TransactionBuilder =>
+        new TransactionBuilder(
+          new Account(
+            "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "0",
+          ),
+          { fee: "100", networkPassphrase: Networks.TESTNET, timebounds },
+        ).addOperation(
+          Operation.payment({
+            destination:
+              "GDJJRRMBK4IWLEPJGIE6SXD2LP7REGZODU7WDC3I2D6MR37F4XSHBKX2",
+            asset: Asset.native(),
+            amount: "1000",
+          }),
+        );
+
+      it("keeps minTime from the options when the timeout is infinite", () => {
+        const tx = builder({ minTime: MIN_TIME, maxTime: 0 })
+          .setTimeout(TimeoutInfinite)
+          .build();
+        expect(tx.timeBounds).toEqual({
+          minTime: String(MIN_TIME),
+          maxTime: "0",
+        });
+      });
+
+      it("keeps minTime from setTimebounds when the timeout is infinite", () => {
+        const tx = builder()
+          .setTimebounds(MIN_TIME, 0)
+          .setTimeout(TimeoutInfinite)
+          .build();
+        expect(tx.timeBounds).toEqual({
+          minTime: String(MIN_TIME),
+          maxTime: "0",
+        });
+      });
+
+      it("keeps a Date minTime when the timeout is infinite", () => {
+        const tx = builder({ minTime: new Date(MIN_TIME * 1000), maxTime: 0 })
+          .setTimeout(TimeoutInfinite)
+          .build();
+        expect(tx.timeBounds).toEqual({
+          minTime: String(MIN_TIME),
+          maxTime: "0",
+        });
+      });
+
+      it("sets both bounds to zero when the timeout is infinite and no timebounds exist", () => {
+        const tx = builder().setTimeout(TimeoutInfinite).build();
+        expect(tx.timeBounds).toEqual({ minTime: "0", maxTime: "0" });
+      });
+
+      it("rejects a timeout that ends before minTime", () => {
+        const minTime = Math.floor(Date.now() / 1000) + 3600;
+        expect(() => builder({ minTime, maxTime: 0 }).setTimeout(300)).toThrow(
+          /timeout ends before min_time/,
+        );
+        expect(() =>
+          builder().setTimebounds(minTime, 0).setTimeout(300),
+        ).toThrow(/timeout ends before min_time/);
+        for (const value of [new Date(minTime * 1000), String(minTime)]) {
+          expect(() =>
+            builder({ minTime: value, maxTime: 0 }).setTimeout(300),
+          ).toThrow(/timeout ends before min_time/);
+        }
+      });
+
+      it("keeps minTime when the timeout ends after it", () => {
+        const minTime = Math.floor(Date.now() / 1000) - 10;
+        for (const value of [
+          minTime,
+          new Date(minTime * 1000),
+          String(minTime),
+        ]) {
+          const tx = builder({ minTime: value, maxTime: 0 })
+            .setTimeout(300)
+            .build();
+          expect(tx.timeBounds?.minTime).toBe(String(minTime));
+        }
+      });
+    });
+
     it("sets timebounds.maxTime when minTime already set", () => {
       const timebounds = {
         minTime: "1455287522",
@@ -1223,6 +1352,25 @@ describe("TransactionBuilder", () => {
           .setTimeout(0)
           .build();
       }).not.toThrow();
+    });
+  });
+
+  describe("build", () => {
+    it("throws for a transaction that cannot be encoded", () => {
+      const source = new Account(
+        "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+        "0",
+      );
+      const builder = new TransactionBuilder(source, {
+        fee: "100",
+        networkPassphrase: Networks.TESTNET,
+      }).setTimeout(TimeoutInfinite);
+      for (let i = 0; i < 101; i++) {
+        builder.addOperation(Operation.bumpSequence({ bumpTo: "1" }));
+      }
+
+      expect(() => builder.build()).toThrow(/exceeds maximum 100/);
+      expect(source.sequenceNumber()).toBe("0");
     });
   });
 
@@ -1406,6 +1554,17 @@ describe("TransactionBuilder", () => {
 
       expect(tx).toBeInstanceOf(Transaction);
       expect(tx.toXdr()).toBe(xdrStr);
+    });
+    it("does not copy an envelope decoded from a string", () => {
+      const xdrStr =
+        "AAAAAAW8Dk9idFR5Le+xi0/h/tU47bgC1YWjtPH1vIVO3BklAAAAZACoKlYAAAABAAAAAAAAAAEAAAALdmlhIGtleWJhc2UAAAAAAQAAAAAAAAAIAAAAAN7aGcXNPO36J1I8MR8S4QFhO79T5JGG2ZeS5Ka1m4mJAAAAAAAAAAFO3BklAAAAQP0ccCoeHdm3S7bOhMjXRMn3EbmETJ9glxpKUZjPSPIxpqZ7EkyTgl3FruieqpZd9LYOzdJrNik1GNBLhgTh/AU=";
+      const toXdr = vi.spyOn(xdr.TransactionEnvelope.prototype, "toXdr");
+      try {
+        TransactionBuilder.fromXdr(xdrStr, Networks.TESTNET);
+        expect(toXdr).not.toHaveBeenCalled();
+      } finally {
+        toXdr.mockRestore();
+      }
     });
   });
 
@@ -1789,7 +1948,71 @@ describe("TransactionBuilder.cloneFrom", () => {
     expect(cloneTx.fee).toBe("150");
   });
 
-  it("skips the resource fee subtraction when it would zero out the fee", () => {
+  it("uses an inclusion fee of 0 when the resource fee equals the fee", () => {
+    const tx = new TransactionBuilder(source, {
+      fee: "0",
+      timebounds: { minTime: 0, maxTime: 0 },
+      networkPassphrase,
+    })
+      .addOperation(op)
+      .setSorobanData(new SorobanDataBuilder().setResourceFee("50000").build())
+      .build();
+    expect(tx.fee).toBe("50000");
+
+    expect(TransactionBuilder.cloneFrom(tx).baseFee).toBe("0");
+  });
+
+  it("falls back to BASE_FEE for a classic transaction with a fee of 0", () => {
+    const tx = new TransactionBuilder(source, {
+      fee: "0",
+      timebounds: { minTime: 0, maxTime: 0 },
+      networkPassphrase,
+    })
+      .addOperation(op)
+      .build();
+
+    expect(TransactionBuilder.cloneFrom(tx).baseFee).toBe(BASE_FEE);
+  });
+
+  describe("BASE_FEE fallback for a Soroban transaction", () => {
+    const sorobanTx = (fee: number, resourceFee: bigint, ops: number) => {
+      let builder = new TransactionBuilder(source, {
+        fee: "100",
+        timebounds: { minTime: 0, maxTime: 0 },
+        networkPassphrase,
+      });
+      for (let i = 0; i < ops; i++) {
+        builder = builder.addOperation(op);
+      }
+      return withFees(builder.build(), fee, resourceFee);
+    };
+
+    it("falls back when the resource fee exceeds a fee of 0", () => {
+      expect(TransactionBuilder.cloneFrom(sorobanTx(0, 5000n, 1)).baseFee).toBe(
+        BASE_FEE,
+      );
+    });
+
+    it("keeps 0 when the fee and the resource fee are both 0", () => {
+      expect(TransactionBuilder.cloneFrom(sorobanTx(0, 0n, 1)).baseFee).toBe(
+        "0",
+      );
+    });
+
+    it("falls back when the inclusion fee per operation rounds down to 0", () => {
+      expect(
+        TransactionBuilder.cloneFrom(sorobanTx(102, 100n, 3)).baseFee,
+      ).toBe(BASE_FEE);
+    });
+
+    it("subtracts the resource fee once when the remainder equals it", () => {
+      expect(
+        TransactionBuilder.cloneFrom(sorobanTx(200, 100n, 1)).baseFee,
+      ).toBe("100");
+    });
+  });
+
+  it("keeps the total fee when the resource fee exceeds it", () => {
     const tx = new TransactionBuilder(source, {
       fee: "150",
       timebounds: { minTime: 0, maxTime: 0 },
@@ -1799,30 +2022,9 @@ describe("TransactionBuilder.cloneFrom", () => {
       .setSorobanData(new SorobanDataBuilder().setResourceFee("50000").build())
       .build();
 
-    // simulate a malformed tx whose declared resource fee exceeds the total
-    // fee by building the envelope fresh with a fee (100) lower than the
-    // declared resource fee. Fields are readonly in the new XDR layer, so we
-    // reconstruct the envelope rather than mutating it post-build.
-    const baseV1 = expectVariant(tx.toEnvelope(), "envelopeTypeTx").v1;
-    const baseTxObj = baseV1.tx;
-    const malformedEnvelope = xdr.TransactionEnvelope.envelopeTypeTx(
-      new xdr.TransactionV1Envelope({
-        tx: new xdr.Transaction({
-          sourceAccount: baseTxObj.sourceAccount,
-          fee: 100,
-          seqNum: baseTxObj.seqNum,
-          cond: baseTxObj.cond,
-          memo: baseTxObj.memo,
-          operations: baseTxObj.operations,
-          ext: baseTxObj.ext,
-        }),
-        signatures: baseV1.signatures,
-      }),
-    );
-    const malformedTx = new Transaction(malformedEnvelope, networkPassphrase);
-
-    const builder = TransactionBuilder.cloneFrom(malformedTx);
-    // subtraction would go negative, so the full fee is used instead
+    // since protocol 23, a fee-bump inner tx may declare a resource fee
+    // above its total fee (100 here)
+    const builder = TransactionBuilder.cloneFrom(withFees(tx, 100));
     expect(builder.baseFee).toBe("100");
   });
 
@@ -2596,7 +2798,7 @@ describe("addSacTransferOperation with invalid destination", () => {
     }).not.toThrow();
   });
 
-  it("succeeds with a MuxedAccount source for native asset transfer", () => {
+  it("throws with a MuxedAccount source", () => {
     const muxedSource = MuxedAccount.fromAddress(
       StrKey.encodeMed25519PublicKey(
         concatUint8Arrays([
@@ -2613,11 +2815,126 @@ describe("addSacTransferOperation with invalid destination", () => {
         fee: "100",
         networkPassphrase,
         timebounds: { minTime: 0, maxTime: 0 },
-      })
-        .addSacTransferOperation(destKp.publicKey(), Asset.native(), "10000000")
-        .setTimeout(TimeoutInfinite)
+      }).addSacTransferOperation(
+        destKp.publicKey(),
+        Asset.native(),
+        "10000000",
+      );
+    }).toThrow(/muxed source account/);
+  });
+
+  describe("build() with a MuxedAccount source", () => {
+    const muxedSource = () =>
+      new MuxedAccount(new Account(source.accountId(), "0"), "42");
+    const builder = () =>
+      new TransactionBuilder(muxedSource(), {
+        fee: "100",
+        networkPassphrase,
+        timebounds: { minTime: 0, maxTime: 0 },
+      });
+
+    it("throws for an invokeHostFunction operation", () => {
+      expect(() =>
+        builder()
+          .addOperation(
+            Operation.invokeContractFunction({
+              contract:
+                "CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE",
+              function: "hello",
+              args: [],
+            }),
+          )
+          .build(),
+      ).toThrow(/muxed source account/);
+    });
+
+    it.each([
+      ["extendFootprintTtl", Operation.extendFootprintTtl({ extendTo: 100 })],
+      ["restoreFootprint", Operation.restoreFootprint({})],
+    ])("builds a %s operation", (_name, op) => {
+      const tx = builder()
+        .addOperation(op)
+        .setSorobanData(new SorobanDataBuilder().build())
         .build();
-    }).not.toThrow();
+      expect(tx.source).toBe(muxedSource().accountId());
+    });
+
+    it("builds a classic transaction", () => {
+      expect(() =>
+        builder().addOperation(Operation.inflation({})).build(),
+      ).not.toThrow();
+    });
+  });
+
+  describe("build() with an invalid invokeHostFunction transaction", () => {
+    const builder = () =>
+      new TransactionBuilder(new Account(source.accountId(), "0"), {
+        fee: "100",
+        networkPassphrase,
+        timebounds: { minTime: 0, maxTime: 0 },
+      });
+    const invoke = (opSource?: string) =>
+      Operation.invokeContractFunction({
+        contract: "CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE",
+        function: "hello",
+        args: [],
+        ...(opSource && { source: opSource }),
+      });
+    const muxedAddress = new MuxedAccount(
+      new Account(source.accountId(), "0"),
+      "42",
+    ).accountId();
+
+    it("throws for a muxed operation source", () => {
+      expect(() =>
+        builder().addOperation(invoke(muxedAddress)).build(),
+      ).toThrow(
+        /invokeHostFunction operations cannot use a muxed source account/,
+      );
+    });
+
+    it("builds with a G operation source", () => {
+      expect(() =>
+        builder().addOperation(invoke(source.accountId())).build(),
+      ).not.toThrow();
+    });
+
+    it.each([
+      ["text", Memo.text("x")],
+      ["id", Memo.id("1")],
+    ])("throws for a %s memo", (_name, memo) => {
+      expect(() =>
+        builder().addOperation(invoke()).addMemo(memo).build(),
+      ).toThrow(/cannot have a memo/);
+    });
+
+    it.each([
+      [
+        "extendFootprintTtl",
+        Operation.extendFootprintTtl({ extendTo: 100, source: muxedAddress }),
+      ],
+      [
+        "restoreFootprint",
+        Operation.restoreFootprint({ source: muxedAddress }),
+      ],
+    ])("builds a %s with a memo and muxed operation source", (_name, op) => {
+      const tx = builder()
+        .addOperation(op)
+        .setSorobanData(new SorobanDataBuilder().build())
+        .addMemo(Memo.text("x"))
+        .build();
+      expect(tx.memo.type).toBe("text");
+      expect(tx.operations[0]?.source).toBe(muxedAddress);
+    });
+
+    it("builds a classic transaction with a memo and muxed operation source", () => {
+      expect(() =>
+        builder()
+          .addOperation(Operation.inflation({ source: muxedAddress }))
+          .addMemo(Memo.text("x"))
+          .build(),
+      ).not.toThrow();
+    });
   });
 });
 
@@ -2653,5 +2970,124 @@ describe("fee overflow protection", () => {
         .addOperation(Operation.inflation({}))
         .build();
     }).not.toThrow();
+  });
+});
+
+describe("resource fee bounds", () => {
+  const networkPassphrase = Networks.TESTNET;
+  const source = new Account(
+    "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+    "0",
+  );
+  const op = Operation.payment({
+    destination: "GDJJRRMBK4IWLEPJGIE6SXD2LP7REGZODU7WDC3I2D6MR37F4XSHBKX2",
+    asset: Asset.native(),
+    amount: "100",
+  });
+  const maxResourceFee = 2n ** 50n;
+
+  function sorobanBuilder(resourceFee: bigint) {
+    return new TransactionBuilder(source, {
+      fee: "100",
+      timebounds: { minTime: 0, maxTime: 0 },
+      networkPassphrase,
+    })
+      .addOperation(op)
+      .setSorobanData(
+        new SorobanDataBuilder().setResourceFee(resourceFee).build(),
+      );
+  }
+
+  // build() rejects out-of-range values, so rebuild the envelope, as a
+  // decoded transaction arrives
+  const decodedSorobanTx = (fee: number, resourceFee: bigint) =>
+    withFees(sorobanBuilder(0n).build(), fee, resourceFee);
+
+  describe("build()", () => {
+    it("rejects a negative resource fee", () => {
+      expect(() => sorobanBuilder(-1n).build()).toThrow(
+        /Invalid resourceFee -1/,
+      );
+    });
+
+    it("keeps the uint32 error for a resource fee above 2^50", () => {
+      expect(() => sorobanBuilder(maxResourceFee + 1n).build()).toThrow(
+        /exceeds the maximum uint32 value/,
+      );
+    });
+
+    it("accepts a resource fee of 0", () => {
+      expect(sorobanBuilder(0n).build().fee).toBe("100");
+    });
+  });
+
+  describe("cloneFrom()", () => {
+    it("rejects a negative resource fee", () => {
+      expect(() =>
+        TransactionBuilder.cloneFrom(decodedSorobanTx(500, -500n)),
+      ).toThrow(/Invalid resourceFee -500/);
+    });
+
+    it("rejects a resource fee above 2^50", () => {
+      expect(() =>
+        TransactionBuilder.cloneFrom(
+          decodedSorobanTx(100, maxResourceFee + 1n),
+        ),
+      ).toThrow(/Invalid resourceFee 1125899906842625/);
+    });
+
+    it("accepts a resource fee of 2^50", () => {
+      expect(
+        TransactionBuilder.cloneFrom(decodedSorobanTx(100, maxResourceFee))
+          .baseFee,
+      ).toBe("100");
+    });
+  });
+
+  describe("buildFeeBumpTransaction()", () => {
+    const feeSource = Keypair.random();
+
+    it("rejects a negative inner resource fee", () => {
+      expect(() =>
+        TransactionBuilder.buildFeeBumpTransaction(
+          feeSource,
+          "100",
+          decodedSorobanTx(500, -500n),
+          networkPassphrase,
+        ),
+      ).toThrow(/Invalid resourceFee -500/);
+    });
+
+    it("rejects an inner resource fee above 2^50", () => {
+      expect(() =>
+        TransactionBuilder.buildFeeBumpTransaction(
+          feeSource,
+          "100",
+          decodedSorobanTx(100, maxResourceFee + 1n),
+          networkPassphrase,
+        ),
+      ).toThrow(/Invalid resourceFee 1125899906842625/);
+    });
+
+    it("accepts an inner resource fee above the inner fee", () => {
+      const feeBump = TransactionBuilder.buildFeeBumpTransaction(
+        feeSource,
+        "100",
+        decodedSorobanTx(100, 50000n),
+        networkPassphrase,
+      );
+      // 100 * (1 op + 1) + 50000
+      expect(feeBump.fee).toBe("50200");
+    });
+
+    it("accepts an inner resource fee of 2^50", () => {
+      const feeBump = TransactionBuilder.buildFeeBumpTransaction(
+        feeSource,
+        "100",
+        decodedSorobanTx(100, maxResourceFee),
+        networkPassphrase,
+      );
+      expect(feeBump.fee).toBe((maxResourceFee + 200n).toString());
+    });
   });
 });

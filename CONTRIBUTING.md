@@ -73,31 +73,8 @@ When you do open a pull request:
 
 ## Releasing
 
-Releases publish to npm via the
-[`npm publish`](.github/workflows/npm_publish.yml) GitHub Actions workflow,
-which fires on `release.published`. The workflow runs `pnpm run preversion`
-(clean, format, build, test) and publishes with OIDC trusted publishing — no
-manual npm token needed.
-
-To cut a release:
-
-1. **Update [CHANGELOG.md](CHANGELOG.md):** move entries under `## Unreleased`
-   into a new versioned section. Heading format:
-   `## [vX.Y.Z](https://github.com/stellar/js-stellar-sdk/compare/v<previous>...v<new>)`.
-2. **Bump `"version"` in [package.json](package.json)** per
-   [semver](https://semver.org/): patch for fixes, minor for additions, major
-   for breaking changes.
-3. **Run `pnpm install`** so [pnpm-lock.yaml](pnpm-lock.yaml) picks up the new
-   version.
-4. **Open a release PR** with the changelog and version bump.
-5. **After it merges,** draft a GitHub release at
-   <https://github.com/stellar/js-stellar-sdk/releases/new> with tag `vX.Y.Z`
-   targeting `main`. Paste the new changelog section into the release notes.
-   Publishing the release triggers
-   [`npm_publish.yml`](.github/workflows/npm_publish.yml).
-
-If the publish workflow fails, fix the issue and re-run via `workflow_dispatch`
-from the Actions tab — no need to cut a new tag.
+Maintainers cut releases. The steps for stable, prerelease and maintenance-line
+releases are in [RELEASING.md](RELEASING.md).
 
 ## Documentation
 
@@ -105,9 +82,9 @@ The docs system has four parts:
 
 1. **TSDoc comments in `src/`** — the source of truth for API reference. Edited
    inline alongside code.
-2. **Markdown guides in `docs/guides/`** — task-oriented prose, hand-written.
-   Guides contain no code blocks for tested examples; they reference snippets
-   with `<!-- snippet: file.ts#region -->` markers.
+2. **Markdown guides in `docs/guides/` and `docs/migration/`** — hand-written
+   prose. Guides in `docs/guides/` contain no code blocks for tested examples;
+   they reference snippets with `<!-- snippet: file.ts#region -->` markers.
 3. **Guide snippets in `examples/guides/`** — runnable TypeScript scripts that
    are the single source for every code block in the guides. They are
    typechecked against `src/` and executed in CI, so an SDK change that breaks a
@@ -136,9 +113,15 @@ pipeline, do not introduce platform-specific syntax in the generated output:
   `:::caution`).
 - Frontmatter limited to the universal `title` / `description` convention. Avoid
   platform-private fields.
-- Cross-references between pages emitted as relative markdown links
-  (`./other-bucket.md#anchor`), never absolute URLs that bake in any one
-  platform's routing.
+- Cross-references between pages written as root-absolute, base-agnostic paths:
+  `/guides/<slug>/#<anchor>`, `/migration/<slug>/#<anchor>`,
+  `/reference/<slug>/#<anchor>`, or `/` for the home page. Same-page links stay
+  as `#<anchor>`. Never write the deploy base (`/js-stellar-sdk`), a `.md`
+  extension, or a full `https://` URL — the base is added at build time from
+  `config/site.ts`, which is what keeps the paths portable. Relative `.md` links
+  break on the rendered site, because Astro does not rewrite them, and
+  `pnpm docs:llms` fails the build on them. See `scripts/doc-links.ts` for the
+  resolution rules.
 
 Renderer-specific configuration belongs in `astro.config.mjs` and
 `src/content.config.ts`, not in the markdown.
@@ -156,6 +139,7 @@ one hop away in `examples/guides/`.
   markers).
 - `examples/guides/*.ts` — tested guide snippets (authored; single source for
   guide code blocks).
+- `docs/migration/*.md` — version-migration guides (authored).
 - `.docs-build/` — snippet-expanded mirror of `docs/` that the site builds from
   (generated; gitignored; do not edit).
 - `docs/reference/*.md` — API reference (generated; do not edit).
@@ -179,13 +163,13 @@ Don't add new TSDoc tags to influence frontmatter — the generator handles it.
 
 ### Build commands
 
-| Command                    | Purpose                                             |
-| -------------------------- | --------------------------------------------------- |
-| `pnpm docs:snippets:check` | Validate snippet markers, typecheck guide snippets. |
-| `pnpm docs:reference`      | Regenerate API reference markdown from TSDoc.       |
-| `pnpm docs:llms`           | Regenerate site-root `llms.txt` bundles.            |
-| `pnpm docs:site`           | Build the static Starlight site to `dist/site/`.    |
-| `pnpm docs`                | Run all of the above in order.                      |
+| Command                    | Purpose                                                                  |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `pnpm docs:snippets:check` | Validate snippet markers, typecheck guide snippets.                      |
+| `pnpm docs:reference`      | Regenerate API reference markdown from TSDoc.                            |
+| `pnpm docs:llms`           | Regenerate site-root `llms.txt` bundles.                                 |
+| `pnpm docs:site`           | Build the Starlight site to `dist/site/`, then check its sidebar groups. |
+| `pnpm docs`                | Run all of the above in order.                                           |
 
 ### Local preview
 
@@ -209,6 +193,13 @@ Don't add new TSDoc tags to influence frontmatter — the generator handles it.
    [examples/guides/README.md](examples/guides/README.md).
 3. The sidebar picks up the new file automatically — no config change needed.
 
+### Moving or renaming a page
+
+A page URL comes from its file path under `docs/`, lowercased and without `.md`,
+or from `BUCKET_TO_SLUG` in `scripts/build-docs.ts` for reference pages. When
+you move or rename a page, add its old URL path to `redirects` in
+`astro.config.mjs` so that external links to the old URL keep working.
+
 ### Images
 
 - Astro's `<Image>` component for raster images. It emits WebP/AVIF and a
@@ -219,8 +210,9 @@ Don't add new TSDoc tags to influence frontmatter — the generator handles it.
 ### `llms.txt` and `llms-full.txt`
 
 - `llms.txt` is the LLM sitemap: project H1, blockquote tagline, version
-  metadata, and per-area `## Guides` / `## Reference` / `## Other` sections with
-  link lists to every published doc page.
+  metadata, and per-area `## Guides` / `## Migration` / `## Reference` /
+  `## Other` sections with link lists to every published doc page. The sections
+  mirror the top-level folders under `docs/` that the pipeline picks up.
 - `llms-full.txt` concatenates the full content of every doc page into one
   bundle for AI-agent ingestion.
 

@@ -45,6 +45,7 @@ import {
 
 import { Transaction } from "./transaction.js";
 import { FeeBumpTransaction } from "./fee_bump_transaction.js";
+import { markSdkOwned } from "./transaction_base.js";
 import { SorobanDataBuilder } from "./sorobandata_builder.js";
 
 import { StrKey } from "./strkey.js";
@@ -57,13 +58,22 @@ import { Address } from "./address.js";
 import { Keypair } from "./keypair.js";
 
 const UINT32_MAX = 4294967295; // 2^32 - 1
+// stellar-core's `MAX_RESOURCE_FEE`; it rejects a resourceFee outside [0, 2^50]
+const MAX_RESOURCE_FEE = 2n ** 50n;
+
+function checkResourceFee(resourceFee: bigint): void {
+  if (resourceFee < 0n || resourceFee > MAX_RESOURCE_FEE) {
+    throw new Error(
+      `Invalid resourceFee ${resourceFee}: must be between 0 and ${MAX_RESOURCE_FEE}`,
+    );
+  }
+}
 
 /**
- * Minimum base fee for transactions. If this fee is below the network
- * minimum, the transaction will fail. The more operations in the
- * transaction, the greater the required fee. Use
- * `Horizon.Server.fetchBaseFee()` to get an accurate value of minimum
- * transaction fee on the network.
+ * The network's minimum per-operation fee, in stroops. It is a floor, not a
+ * recommended fee: a transaction bidding only this gets outbid when the network
+ * is busy. Base your `fee` on recent fee stats (`Horizon.Server.feeStats()` or
+ * `rpc.Server.getFeeStats()`), capped at what you're willing to pay.
  *
  * @see [Fees](https://developers.stellar.org/docs/glossary/fees/)
  */
@@ -133,35 +143,34 @@ export interface TransactionBuilderOptions {
 }
 
 /**
- * <p>Transaction builder helps constructs a new `{@link Transaction}` using the
+ * Transaction builder helps constructs a new `{@link Transaction}` using the
  * given {@link Account} as the transaction's "source account". The transaction
  * will use the current sequence number of the given account as its sequence
  * number and increment the given account's sequence number by one. The given
  * source account must include a private key for signing the transaction or an
- * error will be thrown.</p>
+ * error will be thrown.
  *
- * <p>Operations can be added to the transaction via their corresponding builder
+ * Operations can be added to the transaction via their corresponding builder
  * methods, and each returns the TransactionBuilder object so they can be
  * chained together. After adding the desired operations, call the `build()`
  * method on the `TransactionBuilder` to return a fully constructed
  * {@link Transaction} that can be signed. The returned transaction will contain the
  * sequence number of the source account and include the signature from the
- * source account.</p>
+ * source account.
  *
- * <p><strong>Be careful about unsubmitted transactions!</strong> When you build
+ * **Be careful about unsubmitted transactions!** When you build
  * a transaction, `stellar-sdk` automatically increments the source account's
  * sequence number. If you end up not submitting this transaction and submitting
  * another one instead, it'll fail due to the sequence number being wrong. So if
  * you decide not to use a built transaction, make sure to update the source
- * account's sequence number with
- * [Server.loadAccount](https://stellar.github.io/js-stellar-sdk/Server.html#loadAccount)
- * before creating another transaction.</p>
+ * account's sequence number with {@link Horizon.Server.loadAccount} before
+ * creating another transaction.
  *
- * <p>The following code example creates a new transaction with {@link
+ * The following code example creates a new transaction with {@link
  * Operation.createAccount} and {@link Operation.payment} operations. The
  * Transaction's source account first funds `destinationA`, then sends a payment
  * to `destinationB`. The built transaction is then signed by
- * `sourceKeypair`.</p>
+ * `sourceKeypair`.
  *
  * ```
  * var transaction = new TransactionBuilder(source, { fee, networkPassphrase: Networks.TESTNET })
@@ -309,6 +318,8 @@ export class TransactionBuilder {
    *    as needed, instead..
    *
    * **TODO:** This cannot clone {@link FeeBumpTransaction}s, yet.
+   *
+   * @throws If the transaction's `resourceFee` is below 0 or above 2^50.
    */
   static cloneFrom(
     tx: Transaction,
@@ -348,10 +359,14 @@ export class TransactionBuilder {
       sorobanData = ext.type === "sorobanData" ? ext.value : undefined;
     }
     let totalFee = parseInt(tx.fee, 10);
+    let zeroInclusionFee = false;
     if (sorobanData) {
-      const resourceFee = Number(sorobanData.resourceFee.toString());
-      // only subtract if it leaves a positive inclusion fee: a malformed tx
-      // can declare a resource fee that eats the entire fee (or more)
+      checkResourceFee(sorobanData.resourceFee);
+      const resourceFee = Number(sorobanData.resourceFee);
+      // compare before subtracting: the remainder can equal the resource fee
+      zeroInclusionFee = totalFee === resourceFee;
+      // only subtract if it leaves a positive inclusion fee: a protocol 23+
+      // fee-bump inner tx can declare a resource fee above its total fee
       if (totalFee - resourceFee > 0) {
         totalFee -= resourceFee;
       }
@@ -362,7 +377,7 @@ export class TransactionBuilder {
     const unscaledFee = Math.floor(totalFee / tx.operations.length);
 
     const builderOpts: TransactionBuilderOptions = {
-      fee: (unscaledFee || BASE_FEE).toString(),
+      fee: (zeroInclusionFee ? 0 : unscaledFee || BASE_FEE).toString(),
       memo: tx.memo,
       networkPassphrase: tx.networkPassphrase,
     };
@@ -471,7 +486,8 @@ export class TransactionBuilder {
    *
    * @param timeoutSeconds - Number of seconds the transaction is good.
    *     Can't be negative. If the value is {@link TimeoutInfinite}, the
-   *     transaction is good indefinitely.
+   *     transaction is good indefinitely. An existing `minTime` is kept in
+   *     both cases, and a timeout that ends before it throws.
    *
    * @see {@link TimeoutInfinite}
    * @see https://developers.stellar.org/docs/tutorials/handling-errors/
@@ -487,22 +503,20 @@ export class TransactionBuilder {
       throw new Error("timeout cannot be negative");
     }
 
+    // Both branches keep an existing minTime: a timeout sets only maxTime.
+    const minTime = this.timebounds?.minTime ?? 0;
+
     if (timeoutSeconds > 0) {
       const timeoutTimestamp = Math.floor(Date.now() / 1000) + timeoutSeconds;
-
-      if (this.timebounds === null) {
-        this.timebounds = { minTime: 0, maxTime: timeoutTimestamp };
-      } else {
-        this.timebounds = {
-          minTime: this.timebounds.minTime ?? 0,
-          maxTime: timeoutTimestamp,
-        };
+      const minSeconds = toEpochSeconds(minTime) ?? 0;
+      if (minSeconds > timeoutTimestamp) {
+        throw new Error(
+          `timeout ends before min_time (${timeoutTimestamp} < ${minSeconds})`,
+        );
       }
+      this.timebounds = { minTime, maxTime: timeoutTimestamp };
     } else {
-      this.timebounds = {
-        minTime: 0,
-        maxTime: 0,
-      };
+      this.timebounds = { minTime, maxTime: 0 };
     }
 
     return this;
@@ -746,10 +760,12 @@ export class TransactionBuilder {
    * This method removes the need for simulation by handling the creation of the
    * appropriate authorization entries and ledger footprint for the transfer operation.
    *
-   * @param destination - the address of the recipient of the SAC transfer (should be a valid Stellar address or contract ID)
+   * @param destination - the address of the recipient of the SAC transfer (a G, M, C or W address)
    * @param asset - the SAC asset to be transferred
    * @param amount - the amount of tokens to be transferred in 7 decimals. IE 1 token with 7 decimals of precision would be represented as "1_0000000"
    * @param sorobanFees - optional Soroban fees for the transaction to override the default fees used
+   *
+   * @throws If the builder's source is a muxed (`M...`) account.
    */
   addSacTransferOperation(
     destination: string,
@@ -757,6 +773,8 @@ export class TransactionBuilder {
     amount: bigint | string,
     sorobanFees?: SorobanFees,
   ): TransactionBuilder {
+    this.assertSorobanSourceNotMuxed();
+
     if (BigInt(amount) <= 0n) {
       throw new Error("Amount must be a positive integer");
     } else if (BigInt(amount) > Int64.MAX_VALUE) {
@@ -790,7 +808,9 @@ export class TransactionBuilder {
       }
     }
 
-    const isDestinationContract = StrKey.isValidContract(destination);
+    const isDestinationContract =
+      StrKey.isValidContract(destination) ||
+      StrKey.isValidMuxedContract(destination);
     if (!isDestinationContract) {
       if (
         !StrKey.isValidEd25519PublicKey(destination) &&
@@ -802,15 +822,13 @@ export class TransactionBuilder {
       }
     }
 
-    // Resolve M... muxed addresses to their underlying G... address for
-    // ledger key construction (Keypair.fromPublicKey only accepts G... keys).
-    const destinationBaseAddress = isDestinationContract
-      ? destination
-      : extractBaseAddress(destination);
+    // Resolve M... and W... muxed addresses to their underlying G... or C...
+    // address for ledger key construction: balances are held by the base
+    // address, and the mux ID only appears in the transfer event.
+    const destinationBaseAddress = extractBaseAddress(destination);
+    const source = this.source.accountId();
 
-    if (
-      destinationBaseAddress === extractBaseAddress(this.source.accountId())
-    ) {
+    if (destinationBaseAddress === source) {
       throw new Error("Destination cannot be the same as the source account.");
     }
 
@@ -822,8 +840,6 @@ export class TransactionBuilder {
 
     const contractId = asset.contractId(this.networkPassphrase);
     const functionName = "transfer";
-    const source = this.source.accountId();
-    const sourceBaseAddress = extractBaseAddress(source);
     const args = [
       nativeToScVal(source, { type: "address" }),
       nativeToScVal(destination, { type: "address" }),
@@ -867,7 +883,7 @@ export class TransactionBuilder {
             contract: Address.fromString(contractId).toScAddress(),
             key: ScVal.scvVec([
               nativeToScVal("Balance", { type: "symbol" }),
-              nativeToScVal(destination, { type: "address" }),
+              nativeToScVal(destinationBaseAddress, { type: "address" }),
             ]),
             durability: ContractDataDurability.persistent,
           }),
@@ -917,15 +933,15 @@ export class TransactionBuilder {
       footprint.readWrite.push(
         LedgerKey.account(
           new LedgerKeyAccount({
-            accountId: Keypair.fromPublicKey(sourceBaseAddress).xdrPublicKey(),
+            accountId: Keypair.fromPublicKey(source).xdrPublicKey(),
           }),
         ),
       );
-    } else if (asset.getIssuer() !== sourceBaseAddress) {
+    } else if (asset.getIssuer() !== source) {
       footprint.readWrite.push(
         LedgerKey.trustline(
           new LedgerKeyTrustLine({
-            accountId: Keypair.fromPublicKey(sourceBaseAddress).xdrPublicKey(),
+            accountId: Keypair.fromPublicKey(source).xdrPublicKey(),
             asset: asset.toTrustLineXdrObject(),
           }),
         ),
@@ -967,11 +983,47 @@ export class TransactionBuilder {
     return this.addOperation(operation);
   }
 
+  // Core rejects an invokeHostFunction transaction with a muxed source
+  // account. extendFootprintTtl and restoreFootprint are not restricted.
+  private assertSorobanSourceNotMuxed(): void {
+    if (StrKey.isValidMed25519PublicKey(this.source.accountId())) {
+      throw new Error(
+        "invokeHostFunction transactions cannot use a muxed source account; use the base account",
+      );
+    }
+  }
+
+  // Core also rejects a muxed operation source and a memo.
+  private assertValidInvokeHostFunction(): void {
+    this.assertSorobanSourceNotMuxed();
+    if (
+      this.operations.some(
+        (op) => op.sourceAccount?.type === "keyTypeMuxedEd25519",
+      )
+    ) {
+      throw new Error(
+        "invokeHostFunction operations cannot use a muxed source account; use the base account",
+      );
+    }
+    if (this.memo.type !== "none") {
+      throw new Error("invokeHostFunction transactions cannot have a memo");
+    }
+  }
+
   /**
    * Builds the transaction and increments the source account's sequence
    * number by 1.
+   *
+   * @throws If an `invokeHostFunction` transaction has a muxed (`M...`) source
+   *    account, on the transaction or an operation, or has a memo. Also if the
+   *    Soroban data's `resourceFee` is below 0, or if the total fee is above
+   *    the uint32 maximum.
    */
   build(): Transaction {
+    if (this.operations.some((op) => op.body.type === "invokeHostFunction")) {
+      this.assertValidInvokeHostFunction();
+    }
+
     const sequenceNumber = new BigNumber(this.source.sequenceNumber()).plus(1);
     const fee = new BigNumber(this.baseFee)
       .times(this.operations.length)
@@ -1083,6 +1135,8 @@ export class TransactionBuilder {
             `Got ${attrs.fee}.`,
         );
       }
+      // after the uint32 check, so a value above 2^50 keeps that error
+      checkResourceFee(this.sorobanData.resourceFee);
     } else {
       attrs.ext = TransactionExt.v0();
     }
@@ -1142,6 +1196,8 @@ export class TransactionBuilder {
    *
    * Your fee-bump amount should be `>= 10x` the original fee.
    * @see  https://developers.stellar.org/docs/glossary/fee-bumps/#replace-by-fee
+   *
+   * @throws If the inner transaction's `resourceFee` is below 0 or above 2^50.
    */
   static buildFeeBumpTransaction(
     feeSource: Keypair | string,
@@ -1161,7 +1217,10 @@ export class TransactionBuilder {
       case "envelopeTypeTx": {
         const ext = env.value.tx.ext;
         const sorobanData = ext.type === "sorobanData" ? ext.value : undefined;
-        resourceFee = new BigNumber(sorobanData?.resourceFee.toString() ?? 0);
+        if (sorobanData) {
+          checkResourceFee(sorobanData.resourceFee);
+          resourceFee = new BigNumber(sorobanData.resourceFee.toString());
+        }
 
         break;
       }
@@ -1261,7 +1320,7 @@ export class TransactionBuilder {
     networkPassphrase: string,
   ): FeeBumpTransaction | Transaction {
     if (typeof envelope === "string") {
-      envelope = TransactionEnvelope.fromXdr(envelope, "base64");
+      envelope = markSdkOwned(TransactionEnvelope.fromXdr(envelope, "base64"));
     }
 
     if (envelope.type === "envelopeTypeTxFeeBump") {

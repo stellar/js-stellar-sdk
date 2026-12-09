@@ -8,5 +8,23 @@ export {
   LinearSleepStrategy,
   Durability,
 } from "./server.js";
-export { parseRawSimulation, parseRawEvents } from "./parsers.js";
+export {
+  parseRawSimulation,
+  parseRawEvents,
+  parseRawQueryEvents,
+} from "./parsers.js";
 export * from "./transaction.js";
+export { inspectChargedFees } from "./fees.js";
+export type { ChargedFees, ChargedFeesInput } from "./fees.js";
+export { inspectDiagnosticEvents } from "./diagnostics.js";
+export { preflightPayment } from "./payment_preflight.js";
+export type {
+  PaymentPreflightRequest,
+  PaymentPreflightResult,
+  PaymentPreflightIssue,
+  PaymentPreflightIssueCode,
+} from "./payment_preflight.js";
+export type {
+  DiagnosticEventInfo,
+  DiagnosticEventsInput,
+} from "./diagnostics.js";

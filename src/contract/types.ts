@@ -1,6 +1,7 @@
 /* disable PascalCase naming convention, to avoid breaking change */
 
 import { Transaction } from "../base/index.js";
+import type { Config } from "../config.js";
 import type { SentTransaction } from "./sent_transaction.js";
 import type { Client } from "./client.js";
 import type { SignAuthEntryLike, SignTransactionLike } from "./signer.js";
@@ -170,7 +171,8 @@ export type ClientOptions = {
   rpcUrl: string;
   /**
    * If true, will allow HTTP requests to the RPC. If false, will
-   * only allow HTTPS requests.
+   * only allow HTTPS requests. When unset, the global {@link Config} flag
+   * applies.
    * @defaultValue false
    */
   allowHttp?: boolean;
@@ -196,7 +198,18 @@ export type ClientOptions = {
   errorTypes?: Record<number, { message: string }>;
   /**
    * The Server instance to use for RPC calls. If not provided, one will be
-   * created automatically from `rpcUrl` and `serverOptions`.
+   * created automatically from `rpcUrl`, `allowHttp` and `headers`. Pass your
+   * own Server to set other {@link Server.Options}, such as `timeout`.
+   *
+   * @example
+   * ```ts
+   * const client = await contract.Client.from({
+   *   contractId,
+   *   networkPassphrase,
+   *   rpcUrl,
+   *   server: new rpc.Server(rpcUrl, { timeout: 30_000 }),
+   * });
+   * ```
    */
   server?: Server;
 };
@@ -206,7 +219,8 @@ export type ClientOptions = {
  */
 export type MethodOptions = {
   /**
-   * The fee to pay for the transaction.
+   * The max inclusion fee per operation, in stroops. Simulation adds the
+   * resource fee on top. The default is `BASE_FEE`, the network minimum.
    * @defaultValue 100
    */
   fee?: string;

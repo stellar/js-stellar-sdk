@@ -11,6 +11,7 @@ import {
   nativeToScVal,
   scValToNative,
 } from "../base/index.js";
+import { assertNotMuxed } from "../base/address.js";
 
 import {
   concatUint8Arrays,
@@ -19,7 +20,6 @@ import {
 } from "uint8array-extras";
 import { base64ToUint8Array } from "../base/util/base64.js";
 import type { TransactionBuilder } from "../base/index.js";
-import type { Config } from "../config.js";
 import { createHttpClient } from "./axios.js";
 import type { Api as FriendbotApi } from "../friendbot/index.js";
 import * as jsonrpc from "./jsonrpc.js";
@@ -30,12 +30,16 @@ import {
   parseRawSimulation,
   parseRawLedgerEntries,
   parseRawEvents,
+  parseRawQueryEvents,
   parseRawTransactions,
   parseTransactionInfo,
   parseRawLedger,
   parseRawLatestLedger,
 } from "./parsers.js";
 import { Utils } from "../utils.js";
+import type { Config } from "../config.js";
+import { assertSecureUrl } from "../utils/url.js";
+import { clientMethodNames } from "../bindings/utils.js";
 import type { HttpClient } from "../http-client/index.js";
 import {
   AccountEntry,
@@ -98,19 +102,146 @@ export namespace RpcServer {
   }
 
   /**
+   * Simulation options for {@link rpc.Server.prepareTransaction}. Each field
+   * has the same meaning as the parameter of the same name on
+   * {@link rpc.Server.simulateTransaction}.
+   */
+  export interface PrepareTransactionOptions {
+    /** Additional resources to add to the simulated ones. A leeway raises the resource fee. */
+    addlResources?: ResourceLeeway;
+    /** The auth mode for the simulation. RPC picks one when it is not set. */
+    authMode?: Api.SimulationAuthMode;
+    /** Whether simulation records v2 address credentials (CAP-71). Default: `true`. Deprecated, see {@link rpc.Server.simulateTransaction}. */
+    useUpgradedAuth?: boolean;
+  }
+
+  /**
    * Options for configuring connections to RPC servers.
    */
   export interface Options {
-    /** Allow connecting to http servers, default: `false`. This must be set to false in production deployments! */
+    /** Allow connecting to http servers, default: `false`. This must be set to false in production deployments! You can also use {@link Config} class to set this globally. */
     allowHttp?: boolean;
-    /** Allow a timeout, default: 0. Allows user to avoid nasty lag. */
+    /** Timeout for each request, in whole milliseconds, at most 2147483647. `0` or unset means no limit. */
     timeout?: number;
-    /** Additional headers that should be added to any requests to the RPC server. */
+    /** Additional headers that should be added to any requests to the RPC server. A redirect to another origin can receive these headers. In the Fetch build, set `maxRedirects` on `server.httpClient.defaults` to strip them in Node, or `maxRedirects: 0` to refuse redirects. */
     headers?: Record<string, string>;
   }
 }
 
 const DEFAULT_GET_TRANSACTION_TIMEOUT: number = 30;
+
+// Node's timers overflow above this and fire at once, so a larger request
+// timeout would end every request almost immediately.
+export const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+// "Set" means neither undefined nor null.
+function isSet(value: unknown): boolean {
+  return value !== undefined && value !== null;
+}
+
+// The server decodes ledgers as uint32 and limit as uint.
+function encodeQueryEventsNumber(
+  name: string,
+  value: unknown,
+  max: number = Number.MAX_SAFE_INTEGER,
+): number {
+  if (
+    !Number.isInteger(value) ||
+    (value as number) < 0 ||
+    (value as number) > max
+  ) {
+    throw new TypeError(
+      `queryEvents ${name} must be an integer from 0 to ${max}`,
+    );
+  }
+  return value as number;
+}
+
+function encodeQueryEventsTopic(name: string, topic: unknown): string {
+  if (topic === "*") {
+    throw new TypeError(
+      `queryEvents filter ${name} cannot be "*"; omit it to match any value`,
+    );
+  }
+  if (typeof topic === "string") {
+    return topic;
+  }
+  // Duck-typed: the built package has several ScVal copies, so `instanceof`
+  // would reject an ScVal from another copy.
+  if (
+    typeof topic === "object" &&
+    topic !== null &&
+    typeof (topic as { toXdr?: unknown }).toXdr === "function"
+  ) {
+    return (topic as { toXdr(format: "base64"): string }).toXdr("base64");
+  }
+  throw new TypeError(
+    `queryEvents filter ${name} must be a base64 string or an ScVal`,
+  );
+}
+
+function encodeQueryEventsFilter(filter: unknown): Api.RawQueryEventsFilter {
+  if (typeof filter !== "object" || filter === null) {
+    throw new TypeError("queryEvents filter must be an object");
+  }
+  const f = filter as Api.QueryEventsFilter;
+  const out: Api.RawQueryEventsFilter = {};
+  if (isSet(f.type) && f.type !== ("" as unknown)) {
+    out.type = f.type;
+  }
+  if (isSet(f.contractId) && f.contractId !== "") {
+    out.contractId = f.contractId;
+  }
+  for (const key of ["topic0", "topic1", "topic2", "topic3"] as const) {
+    if (isSet(f[key]) && f[key] !== "") {
+      out[key] = encodeQueryEventsTopic(key, f[key]);
+    }
+  }
+  return out;
+}
+
+function encodeQueryEventsRequest(
+  request: Api.QueryEventsRequest,
+): Api.RawQueryEventsRequest {
+  const r = request as Record<string, unknown>;
+  const rangeKeySet = ["minLedger", "maxLedger", "order", "filters"].some(
+    (key) => isSet(r[key]),
+  );
+  // A set cursor must be valid; an unset one is only allowed next to a range.
+  if (
+    "cursor" in r &&
+    (isSet(r.cursor) || !rangeKeySet) &&
+    (typeof r.cursor !== "string" || r.cursor === "")
+  ) {
+    throw new TypeError("queryEvents cursor must be a non-empty string");
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const key of ["minLedger", "maxLedger"] as const) {
+    if (isSet(r[key])) {
+      const value = encodeQueryEventsNumber(key, r[key], 2 ** 32 - 1);
+      if (value !== 0) {
+        out[key] = value;
+      }
+    }
+  }
+  if (isSet(r.order) && r.order !== "") {
+    out.order = r.order;
+  }
+  if (isSet(r.filters)) {
+    if (!Array.isArray(r.filters)) {
+      throw new TypeError("queryEvents filters must be an array");
+    }
+    out.filters = (r.filters as unknown[]).map(encodeQueryEventsFilter);
+  }
+  if (isSet(r.cursor)) {
+    out.cursor = r.cursor;
+  }
+  if (isSet(r.limit)) {
+    out.limit = encodeQueryEventsNumber("limit", r.limit);
+  }
+  return out as Api.RawQueryEventsRequest;
+}
 
 /// A strategy that will sleep 1 second each time
 
@@ -159,6 +290,24 @@ function findCreatedAccountSequenceInTransactionMeta(
   throw new Error("No account created in transaction");
 }
 
+function containsMuxedAddress(val: ScVal): boolean {
+  switch (val.type) {
+    case "scvAddress":
+      return (
+        val.value.type === "scAddressTypeMuxedAccount" ||
+        val.value.type === "scAddressTypeMuxedContract"
+      );
+    case "scvVec":
+      return (val.value ?? []).some(containsMuxedAddress);
+    case "scvMap":
+      return (val.value ?? []).some(
+        (e) => containsMuxedAddress(e.key) || containsMuxedAddress(e.val),
+      );
+    default:
+      return false;
+  }
+}
+
 /**
  * Best-effort, human-readable name for a contract spec type, e.g.
  * `scSpecTypeU32` becomes `U32` and `scSpecTypeAddress` becomes `Address`.
@@ -180,7 +329,9 @@ function contractSpecTypeName(td: ScSpecTypeDef): string {
  * @param opts - (optional) Options object
  *   - `allowHttp` (optional): Allows connecting to insecure http servers
  *    (default: `false`). This must be set to false in production deployments!
- *    You can also use {@link Config} class to set this globally.
+ *    When unset, the global {@link Config} flag applies.
+ *   - `timeout` (optional): Timeout for each request, in whole milliseconds,
+ *    at most 2147483647. `0` or unset means no limit.
  *   - `headers` (optional): Allows setting custom headers
  *
  * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods | API reference docs}
@@ -209,12 +360,21 @@ export class RpcServer {
      * RPC Server URL (ex. `http://localhost:8000/soroban/rpc`).
      */
     this.serverURL = new URL(serverURL);
-    this.httpClient = createHttpClient(opts.headers);
-    if (this.serverURL.protocol !== "https:" && !opts.allowHttp) {
+    const { timeout } = opts;
+    if (
+      timeout !== undefined &&
+      !(Number.isInteger(timeout) && timeout >= 0 && timeout <= MAX_TIMEOUT_MS)
+    ) {
       throw new Error(
-        "Cannot connect to insecure Soroban RPC server if `allowHttp` isn't set",
+        `timeout must be 0 or a whole number of milliseconds up to ${MAX_TIMEOUT_MS}, got ${String(timeout)}`,
       );
     }
+    this.httpClient = createHttpClient(opts.headers, timeout);
+    assertSecureUrl(
+      this.serverURL,
+      opts.allowHttp,
+      "Cannot connect to insecure Soroban RPC server if `allowHttp` isn't set",
+    );
   }
 
   /**
@@ -364,9 +524,8 @@ export class RpcServer {
       balanceId = ClaimableBalanceId.fromXdr(
         concatUint8Arrays([v, buffer.subarray(1)]),
       );
-    } else if (id.match(/[a-f0-9]{72}/i)) {
-      balanceId = ClaimableBalanceId.fromXdr(id, "hex");
-    } else if (id.match(/[a-f0-9]{64}/i)) {
+    } else if (id.match(/^[a-f0-9]{64,72}$/i)) {
+      // padStart restores a missing or partly removed version prefix
       balanceId = ClaimableBalanceId.fromXdr(id.padStart(72, "0"), "hex");
     } else {
       throw new TypeError(`expected 72-char hex ID or strkey, not ${id}`);
@@ -408,8 +567,8 @@ export class RpcServer {
    * @returns Resolves with balance entry details
    *    when available.
    *
-   * @throws If the supplied `address` is not a valid account or
-   *    contract strkey.
+   * @throws If the supplied `address` is not a valid account or contract
+   *    strkey, or is a muxed address (`M...` or `W...`).
    *
    * @example
    * ```ts
@@ -459,6 +618,8 @@ export class RpcServer {
     } else if (StrKey.isValidContract(addr)) {
       return this.getSACBalance(addr, asset, networkPassphrase);
     }
+    // Balances are held by the base address, never per mux ID.
+    assertNotMuxed(addr, "has no balance of its own; use its base address");
 
     throw new Error(`invalid address: ${address}`);
   }
@@ -504,6 +665,9 @@ export class RpcServer {
    *    or 'persistent' (the default), see {@link rpc.Durability}.
    * @returns The current data value
    *
+   * @throws If `contract` is a muxed address, or `key` contains a muxed
+   *    address (`M...` or `W...`).
+   *
    * **Warning:** If the data entry in question is a 'temporary' entry, it's
    * entirely possible that it has expired out of existence.
    *
@@ -529,6 +693,13 @@ export class RpcServer {
   ): Promise<Api.LedgerEntryResult> {
     // coalesce `contract` param variants to an ScAddress
     let scAddress: ScAddress;
+    // Muxed addresses can never own contract data.
+    if (typeof contract === "string" || contract instanceof Address) {
+      assertNotMuxed(
+        contract,
+        "cannot own contract data; use its base address",
+      );
+    }
     if (typeof contract === "string") {
       scAddress = new Contract(contract).address().toScAddress();
     } else if (contract instanceof Address) {
@@ -537,6 +708,13 @@ export class RpcServer {
       scAddress = contract.address().toScAddress();
     } else {
       throw new TypeError(`unknown contract type: ${contract}`);
+    }
+
+    // The host rejects muxed addresses anywhere in a storage key.
+    if (containsMuxedAddress(key)) {
+      throw new TypeError(
+        "contract data keys cannot contain muxed addresses (M... or W...)",
+      );
     }
 
     let xdrDurability: ContractDataDurability;
@@ -839,7 +1017,7 @@ export class RpcServer {
    * @param contractId - the contract to query (`C...`)
    * @param method - the contract method to call
    * @param args - named arguments for the method, keyed by parameter name
-   *    (omit for methods that take no arguments)
+   *    (omit, or pass `null`, for methods that take no arguments)
    * @param networkPassphrase - (optional) the network passphrase. If omitted, a
    *    request about network information will be made (see {@link getNetwork}).
    *    You can refer to {@link Networks} for a list of built-in passphrases,
@@ -868,7 +1046,7 @@ export class RpcServer {
   public async queryContract<T = any>(
     contractId: string,
     method: string,
-    args: Record<string, unknown> = {},
+    args: Record<string, unknown> | null = {},
     networkPassphrase?: string,
   ): Promise<{ result: T; isReadCall: boolean }> {
     const passphrase =
@@ -889,33 +1067,9 @@ export class RpcServer {
       server: this,
     });
 
-    // Validate against the contract spec (keyed by the real on-chain name)
-    // first, so a `method` that collides with a built-in `Client`/prototype
-    // member (e.g. `txFromJson`, `toString`) is rejected rather than silently
-    // invoking the wrong function.
-    const isContractMethod = client.spec
-      .funcs()
-      .some((fn) => fn.name.toString() === method);
-
-    // Methods are attached dynamically from the spec, so they aren't on the
-    // static `Client` type — hence the cast. The `Client` constructor attaches
-    // each method under a sanitized identifier (e.g. a contract method named
-    // `delete` becomes `delete_`), so resolve the key the same way; the method
-    // still invokes under its real on-chain name.
-    const { sanitizeIdentifier } = await import("../bindings/utils.js");
-    const invoke = (client as unknown as Record<string, unknown>)[
-      sanitizeIdentifier(method)
-    ];
-
-    if (!isContractMethod || typeof invoke !== "function") {
-      throw new TypeError(`Contract ${contractId} has no method '${method}'`);
-    }
-
-    // Awaiting builds + simulates the read-only call (`simulate` defaults to
-    // true); `.result` is the spec-decoded return value and `.isReadCall`
-    // reports whether this call wrote no state and needed no auth.
-    const assembled = await invoke(args);
-    return { result: assembled.result as T, isReadCall: assembled.isReadCall };
+    // Not the attached method: with no inputs, it reads `args` as options.
+    const assembled = await Client.invoke<T>(client, method, args);
+    return { result: assembled.result, isReadCall: assembled.isReadCall };
   }
 
   /**
@@ -930,6 +1084,10 @@ export class RpcServer {
    *
    * The complement to {@link queryContract}: list methods here, then call a
    * read-only one with `server.queryContract(contractId, method, args?)`.
+   * Each entry also says which `contract.Client` method calls the function
+   * (`clientMethod`), or why the client has none (`noMethodReason`). A
+   * `reserved` or `shared` function can still be called with
+   * `contract.Client.invoke()`; the constructor runs only on deploy.
    *
    * @param contractId - the contract to inspect (`C...`)
    * @param networkPassphrase - (optional) the network passphrase. If omitted, a
@@ -944,9 +1102,9 @@ export class RpcServer {
    *   "CCJZ5DGASBWQXR5MPFCJXMBI333XE5U3FSJTNQU7RIKE3P5GN2K2WYD5",
    * );
    * // [
-   * //   { name: "decimals", inputs: [], outputs: ["U32"] },
-   * //   { name: "balance", inputs: [{ name: "id", type: "Address" }], outputs: ["I128"] },
-   * //   { name: "transfer", inputs: [...], outputs: [] },
+   * //   { name: "decimals", inputs: [], outputs: ["U32"], clientMethod: "decimals" },
+   * //   { name: "balance", inputs: [{ name: "id", type: "Address" }], outputs: ["I128"], clientMethod: "balance" },
+   * //   { name: "transfer", inputs: [...], outputs: [], clientMethod: "transfer" },
    * // ]
    * ```
    */
@@ -972,7 +1130,14 @@ export class RpcServer {
       server: this,
     });
 
-    return client.spec.funcs().map((fn) => {
+    const funcs = client.spec.funcs();
+    const { methods, skipped } = clientMethodNames(
+      funcs.map((fn) => fn.name.toString()),
+    );
+    const clientMethods = new Map<string, string>();
+    methods.forEach((name, property) => clientMethods.set(name, property));
+
+    return funcs.map((fn) => {
       const doc = fn.doc.toString();
       const method: Api.ContractMethod = {
         name: fn.name.toString(),
@@ -984,6 +1149,13 @@ export class RpcServer {
       };
       if (doc) {
         method.doc = doc;
+      }
+      const clientMethod = clientMethods.get(method.name);
+      const noMethodReason = skipped.get(method.name);
+      if (clientMethod !== undefined) {
+        method.clientMethod = clientMethod;
+      } else if (noMethodReason !== undefined) {
+        method.noMethodReason = noMethodReason;
       }
       return method;
     });
@@ -1004,7 +1176,7 @@ export class RpcServer {
    * values for the given ledger keys
    *
    * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/getLedgerEntries | getLedgerEntries docs}
-   * @see RpcServer._getLedgerEntries
+   * @see rpc.Server._getLedgerEntries
    * @example
    * ```ts
    * const contractId = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
@@ -1286,6 +1458,49 @@ export class RpcServer {
   }
 
   /**
+   * Fetch one page of contract and system events with the `queryEvents`
+   * method, which only the archival RPC node serves (in beta). To page, send
+   * `{ cursor, limit }` from the response while `scanStatus` is `HAS_MORE`,
+   * wait and retry on `WAITING_FOR_LEDGERS`, and stop on `OLDEST_REACHED` or
+   * `COMPLETE`.
+   *
+   * @param request - a ledger range query or a cursor continuation
+   * @returns one page of parsed events and the scan status
+   *
+   * @example
+   * ```ts
+   * let res = await server.queryEvents({ minLedger: 1000, limit: 50 });
+   * for (;;) {
+   *   handle(res.events);
+   *   if (res.scanStatus === rpc.Api.QueryEventsScanStatus.WAITING_FOR_LEDGERS) {
+   *     await new Promise((resolve) => setTimeout(resolve, 5000));
+   *   } else if (res.scanStatus !== rpc.Api.QueryEventsScanStatus.HAS_MORE) {
+   *     break;
+   *   }
+   *   res = await server.queryEvents({ cursor: res.cursor!, limit: 50 });
+   * }
+   * ```
+   */
+  public async queryEvents(
+    request: Api.QueryEventsRequest,
+  ): Promise<Api.QueryEventsResponse> {
+    return this._queryEvents(encodeQueryEventsRequest(request)).then(
+      parseRawQueryEvents,
+    );
+  }
+
+  public async _queryEvents(
+    request: Api.RawQueryEventsRequest,
+  ): Promise<Api.RawQueryEventsResponse> {
+    return jsonrpc.postObject(
+      this.httpClient,
+      this.serverURL.toString(),
+      "queryEvents",
+      request,
+    );
+  }
+
+  /**
    * Fetch metadata about the network this Soroban RPC server is connected to.
    *
    * @returns Metadata about the current
@@ -1384,8 +1599,9 @@ export class RpcServer {
    * const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
    * const contract = new StellarSdk.Contract(contractId);
    *
-   * // Right now, this is just the default fee for this example.
-   * const fee = StellarSdk.BASE_FEE;
+   * // Your max inclusion fee per operation. BASE_FEE is the network minimum
+   * // and gets outbid when the network is busy.
+   * const fee = "<your max inclusion fee per operation, in stroops>";
    * const transaction = new StellarSdk.TransactionBuilder(account, { fee })
    *   // Uncomment the following line to build transactions for the live network. Be
    *   // sure to also change the horizon hostname.
@@ -1470,20 +1686,27 @@ export class RpcServer {
    *    from the simulation. In other words, if you include auth entries, you
    *    don't care about the auth returned from the simulation. Other fields
    *    (footprint, etc.) will be filled as normal.
-   * @param useUpgradedAuth - (optional) whether the underlying simulation
-   *    records v2 address credentials (CAP-71) instead of the legacy v1
-   *    address credentials. Defaults to `true`; pass `false` to ask for the
-   *    legacy v1 format. It only affects the recording auth modes.
+   * @param useUpgradedAuthOrOptions - (optional) either the
+   *    `useUpgradedAuth` flag as a boolean, or a
+   *    {@link rpc.Server.PrepareTransactionOptions} object with
+   *    `addlResources`, `authMode` and `useUpgradedAuth`. The fields are
+   *    passed to {@link rpc.Server.simulateTransaction} unchanged.
    *
-   *    **Deprecated**: this flag is transitional. Once the RPC server returns v2
-   *    credentials by default (protocol 28), it becomes a no-op — do not rely
-   *    on passing `false` to keep receiving the legacy v1 format.
+   *    `useUpgradedAuth` sets whether the underlying simulation records v2
+   *    address credentials (CAP-71) instead of the legacy v1 address
+   *    credentials. Defaults to `true`; pass `false` to ask for the legacy v1
+   *    format. It only affects the recording auth modes.
+   *
+   *    **Deprecated**: the `useUpgradedAuth` flag is transitional. Once the
+   *    RPC server returns v2 credentials by default (protocol 28), it becomes
+   *    a no-op — do not rely on passing `false` to keep receiving the legacy
+   *    v1 format.
    * @returns A copy of the
    *    transaction with the expected authorizations (in the case of
    *    invocation), resources, and ledger footprints added. The transaction fee
    *    will also automatically be padded with the contract's minimum resource
    *    fees discovered from the simulation.
-   * @throws    *    If simulation fails
+   * @throws If simulation fails
    *
    * @see module:rpc.assembleTransaction
    * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/simulateTransaction | simulateTransaction docs}
@@ -1493,8 +1716,9 @@ export class RpcServer {
    * const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
    * const contract = new StellarSdk.Contract(contractId);
    *
-   * // Right now, this is just the default fee for this example.
-   * const fee = StellarSdk.BASE_FEE;
+   * // Your max inclusion fee per operation. BASE_FEE is the network minimum
+   * // and gets outbid when the network is busy.
+   * const fee = "<your max inclusion fee per operation, in stroops>";
    * const transaction = new StellarSdk.TransactionBuilder(account, { fee })
    *   // Uncomment the following line to build transactions for the live network. Be
    *   // sure to also change the horizon hostname.
@@ -1507,6 +1731,11 @@ export class RpcServer {
    *
    * const preparedTransaction = await server.prepareTransaction(transaction);
    *
+   * // Or pass simulation options, for example extra CPU instructions:
+   * // await server.prepareTransaction(transaction, {
+   * //   addlResources: { cpuInstructions: 1_000_000 },
+   * // });
+   *
    * // Sign this transaction with the secret key
    * // NOTE: signing is transaction is network specific. Test network transactions
    * // won't work in the public network. To switch networks, use the Network object
@@ -1514,7 +1743,7 @@ export class RpcServer {
    * const sourceKeypair = StellarSdk.Keypair.fromSecret(sourceSecretKey);
    * preparedTransaction.sign(sourceKeypair);
    *
-   * server.sendTransaction(transaction).then(result => {
+   * server.sendTransaction(preparedTransaction).then(result => {
    *   console.log("hash:", result.hash);
    *   console.log("status:", result.status);
    *   console.log("errorResultXdr:", result.errorResultXdr);
@@ -1523,13 +1752,21 @@ export class RpcServer {
    */
   public async prepareTransaction(
     tx: Transaction | FeeBumpTransaction,
-    useUpgradedAuth: boolean = true,
+    useUpgradedAuthOrOptions:
+      boolean | RpcServer.PrepareTransactionOptions = true,
   ) {
+    // Only a real object takes the options path, so any other value (null
+    // from untyped callers) still goes to useUpgradedAuth as before.
+    const opts =
+      typeof useUpgradedAuthOrOptions === "object" &&
+      useUpgradedAuthOrOptions !== null
+        ? useUpgradedAuthOrOptions
+        : { useUpgradedAuth: useUpgradedAuthOrOptions };
     const simResponse = await this.simulateTransaction(
       tx,
-      undefined,
-      undefined,
-      useUpgradedAuth,
+      opts.addlResources,
+      opts.authMode,
+      opts.useUpgradedAuth,
     );
     if (Api.isSimulationError(simResponse)) {
       throw new Error(simResponse.error);
@@ -1558,8 +1795,9 @@ export class RpcServer {
    * const contractId = 'CA3D5KRYM6CB7OWQ6TWYRR3Z4T7GNZLKERYNZGGA5SOAOPIFY6YQGAXE';
    * const contract = new StellarSdk.Contract(contractId);
    *
-   * // Right now, this is just the default fee for this example.
-   * const fee = StellarSdk.BASE_FEE;
+   * // Your max inclusion fee per operation. BASE_FEE is the network minimum
+   * // and gets outbid when the network is busy.
+   * const fee = "<your max inclusion fee per operation, in stroops>";
    * const transaction = new StellarSdk.TransactionBuilder(account, { fee })
    *   // Uncomment the following line to build transactions for the live network. Be
    *   // sure to also change the horizon hostname.
@@ -1797,7 +2035,7 @@ export class RpcServer {
    *    entry details if and only if the request returned a valid balance ledger
    *    entry. If it doesn't, the `balanceEntry` field will not exist.
    *
-   * @throws If `address` is not a valid contract ID (C...).
+   * @throws If `address` is not a valid contract ID (`C...`).
    *
    * @see getLedgerEntries
    * @see https://developers.stellar.org/docs/tokens/stellar-asset-contract
@@ -1829,6 +2067,10 @@ export class RpcServer {
       address instanceof Address ? address.toString() : address;
 
     if (!StrKey.isValidContract(addressString)) {
+      assertNotMuxed(
+        addressString,
+        "has no balance of its own; use its base address",
+      );
       throw new TypeError(`expected contract ID, got ${addressString}`);
     }
 

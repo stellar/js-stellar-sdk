@@ -1,8 +1,8 @@
 {
   "name": "@stellar/stellar-sdk",
-  "version": "17.1.0",
+  "version": "17.5.0",
   "type": "module",
-  "packageManager": "pnpm@10.28.0",
+  "packageManager": "pnpm@10.34.6",
   "description": "A library for working with the Stellar network, including communication with the Horizon and Soroban RPC servers.",
   "keywords": [
     "stellar"
@@ -31,7 +31,9 @@
     "/bin"
   ],
   "bin": {
-    "stellar-js": "./bin/stellar-js"
+    "stellar-js": "./bin/stellar-js",
+    "stellar-sdk": "./bin/stellar-js",
+    "stellar-contract-bindings-typescript": "./bin/stellar-contract-bindings-typescript"
   },
   "exports": {
     ".": {
@@ -106,10 +108,11 @@
     "docs": "pnpm docs:snippets:check && pnpm docs:reference && pnpm docs:llms && pnpm docs:robots && pnpm docs:htaccess && pnpm docs:site",
     "docs:reference": "tsx scripts/build-docs.ts",
     "docs:snippets:check": "tsx scripts/check-snippets.ts && tsc -p test/guides/tsconfig.json",
+    "docs:snippets:show": "tsx scripts/show-guide.ts",
     "docs:llms": "tsx scripts/build-llms.ts",
     "docs:robots": "tsx scripts/build-robots.ts",
     "docs:htaccess": "tsx scripts/build-htaccess.ts",
-    "docs:site": "astro build && tsx scripts/build-md-siblings.ts",
+    "docs:site": "astro build && tsx scripts/build-md-siblings.ts && tsx scripts/check-sidebar.ts",
     "docs:dev": "astro dev",
     "docs:preview": "astro preview",
     "test": "pnpm run docs:snippets:check && pnpm run test:types && pnpm run typecheck:tests && pnpm run test:node && pnpm run test:node:axios && pnpm run test:integration && pnpm run test:browser",
@@ -145,9 +148,9 @@
     "node": ">=22.12.0"
   },
   "devDependencies": {
-    "@astrojs/markdown-remark": "^7.2.4",
-    "@astrojs/sitemap": "^3.7.3",
-    "@astrojs/starlight": "^0.41.8",
+    "@astrojs/markdown-remark": "^7.3.4",
+    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/starlight": "^0.42.7",
     "@eslint/compat": "^1.4.1",
     "@eslint/js": "^9.39.4",
     "@noble/curves": "^2.2.0",
@@ -161,10 +164,10 @@
     "@types/sha.js": "^2.4.4",
     "@vitest/browser": "^4.1.11",
     "@vitest/browser-playwright": "^4.1.11",
-    "@vitest/coverage-istanbul": "4.1.11",
+    "@vitest/coverage-istanbul": "4.1.12",
     "@vitest/coverage-v8": "^4.1.11",
     "@vitest/ui": "^4.1.11",
-    "astro": "^7.2.6",
+    "astro": "^7.4.2",
     "browserify-zlib": "^0.2.0",
     "cross-env": "^10.1.0",
     "dotenv": "^17.4.2",
@@ -204,7 +207,7 @@
     "commander": "^14.0.3",
     "eventsource": "^4.1.0",
     "feaxios": "^0.0.23",
-    "smol-toml": "^1.6.1",
+    "smol-toml": "^1.9.1",
     "uint8array-extras": "^1.5.0"
   }
 }
