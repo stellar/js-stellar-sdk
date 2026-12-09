@@ -4769,7 +4769,7 @@ type SetTrustLineFlags = "setTrustLineFlags"
 type ScIntType = "duration" | "i64" | "i128" | "i256" | "timepoint" | "u64" | "u128" | "u256"
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L12)
+**Source:** [src/base/numbers/xdr_large_int.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L16)
 
 ### Signer
 

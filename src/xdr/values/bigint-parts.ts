@@ -42,6 +42,33 @@ export function intRange(
   return [0n, (1n << width) - 1n];
 }
 
+/** True if `value` fits a `bits`-wide signed/unsigned integer. */
+export function bigIntFits(
+  value: bigint,
+  signed: boolean,
+  bits: number,
+): boolean {
+  // Wrapping to `bits` leaves `value` unchanged only when it fits, so no
+  // bounds are built.
+  const wrapped = signed
+    ? BigInt.asIntN(bits, value)
+    : BigInt.asUintN(bits, value);
+  return wrapped === value;
+}
+
+// Widest value an error message prints in full.
+const MAX_MESSAGE_BITS = 512;
+
+/**
+ * `value` as text for an error message. Printing a huge bigint in decimal is
+ * slow, so one wider than 512 bits is described, not printed.
+ */
+export function describeBigInt(value: bigint): string {
+  return bigIntFits(value, true, MAX_MESSAGE_BITS)
+    ? value.toString()
+    : `<bigint wider than ${MAX_MESSAGE_BITS} bits>`;
+}
+
 /**
  * Validate that `value` (coerced with `BigInt()`) fits a `bits`-wide
  * signed/unsigned integer, throwing a consistent `XdrError` otherwise. This is
@@ -59,12 +86,11 @@ export function assertBigIntFits(
   // JS callers can pass a number or a numeric string, which `!==` below would
   // never match against a bigint, so coerce first.
   const v = BigInt(value);
-  // Wrapping to `bits` leaves `v` unchanged only when it fits. This avoids
-  // building the bounds on every call; `intRange` runs only for the message.
-  const wrapped = signed ? BigInt.asIntN(bits, v) : BigInt.asUintN(bits, v);
-  if (wrapped !== v) {
+  if (!bigIntFits(v, signed, bits)) {
     const [min, max] = intRange(signed, bits);
-    throw new XdrError(`${name}: value ${value} out of range [${min}, ${max}]`);
+    throw new XdrError(
+      `${name}: value ${describeBigInt(v)} out of range [${min}, ${max}]`,
+    );
   }
 }
 

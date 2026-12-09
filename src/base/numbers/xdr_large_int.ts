@@ -1,5 +1,9 @@
 import { ScVal } from "../../xdr/index.js";
-import { intRange } from "../../xdr/values/bigint-parts.js";
+import {
+  bigIntFits,
+  describeBigInt,
+  intRange,
+} from "../../xdr/values/bigint-parts.js";
 
 type BigIntLike = { toBigInt(): bigint };
 type XdrLargeIntValues =
@@ -50,19 +54,15 @@ export function assertInRange(
   signed: boolean,
 ): void {
   if (!signed && value < 0n) {
-    throw new RangeError(`expected a positive value, got: ${value}`);
+    throw new RangeError(
+      `expected a positive value, got: ${describeBigInt(value)}`,
+    );
   }
 
-  // Wrapping to `bits` leaves `value` unchanged only when it fits, so the
-  // bounds are built only for the error message.
-  const wrapped = signed
-    ? BigInt.asIntN(bits, value)
-    : BigInt.asUintN(bits, value);
-
-  if (wrapped !== value) {
+  if (!bigIntFits(value, signed, bits)) {
     const [min, max] = intRange(signed, bits);
     throw new RangeError(
-      `bigint value ${value} for ${name} out of range [${min}, ${max}]`,
+      `bigint value ${describeBigInt(value)} for ${name} out of range [${min}, ${max}]`,
     );
   }
 }
