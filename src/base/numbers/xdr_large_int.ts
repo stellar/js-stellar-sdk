@@ -53,9 +53,14 @@ function assertInRange(
     throw new RangeError(`expected a positive value, got: ${value}`);
   }
 
-  const [min, max] = intRange(signed, bits);
+  // Wrapping to `bits` leaves `value` unchanged only when it fits, so the
+  // bounds are built only for the error message.
+  const wrapped = signed
+    ? BigInt.asIntN(bits, value)
+    : BigInt.asUintN(bits, value);
 
-  if (value < min || value > max) {
+  if (wrapped !== value) {
+    const [min, max] = intRange(signed, bits);
     throw new RangeError(
       `bigint value ${value} for ${name} out of range [${min}, ${max}]`,
     );

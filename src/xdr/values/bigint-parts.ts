@@ -56,8 +56,13 @@ export function assertBigIntFits(
   bits: number,
   name: string,
 ): void {
-  const [min, max] = intRange(signed, bits);
-  if (value < min || value > max) {
+  // Wrapping to `bits` leaves `value` unchanged only when it fits. This avoids
+  // building the bounds on every call; `intRange` runs only for the message.
+  const wrapped = signed
+    ? BigInt.asIntN(bits, value)
+    : BigInt.asUintN(bits, value);
+  if (wrapped !== value) {
+    const [min, max] = intRange(signed, bits);
     throw new XdrError(`${name}: value ${value} out of range [${min}, ${max}]`);
   }
 }
@@ -219,12 +224,11 @@ export interface Int256Parts {
 }
 
 export function bigIntTo128Parts(value: bigint, signed: boolean): Int128Parts {
-  const unsigned =
-    signed && value < 0n ? value + MASK_HI_SIGNED_128 * 2n : value;
-  const lo = unsigned & MASK_64;
-  const hiBits = (unsigned >> 64n) & MASK_64;
-  const hi = signed ? toSigned64(hiBits) : hiBits;
-  return { hi, lo };
+  const top = value >> 64n;
+  return {
+    hi: signed ? BigInt.asIntN(64, top) : BigInt.asUintN(64, top),
+    lo: BigInt.asUintN(64, value),
+  };
 }
 
 export function partsTo128BigInt(parts: Int128Parts, signed: boolean): bigint {
@@ -236,14 +240,13 @@ export function partsTo128BigInt(parts: Int128Parts, signed: boolean): bigint {
 }
 
 export function bigIntTo256Parts(value: bigint, signed: boolean): Int256Parts {
-  const unsigned =
-    signed && value < 0n ? value + MASK_HI_SIGNED_256 * 2n : value;
-  const loLo = unsigned & MASK_64;
-  const loHi = (unsigned >> 64n) & MASK_64;
-  const hiLo = (unsigned >> 128n) & MASK_64;
-  const hiHiBits = (unsigned >> 192n) & MASK_64;
-  const hiHi = signed ? toSigned64(hiHiBits) : hiHiBits;
-  return { hiHi, hiLo, loHi, loLo };
+  const top = value >> 192n;
+  return {
+    hiHi: signed ? BigInt.asIntN(64, top) : BigInt.asUintN(64, top),
+    hiLo: BigInt.asUintN(64, value >> 128n),
+    loHi: BigInt.asUintN(64, value >> 64n),
+    loLo: BigInt.asUintN(64, value),
+  };
 }
 
 export function partsTo256BigInt(parts: Int256Parts, signed: boolean): bigint {
@@ -256,10 +259,6 @@ export function partsTo256BigInt(parts: Int256Parts, signed: boolean): bigint {
   return signed && combined >= MASK_HI_SIGNED_256
     ? combined - MASK_HI_SIGNED_256 * 2n
     : combined;
-}
-
-function toSigned64(bits: bigint): bigint {
-  return bits >= 1n << 63n ? bits - (1n << 64n) : bits;
 }
 
 function to64Bits(value: bigint): bigint {
