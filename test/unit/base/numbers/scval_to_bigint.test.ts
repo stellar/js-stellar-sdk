@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from "vitest";
 import { scValToBigInt } from "../../../../src/base/numbers/index.js";
 import * as xdr from "../../../../src/xdr/index.js";
@@ -497,6 +496,25 @@ describe("scValToBigInt — error cases", () => {
     expect(() => scValToBigInt(xdr.ScVal.scvString("x"))).toThrow(
       /expected integer type, got scvString/,
     );
+  });
+
+  it("throws a clear message when an integer arm has no value", () => {
+    // Bypass the constructors, which would reject a missing value.
+    const withField = (scv: xdr.ScVal, field: string, value: unknown) =>
+      Object.assign(Object.create(Object.getPrototypeOf(scv)), scv, {
+        [field]: value,
+      });
+
+    for (const [scv, field] of [
+      [xdr.ScVal.scvU32(1), "u32"],
+      [xdr.ScVal.scvI128(1n), "i128"],
+    ] as const) {
+      for (const missing of [null, undefined]) {
+        expect(() => scValToBigInt(withField(scv, field, missing))).toThrow(
+          `unexpected null value for ${scv.type}`,
+        );
+      }
+    }
   });
 });
 

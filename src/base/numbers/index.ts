@@ -36,6 +36,10 @@ export type { ScIntType };
  *   or an `XdrError` if its value is out of range for its type
  */
 export function scValToBigInt(scv: ScVal): bigint {
+  if (scv.value == null) {
+    throw TypeError(`unexpected null value for ${scv.type}`);
+  }
+
   switch (scv.type) {
     case "scvU32":
     case "scvI32":
