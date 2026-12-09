@@ -69,7 +69,8 @@ export function assertBigIntFits(
 
 /**
  * Returns `value` after checking it is a bigint that fits a `bits`-wide
- * integer. Generated wide-int XDR fields call this from their constructors.
+ * integer. The generated `*Parts` classes call this from `fromBigInt()`, and
+ * through `check128Parts` / `check256Parts` from `toBigInt()`.
  */
 export function checkBigInt(
   value: bigint,
