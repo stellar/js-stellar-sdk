@@ -11,7 +11,7 @@ A breaking change will get clearly marked in this log.
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 
 ### Fixed
-* `scValToBigInt()` throws a `RangeError` for a 32-bit value, or a limb of a 128-bit or 256-bit value, that is out of range. Before, it returned a wrong value ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
+* `scValToBigInt()` throws a `RangeError` for an out-of-range 32-bit value. Before, it returned a wrong value ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
 
 ## [v17.5.0](https://github.com/stellar/js-stellar-sdk/compare/v17.4.0...v17.5.0)

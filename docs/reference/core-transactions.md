@@ -3770,7 +3770,8 @@ scValToBigInt(scv: ScVal): bigint
 **Throws**
 
 - a `TypeError` if the `scv` input value doesn't represent an integer,
-  or a `RangeError` if its value, or a limb of its parts, is out of range
+  or a `RangeError` if its value is out of range or a limb of its parts is
+  wider than 64 bits
 
 **Example**
 
@@ -3782,7 +3783,7 @@ new ScInt(bigi);               // if you don't care about types, and
 new XdrLargeInt('i128', bigi); // if you do
 ```
 
-**Source:** [src/base/numbers/index.ts:31](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/index.ts#L31)
+**Source:** [src/base/numbers/index.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/index.ts#L32)
 
 ## Types
 

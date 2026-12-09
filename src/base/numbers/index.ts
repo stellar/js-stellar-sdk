@@ -26,7 +26,8 @@ export type { ScIntType };
  * @param scv - the XDR smart contract value to convert
  *
  * @throws a `TypeError` if the `scv` input value doesn't represent an integer,
- *   or a `RangeError` if its value, or a limb of its parts, is out of range
+ *   or a `RangeError` if its value is out of range or a limb of its parts is
+ *   wider than 64 bits
  */
 export function scValToBigInt(scv: ScVal): bigint {
   const switchName = scv.type;
@@ -60,13 +61,10 @@ export function scValToBigInt(scv: ScVal): bigint {
         throw TypeError(`invalid integer type for ${switchName}`);
       }
       const parts = value as { hi: bigint; lo: bigint };
-      // XdrLargeInt does not check each slice, so check the limbs here.
-      const hi = BigInt(parts.hi);
-      const lo = BigInt(parts.lo);
-      assertInRange(hi, `${switchName}.hi`, 64, switchName === "scvI128");
-      assertInRange(lo, `${switchName}.lo`, 64, false);
       // XdrLargeInt arrays are little-endian (parts[0] = least significant).
-      return new XdrLargeInt(scIntType, [lo, hi]).toBigInt();
+      // It rejects a limb wider than 64 bits and accepts either two's-
+      // complement form of one that fits.
+      return new XdrLargeInt(scIntType, [parts.lo, parts.hi]).toBigInt();
     }
 
     case "scvU256":
@@ -80,17 +78,13 @@ export function scValToBigInt(scv: ScVal): bigint {
         loHi: bigint;
         loLo: bigint;
       };
-      // XdrLargeInt does not check each slice, so check the limbs here.
-      const hiHi = BigInt(parts.hiHi);
-      const hiLo = BigInt(parts.hiLo);
-      const loHi = BigInt(parts.loHi);
-      const loLo = BigInt(parts.loLo);
-      assertInRange(hiHi, `${switchName}.hiHi`, 64, switchName === "scvI256");
-      assertInRange(hiLo, `${switchName}.hiLo`, 64, false);
-      assertInRange(loHi, `${switchName}.loHi`, 64, false);
-      assertInRange(loLo, `${switchName}.loLo`, 64, false);
       // Little-endian: loLo (least significant) first, hiHi (most significant) last.
-      return new XdrLargeInt(scIntType, [loLo, loHi, hiLo, hiHi]).toBigInt();
+      return new XdrLargeInt(scIntType, [
+        parts.loLo,
+        parts.loHi,
+        parts.hiLo,
+        parts.hiHi,
+      ]).toBigInt();
     }
 
     default:

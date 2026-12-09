@@ -534,21 +534,46 @@ describe("scValToBigInt — range checks", () => {
     expect(scValToBigInt(xdr.ScVal.scvI32(-(2 ** 31)))).toBe(-(2n ** 31n));
   });
 
-  it("throws a RangeError for an out-of-range limb", () => {
+  it("throws a RangeError for a limb wider than 64 bits", () => {
     for (const scv of [
-      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 1n << 63n, lo: 0n })),
-      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 0n, lo: -1n })),
-      xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: -1n, lo: 0n })),
+      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 1n << 64n, lo: 0n })),
+      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 0n, lo: -(1n << 63n) - 1n })),
       xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: 0n, lo: 1n << 64n })),
       xdr.ScVal.scvU256(
         new xdr.Uint256Parts({ hiHi: 1n << 64n, hiLo: 0n, loHi: 0n, loLo: 0n }),
       ),
       xdr.ScVal.scvI256(
-        new xdr.Int256Parts({ hiHi: 0n, hiLo: 0n, loHi: -1n, loLo: 0n }),
+        new xdr.Int256Parts({ hiHi: 0n, hiLo: 0n, loHi: 1n << 64n, loLo: 0n }),
       ),
     ]) {
       expect(() => scValToBigInt(scv), scv.type).toThrow(RangeError);
     }
+  });
+
+  it("accepts either two's-complement form of a limb", () => {
+    const max64 = (1n << 64n) - 1n;
+    expect(
+      scValToBigInt(
+        xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 0n, lo: -1n })),
+      ),
+    ).toBe(max64);
+    expect(
+      scValToBigInt(
+        xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: max64, lo: max64 })),
+      ),
+    ).toBe(-1n);
+    expect(
+      scValToBigInt(
+        xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: -1n, lo: 0n })),
+      ),
+    ).toBe(max64 << 64n);
+    expect(
+      scValToBigInt(
+        xdr.ScVal.scvI256(
+          new xdr.Int256Parts({ hiHi: 0n, hiLo: 0n, loHi: -1n, loLo: 0n }),
+        ),
+      ),
+    ).toBe(max64 << 64n);
   });
 
   it("still converts number and string limbs", () => {
