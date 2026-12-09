@@ -43,7 +43,7 @@ export function intRange(
 }
 
 /**
- * Validate that an (already bigint-coerced) `value` fits a `bits`-wide
+ * Validate that `value` (coerced with `BigInt()`) fits a `bits`-wide
  * signed/unsigned integer, throwing a consistent `XdrError` otherwise. This is
  * the shared range check for the construction / JSON-decode entry points: the
  * wide-int `BigIntValue` constructor, the `*Parts` JSON decoders, and the
@@ -56,12 +56,13 @@ export function assertBigIntFits(
   bits: number,
   name: string,
 ): void {
-  // Wrapping to `bits` leaves `value` unchanged only when it fits. This avoids
+  // JS callers can pass a number or a numeric string, which `!==` below would
+  // never match against a bigint, so coerce first.
+  const v = BigInt(value);
+  // Wrapping to `bits` leaves `v` unchanged only when it fits. This avoids
   // building the bounds on every call; `intRange` runs only for the message.
-  const wrapped = signed
-    ? BigInt.asIntN(bits, value)
-    : BigInt.asUintN(bits, value);
-  if (wrapped !== value) {
+  const wrapped = signed ? BigInt.asIntN(bits, v) : BigInt.asUintN(bits, v);
+  if (wrapped !== v) {
     const [min, max] = intRange(signed, bits);
     throw new XdrError(`${name}: value ${value} out of range [${min}, ${max}]`);
   }

@@ -236,6 +236,16 @@ describe("assertBigIntFits", () => {
       /out of range/i,
     );
   });
+
+  it("coerces a numeric string or number before comparing", () => {
+    expect(() =>
+      assertBigIntFits("5" as any, false, 64, "Uint64"),
+    ).not.toThrow();
+    expect(() => assertBigIntFits(5 as any, false, 64, "Uint64")).not.toThrow();
+    expect(() =>
+      assertBigIntFits("18446744073709551616" as any, false, 64, "Uint64"),
+    ).toThrow(/out of range/);
+  });
 });
 
 describe("assertIntFits", () => {
