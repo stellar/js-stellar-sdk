@@ -15,10 +15,10 @@ and compile-time type checking.
 
 ```ts
 class BindingGenerator {
-  static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   static fromSpec(spec: Spec): BindingGenerator;
   static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
-  static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+  static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
   generate(options: GenerateOptions): GeneratedBindings;
 }
 ```
@@ -28,7 +28,7 @@ class BindingGenerator {
 ```ts
 // Create from a local WASM file
 const wasmBytes = fs.readFileSync("./my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
 
@@ -36,10 +36,10 @@ const bindings = generator.generate({ contractName: "my-contract" });
 
 ```ts
 // Create from a contract deployed on the network
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromContractId(
   "CABC...XYZ",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 const bindings = generator.generate({ contractName: "my-contract" });
 ```
@@ -64,13 +64,13 @@ then parses the specification. If the contract is a Stellar Asset Contract (SAC)
 returns a generator with the standard SAC specification.
 
 ```ts
-static fromContractId(contractId: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromContractId(contractId: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`contractId`** — `string` (required) — The contract ID (C... address) of the deployed contract
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 
@@ -136,7 +136,7 @@ static fromWasm(wasmBytes: Uint8Array): BindingGenerator;
 
 **Returns**
 
-A Promise resolving to a new BindingGenerator instance
+A new BindingGenerator instance
 
 **Throws**
 
@@ -147,7 +147,7 @@ A Promise resolving to a new BindingGenerator instance
 
 ```ts
 const wasmBytes = fs.readFileSync("./target/wasm32-unknown-unknown/release/my_contract.wasm");
-const generator = await BindingGenerator.fromWasm(wasmBytes);
+const generator = BindingGenerator.fromWasm(wasmBytes);
 ```
 
 **Source:** [src/bindings/generator.ts:219](https://github.com/stellar/js-stellar-sdk/blob/main/src/bindings/generator.ts#L219)
@@ -161,13 +161,13 @@ then parses the contract specification from it. Useful when you know
 the hash of an installed WASM but don't have the binary locally.
 
 ```ts
-static fromWasmHash(wasmHash: string, rpcServer: RpcServer): Promise<BindingGenerator>;
+static fromWasmHash(wasmHash: string, rpcServer: rpc.Server): Promise<BindingGenerator>;
 ```
 
 **Parameters**
 
 - **`wasmHash`** — `string` (required) — The hex-encoded hash of the installed WASM blob
-- **`rpcServer`** — `RpcServer` (required) — The Stellar RPC server instance
+- **`rpcServer`** — `rpc.Server` (required) — The Stellar RPC server instance
 
 **Returns**
 
@@ -180,10 +180,10 @@ A Promise resolving to a new BindingGenerator instance
 **Example**
 
 ```ts
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
 const generator = await BindingGenerator.fromWasmHash(
   "a1b2c3...xyz",
-  "https://soroban-testnet.stellar.org",
-  Networks.TESTNET
+  rpcServer
 );
 ```
 

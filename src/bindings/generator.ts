@@ -145,17 +145,17 @@ export type GeneratedBindings = {
  * ```ts
  * // Create from a local WASM file
  * const wasmBytes = fs.readFileSync("./my_contract.wasm");
- * const generator = await BindingGenerator.fromWasm(wasmBytes);
+ * const generator = BindingGenerator.fromWasm(wasmBytes);
  * const bindings = generator.generate({ contractName: "my-contract" });
  * ```
  *
  * @example
  * ```ts
  * // Create from a contract deployed on the network
+ * const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
  * const generator = await BindingGenerator.fromContractId(
  *   "CABC...XYZ",
- *   "https://soroban-testnet.stellar.org",
- *   Networks.TESTNET
+ *   rpcServer
  * );
  * const bindings = generator.generate({ contractName: "my-contract" });
  * ```
@@ -206,14 +206,14 @@ export class BindingGenerator {
    * This is the most common method when working with locally compiled contracts.
    *
    * @param wasmBytes - The raw WASM binary as a Uint8Array
-   * @returns A Promise resolving to a new BindingGenerator instance
+   * @returns A new BindingGenerator instance
    * @throws If the WASM file doesn't contain a valid contract spec
    * @throws If the WASM file has more than one `contractspecv0` section
    *
    * @example
    * ```ts
    * const wasmBytes = fs.readFileSync("./target/wasm32-unknown-unknown/release/my_contract.wasm");
-   * const generator = await BindingGenerator.fromWasm(wasmBytes);
+   * const generator = BindingGenerator.fromWasm(wasmBytes);
    * ```
    */
   static fromWasm(wasmBytes: Uint8Array): BindingGenerator {
@@ -235,10 +235,10 @@ export class BindingGenerator {
    *
    * @example
    * ```ts
+   * const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
    * const generator = await BindingGenerator.fromWasmHash(
    *   "a1b2c3...xyz",
-   *   "https://soroban-testnet.stellar.org",
-   *   Networks.TESTNET
+   *   rpcServer
    * );
    * ```
    */
