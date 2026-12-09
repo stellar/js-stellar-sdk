@@ -60,12 +60,12 @@ export class Int256Parts extends XdrValue {
     };
   }
 
-  /** The integer these parts encode. Throws if a limb is out of range. */
+  /** The integer these parts encode. Throws an `XdrError` if a limb is out of range. */
   toBigInt(): bigint {
     return partsTo256BigInt(check256Parts(this, true, "Int256Parts"), true);
   }
 
-  /** Splits `value` into parts. Throws unless it is a bigint in range. */
+  /** Splits `value` into parts. Throws an `XdrError` if it is out of range. */
   static fromBigInt(value: bigint): Int256Parts {
     const checked = checkBigInt(value, true, 256, "Int256");
     return new Int256Parts(bigIntTo256Parts(checked, true));

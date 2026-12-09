@@ -5,7 +5,7 @@ A breaking change will get clearly marked in this log.
 ## Unreleased
 
 ### Added
-* `xdr.Int128Parts`, `xdr.Uint128Parts`, `xdr.Int256Parts` and `xdr.Uint256Parts` have `toBigInt()` and a static `fromBigInt()`. `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` accept a `bigint` as well as a parts struct, for example `xdr.ScVal.scvI128(-5n)`. Both throw if the value does not fit the type ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
+* `xdr.Int128Parts`, `xdr.Uint128Parts`, `xdr.Int256Parts` and `xdr.Uint256Parts` have `toBigInt()` and a static `fromBigInt()`. `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` accept a `bigint` as well as a parts struct, for example `xdr.ScVal.scvI128(-5n)`. Both throw an `XdrError` if the value does not fit the type ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 
 ### Changed
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).

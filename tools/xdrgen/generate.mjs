@@ -750,12 +750,12 @@ function bodyOfStruct(rawDef, ctx) {
       addExternal(ctx, BIGINT_PARTS_PATH, fn);
     }
     bigIntMethods = `
-  /** The integer these parts encode. Throws if a limb is out of range. */
+  /** The integer these parts encode. Throws an \`XdrError\` if a limb is out of range. */
   toBigInt(): bigint {
     return ${fromParts}(${checkParts}(this, ${wide.signed}, "${name}"), ${wide.signed});
   }
 
-  /** Splits \`value\` into parts. Throws unless it is a bigint in range. */
+  /** Splits \`value\` into parts. Throws an \`XdrError\` if it is out of range. */
   static fromBigInt(value: bigint): ${name} {
     const checked = checkBigInt(value, ${wide.signed}, ${wide.bits}, "${wide.name}");
     return new ${name}(${toParts}(checked, ${wide.signed}));
