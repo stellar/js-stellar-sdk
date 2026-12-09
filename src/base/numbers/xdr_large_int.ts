@@ -43,10 +43,10 @@ const SIGNED: Readonly<Record<ScIntType, boolean>> = {
  * the text states why the value was actually rejected. Both messages match the
  * ones `js-xdr` produced through v16.
  */
-function assertInRange(
+export function assertInRange(
   value: bigint,
   name: string,
-  bits: 64 | 128 | 256,
+  bits: 32 | 64 | 128 | 256,
   signed: boolean,
 ): void {
   if (!signed && value < 0n) {

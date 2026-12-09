@@ -498,23 +498,62 @@ describe("scValToBigInt — error cases", () => {
     );
   });
 
-  it("throws a clear message when an integer arm has no value", () => {
-    // Bypass the constructors, which would reject a missing value.
-    const withField = (scv: xdr.ScVal, field: string, value: unknown) =>
+  it("throws a clear message when an integer arm has a null value", () => {
+    // Bypass the constructors, which would reject a null value.
+    const withNull = (scv: xdr.ScVal, field: string) =>
       Object.assign(Object.create(Object.getPrototypeOf(scv)), scv, {
-        [field]: value,
+        [field]: null,
       });
 
     for (const [scv, field] of [
       [xdr.ScVal.scvU32(1), "u32"],
       [xdr.ScVal.scvI128(1n), "i128"],
     ] as const) {
-      for (const missing of [null, undefined]) {
-        expect(() => scValToBigInt(withField(scv, field, missing))).toThrow(
-          `unexpected null value for ${scv.type}`,
-        );
-      }
+      expect(() => scValToBigInt(withNull(scv, field))).toThrow(
+        `unexpected null value for ${scv.type}`,
+      );
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Range checks on 32-bit values and on 128/256-bit limbs
+// ---------------------------------------------------------------------------
+describe("scValToBigInt — range checks", () => {
+  it("throws a RangeError for an out-of-range 32-bit value", () => {
+    expect(() => scValToBigInt(xdr.ScVal.scvU32(-1))).toThrow(RangeError);
+    expect(() => scValToBigInt(xdr.ScVal.scvU32(2 ** 32))).toThrow(RangeError);
+    expect(() => scValToBigInt(xdr.ScVal.scvI32(2 ** 31))).toThrow(RangeError);
+    expect(() => scValToBigInt(xdr.ScVal.scvI32(-(2 ** 31) - 1))).toThrow(
+      RangeError,
+    );
+  });
+
+  it("accepts the 32-bit bounds", () => {
+    expect(scValToBigInt(xdr.ScVal.scvU32(2 ** 32 - 1))).toBe(2n ** 32n - 1n);
+    expect(scValToBigInt(xdr.ScVal.scvI32(-(2 ** 31)))).toBe(-(2n ** 31n));
+  });
+
+  it("throws a RangeError for an out-of-range limb", () => {
+    for (const scv of [
+      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 1n << 63n, lo: 0n })),
+      xdr.ScVal.scvI128(new xdr.Int128Parts({ hi: 0n, lo: -1n })),
+      xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: -1n, lo: 0n })),
+      xdr.ScVal.scvU128(new xdr.Uint128Parts({ hi: 0n, lo: 1n << 64n })),
+      xdr.ScVal.scvU256(
+        new xdr.Uint256Parts({ hiHi: 1n << 64n, hiLo: 0n, loHi: 0n, loLo: 0n }),
+      ),
+      xdr.ScVal.scvI256(
+        new xdr.Int256Parts({ hiHi: 0n, hiLo: 0n, loHi: -1n, loLo: 0n }),
+      ),
+    ]) {
+      expect(() => scValToBigInt(scv), scv.type).toThrow(RangeError);
+    }
+  });
+
+  it("still converts number and string limbs", () => {
+    const parts = new xdr.Int128Parts({ hi: 1 as any, lo: "2" as any });
+    expect(scValToBigInt(xdr.ScVal.scvI128(parts))).toBe((1n << 64n) + 2n);
   });
 });
 

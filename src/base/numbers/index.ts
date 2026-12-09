@@ -1,12 +1,5 @@
 import { ScVal } from "../../xdr/index.js";
-import {
-  check128Parts,
-  check256Parts,
-  checkBigInt,
-  partsTo128BigInt,
-  partsTo256BigInt,
-} from "../../xdr/values/bigint-parts.js";
-import { XdrLargeInt, type ScIntType } from "./xdr_large_int.js";
+import { XdrLargeInt, assertInRange, type ScIntType } from "./xdr_large_int.js";
 
 // Re-export the new-layer DX wide-int wrappers under their familiar names.
 // These replace the legacy `LargeInt`-based classes that used to live here.
@@ -33,53 +26,74 @@ export type { ScIntType };
  * @param scv - the XDR smart contract value to convert
  *
  * @throws a `TypeError` if the `scv` input value doesn't represent an integer,
- *   or an `XdrError` if its value is out of range for its type
+ *   or a `RangeError` if its value, or a limb of its parts, is out of range
  */
 export function scValToBigInt(scv: ScVal): bigint {
-  if (scv.value == null) {
-    throw TypeError(`unexpected null value for ${scv.type}`);
+  const switchName = scv.type;
+  const scIntType = XdrLargeInt.getType(switchName);
+  const value = "value" in scv ? scv.value : null;
+
+  if (value === null) {
+    throw TypeError(`unexpected null value for ${switchName}`);
   }
 
-  switch (scv.type) {
+  switch (switchName) {
     case "scvU32":
-    case "scvI32":
-      return BigInt(scv.value);
+    case "scvI32": {
+      const v = BigInt(value as number);
+      assertInRange(v, switchName, 32, switchName === "scvI32");
+      return v;
+    }
 
     case "scvU64":
+    case "scvI64":
     case "scvTimepoint":
     case "scvDuration":
-      return checkBigInt(scv.value, false, 64, scv.type);
+      if (scIntType === undefined) {
+        throw TypeError(`invalid integer type for ${switchName}`);
+      }
+      return new XdrLargeInt(scIntType, value as bigint).toBigInt();
 
-    case "scvI64":
-      return checkBigInt(scv.value, true, 64, scv.type);
-
-    // Read the fields with this module's helpers rather than calling
-    // `value.toBigInt()`: parts from an older copy of the SDK lack that method.
     case "scvU128":
-      return partsTo128BigInt(
-        check128Parts(scv.value, false, "Uint128Parts"),
-        false,
-      );
-
-    case "scvI128":
-      return partsTo128BigInt(
-        check128Parts(scv.value, true, "Int128Parts"),
-        true,
-      );
+    case "scvI128": {
+      if (scIntType === undefined) {
+        throw TypeError(`invalid integer type for ${switchName}`);
+      }
+      const parts = value as { hi: bigint; lo: bigint };
+      // XdrLargeInt does not check each slice, so check the limbs here.
+      const hi = BigInt(parts.hi);
+      const lo = BigInt(parts.lo);
+      assertInRange(hi, `${switchName}.hi`, 64, switchName === "scvI128");
+      assertInRange(lo, `${switchName}.lo`, 64, false);
+      // XdrLargeInt arrays are little-endian (parts[0] = least significant).
+      return new XdrLargeInt(scIntType, [lo, hi]).toBigInt();
+    }
 
     case "scvU256":
-      return partsTo256BigInt(
-        check256Parts(scv.value, false, "Uint256Parts"),
-        false,
-      );
-
-    case "scvI256":
-      return partsTo256BigInt(
-        check256Parts(scv.value, true, "Int256Parts"),
-        true,
-      );
+    case "scvI256": {
+      if (scIntType === undefined) {
+        throw TypeError(`invalid integer type for ${switchName}`);
+      }
+      const parts = value as {
+        hiHi: bigint;
+        hiLo: bigint;
+        loHi: bigint;
+        loLo: bigint;
+      };
+      // XdrLargeInt does not check each slice, so check the limbs here.
+      const hiHi = BigInt(parts.hiHi);
+      const hiLo = BigInt(parts.hiLo);
+      const loHi = BigInt(parts.loHi);
+      const loLo = BigInt(parts.loLo);
+      assertInRange(hiHi, `${switchName}.hiHi`, 64, switchName === "scvI256");
+      assertInRange(hiLo, `${switchName}.hiLo`, 64, false);
+      assertInRange(loHi, `${switchName}.loHi`, 64, false);
+      assertInRange(loLo, `${switchName}.loLo`, 64, false);
+      // Little-endian: loLo (least significant) first, hiHi (most significant) last.
+      return new XdrLargeInt(scIntType, [loLo, loHi, hiLo, hiHi]).toBigInt();
+    }
 
     default:
-      throw TypeError(`expected integer type, got ${scv.type}`);
+      throw TypeError(`expected integer type, got ${switchName}`);
   }
 }

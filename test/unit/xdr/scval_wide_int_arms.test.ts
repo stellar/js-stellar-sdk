@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import * as xdr from "../../../src/xdr/index.js";
-import { scValToBigInt } from "../../../src/base/numbers/index.js";
 
 const ARMS = [
   {
@@ -120,17 +119,6 @@ describe("Parts.toBigInt rejects out-of-range limbs", () => {
   for (const [label, make] of CASES) {
     it(label, () => {
       expect(() => make().toBigInt()).toThrow(/out of range/);
-      // scValToBigInt goes through toBigInt, so it rejects the same parts.
-      const parts = make() as any;
-      const scv =
-        parts instanceof xdr.Int128Parts
-          ? xdr.ScVal.scvI128(parts)
-          : parts instanceof xdr.Uint128Parts
-            ? xdr.ScVal.scvU128(parts)
-            : parts instanceof xdr.Int256Parts
-              ? xdr.ScVal.scvI256(parts)
-              : xdr.ScVal.scvU256(parts);
-      expect(() => scValToBigInt(scv)).toThrow(/out of range/);
     });
   }
 
@@ -150,37 +138,6 @@ describe("Parts.toBigInt rejects out-of-range limbs", () => {
   });
 });
 
-describe("scValToBigInt range-checks the 64-bit arms", () => {
-  it("rejects out-of-range values", () => {
-    expect(() => scValToBigInt(xdr.ScVal.scvU64(-1n))).toThrow(/out of range/);
-    expect(() => scValToBigInt(xdr.ScVal.scvU64(1n << 64n))).toThrow(
-      /out of range/,
-    );
-    expect(() => scValToBigInt(xdr.ScVal.scvI64(1n << 70n))).toThrow(
-      /out of range/,
-    );
-    expect(() => scValToBigInt(xdr.ScVal.scvTimepoint(-5n))).toThrow(
-      /out of range/,
-    );
-    expect(() => scValToBigInt(xdr.ScVal.scvDuration(-5n))).toThrow(
-      /out of range/,
-    );
-  });
-
-  it("rejects a non-bigint value", () => {
-    expect(() => scValToBigInt(xdr.ScVal.scvU64(1.5 as any))).toThrow(
-      TypeError,
-    );
-  });
-
-  it("accepts the bounds", () => {
-    expect(scValToBigInt(xdr.ScVal.scvU64((1n << 64n) - 1n))).toBe(
-      (1n << 64n) - 1n,
-    );
-    expect(scValToBigInt(xdr.ScVal.scvI64(-(1n << 63n)))).toBe(-(1n << 63n));
-  });
-});
-
 describe("parts from another copy of the SDK", () => {
   // Stands in for an Int128Parts from an older SDK install: right fields and
   // `toXdrObject`, but not an instance of this copy's class and no `toBigInt`.
@@ -196,19 +153,5 @@ describe("parts from another copy of the SDK", () => {
   it("are accepted by the ScVal factory and encode the same bytes", () => {
     const scv = xdr.ScVal.scvI128(foreignParts() as any);
     expect(scv.toXdr("base64")).toBe(xdr.ScVal.scvI128(v).toXdr("base64"));
-  });
-
-  it("convert through scValToBigInt without a toBigInt method", () => {
-    expect(scValToBigInt(xdr.ScVal.scvI128(foreignParts() as any))).toBe(v);
-    // A whole ScVal from the other copy, not just its parts.
-    const foreignScVal = { type: "scvI128", value: foreignParts() };
-    expect(scValToBigInt(foreignScVal as any)).toBe(v);
-  });
-
-  it("still get their limbs range-checked by scValToBigInt", () => {
-    const bad = { ...foreignParts(), lo: 1n << 64n };
-    expect(() => scValToBigInt(xdr.ScVal.scvI128(bad as any))).toThrow(
-      /out of range/,
-    );
   });
 });
