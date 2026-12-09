@@ -3752,6 +3752,42 @@ for (const op of body.operations) {
 
 **Source:** [src/base/inspect_transaction.ts:155](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/inspect_transaction.ts#L155)
 
+## minimumBalance
+
+Computes the minimum XLM balance an account must hold, in stroops:
+`(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It makes
+no network calls.
+
+Selling liabilities are not part of the minimum balance. The balance an
+account can spend is `balance - minimumBalance - selling liabilities`.
+
+```ts
+minimumBalance(account: AccountEntry, baseReserve: number): bigint
+```
+
+**Parameters**
+
+- **`account`** — `AccountEntry` (required) — the account's ledger entry, for example from
+     `rpc.Server.getAccountEntry`
+- **`baseReserve`** — `number` (required) — the network base reserve in stroops, from
+     `LedgerHeader.baseReserve`
+
+**Returns**
+
+the minimum balance in stroops
+
+**Throws**
+
+- `TypeError` if `baseReserve` is not a non-negative safe integer
+- `RangeError` if the entry's counts give a negative reserve count,
+   which a valid ledger entry cannot have
+
+**See also**
+
+- `Sponsored reserves: effect on minimum balance`
+
+**Source:** [src/base/minimum_balance.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/minimum_balance.ts#L22)
+
 ## scValToBigInt
 
 Transforms an opaque `xdr.ScVal` into a native bigint, if possible.

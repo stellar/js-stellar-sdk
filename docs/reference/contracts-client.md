@@ -1085,7 +1085,7 @@ class SentTransaction<T> {
   getTransactionResponse?: GetTransactionResponse;
   getTransactionResponseAll?: GetTransactionResponse[];
   sendTransactionResponse?: SendTransactionResponse;
-  server: RpcServer;
+  server: rpc.Server;
   readonly result: T;
 }
 ```
@@ -1175,7 +1175,7 @@ sendTransactionResponse?: SendTransactionResponse;
 ### `sentTransaction.server`
 
 ```ts
-server: RpcServer;
+server: rpc.Server;
 ```
 
 **Source:** [src/contract/sent_transaction.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L32)

@@ -20,7 +20,9 @@ import { rpc } from "@stellar/stellar-sdk";
 // #endregion query
 // #endregion full
 // #region diagnostics
+// #region leeway-server
 import { BASE_FEE, Contract, TransactionBuilder } from "@stellar/stellar-sdk";
+// #endregion leeway-server
 // #endregion diagnostics
 import { Asset, Operation } from "@stellar/stellar-sdk";
 import { deployWasm, submit } from "./setup/deploy.js";
@@ -151,6 +153,80 @@ sent.result; // the applied result; send again and the counter advances
 
 if (sent.result !== 1) {
   throw new Error(`increment applied ${sent.result}, expected 1`);
+}
+
+// #region leeway-server
+// Extra CPU instructions on top of the simulated amount. This raises the fee.
+const leeway = { cpuInstructions: 1_000_000 };
+
+const invokeTx = new TransactionBuilder(
+  await server.getAccount(keypair.publicKey()),
+  { fee: BASE_FEE, networkPassphrase },
+)
+  .addOperation(new Contract(contractId).call("increment"))
+  .setTimeout(30)
+  .build();
+
+const prepared = await server.prepareTransaction(invokeTx, {
+  addlResources: leeway,
+});
+// #endregion leeway-server
+
+// Without these checks, a dropped leeway would still leave the snippet green.
+async function instructionsWithoutLeeway(tx: typeof invokeTx) {
+  const baseline = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(baseline)) {
+    throw new Error("baseline simulation failed");
+  }
+  return baseline.transactionData.build().resources.instructions;
+}
+// The leeway replaces a smaller default margin in RPC, so the difference is
+// less than cpuInstructions; a dropped leeway gives exactly the same count.
+function expectLeeway(withLeeway: number, without: number, label: string) {
+  if (withLeeway <= without) {
+    throw new Error(`${label}: ${withLeeway} instructions, ${without} without`);
+  }
+}
+
+const preparedEnvelope = prepared.toEnvelope();
+if (
+  preparedEnvelope.type !== "envelopeTypeTx" ||
+  preparedEnvelope.value.tx.ext.type !== "sorobanData"
+) {
+  throw new Error("prepareTransaction returned no Soroban data");
+}
+expectLeeway(
+  preparedEnvelope.value.tx.ext.value.resources.instructions,
+  await instructionsWithoutLeeway(invokeTx),
+  "prepareTransaction",
+);
+
+// #region leeway-client
+// Build the call without simulating it, then simulate with your options.
+const tuned = await client.increment({ simulate: false });
+if (tuned.raw === undefined) throw new Error("transaction not built");
+const built = tuned.raw.build();
+
+const sim = await server.simulateTransaction(built, leeway);
+if (!rpc.Api.isSimulationSuccess(sim)) throw new Error("simulation failed");
+// #endregion leeway-client
+
+expectLeeway(
+  sim.transactionData.build().resources.instructions,
+  await instructionsWithoutLeeway(built),
+  "simulateTransaction",
+);
+
+// #region leeway-client
+
+// Write the result back, then use the transaction as usual.
+tuned.simulation = sim;
+tuned.built = rpc.assembleTransaction(built, sim).build();
+const tunedSent = await tuned.signAndSend();
+// #endregion leeway-client
+
+if (tunedSent.result !== 2) {
+  throw new Error(`increment applied ${tunedSent.result}, expected 2`);
 }
 
 // #region diagnostics
