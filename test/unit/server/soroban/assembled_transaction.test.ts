@@ -245,10 +245,11 @@ describe("AssembledTransaction", () => {
     // keypair rather than comparing the envelopes to each other.
     const expectSignedByKeypair = async (signTransaction: any) => {
       const txn = await contract.AssembledTransaction.build(options);
-      await txn.sign({ force: true, signTransaction });
+      const signed = await txn.sign({ force: true, signTransaction });
 
-      const signed = txn.signed;
-      if (!signed) throw new Error("expected the transaction to be signed");
+      // `sign` returns the signed transaction and leaves `built` unsigned
+      expect(signed).toBe(txn.signed);
+      expect(txn.built?.signatures).toHaveLength(0);
       expect(signed.signatures).toHaveLength(1);
       expect(
         keypair.verify(signed.hash(), signed.signatures[0].signature.value),

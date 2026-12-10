@@ -5,6 +5,7 @@ A breaking change will get clearly marked in this log.
 ## Unreleased
 
 ### Added
+* `contract.AssembledTransaction.sign()` returns the signed transaction, which is also stored in `signed` ([#1945](https://github.com/stellar/js-stellar-sdk/pull/1945)).
 * `xdr.Int128Parts`, `xdr.Uint128Parts`, `xdr.Int256Parts` and `xdr.Uint256Parts` have `toBigInt()` and a static `fromBigInt()`. `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` accept a `bigint` as well as a parts struct, for example `xdr.ScVal.scvI128(-5n)`. Both throw an `XdrError` if the value does not fit the type ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `rpc.Server.prepareTransaction()` takes the simulation options of `simulateTransaction()`. Its second argument is now the `useUpgradedAuth` boolean, as before, or an `rpc.Server.PrepareTransactionOptions` object with `addlResources`, `authMode` and `useUpgradedAuth` ([#1941](https://github.com/stellar/js-stellar-sdk/pull/1941)).
 * `rpc.preflightPayment(server, request)` checks a classic `payment` operation against the current ledger before you sign and submit it. It reports each likely failure as an issue with a machine-readable `code` and a human-readable `fix`. It finds these failures:
