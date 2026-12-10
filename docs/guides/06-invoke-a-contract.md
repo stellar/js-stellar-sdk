@@ -23,8 +23,9 @@ free and safe to repeat.
   [Deploy the Increment Contract](https://developers.stellar.org/docs/build/smart-contracts/getting-started/deploy-increment-contract)
   tutorial once (about 20 to 30 minutes), then use the contract ID it prints as
   `contractId`. You will not touch the CLI again in this guide.
-  This guide types the client with a small hand-written interface; generating one
-  from a contract's spec is covered later in the series.
+  This guide types the client with a small hand-written interface;
+  [Type the client](#type-the-client) shows how to write one from a contract's
+  spec, and when to generate it instead.
 - The examples use testnet RPC at `https://soroban-testnet.stellar.org`.
 
 ## Connect and load the contract
@@ -44,8 +45,8 @@ your deployed contract's `C...` ID. The client is built from the live contract a
 runtime, so TypeScript cannot infer its methods on its own. Passing an interface
 to [`Client.from<T>()`](/reference/contracts-client/#contractclient) types them:
 `client.increment()` below is fully typed and autocompleted, with no code
-generation. For a contract with many methods, generate that interface from its
-spec (covered later in the series) rather than writing it by hand.
+generation. [Type the client](#type-the-client) shows how to write that
+interface from a contract's spec, and when to generate it instead.
 
 ## Query contract state
 
@@ -74,6 +75,59 @@ signature. It is per-call, not a fixed property of the method. Since
 `queryContract` never signs or sends, `isReadCall: false` means the `result` is
 only a simulation preview of a call that would change state; to apply such a
 change you build a client and sign a transaction, as shown next.
+
+## Type the client
+
+`Client.from<T>()` trusts the interface you pass. TypeScript does not check it
+against the contract, so write it from the contract's spec. To read the spec:
+
+- `getContractMethods` (above) lists each method's inputs and outputs. It gives
+  only the outer type name, such as `I128` or `Vec`, so a `Vec`, `Map` or
+  `Option` hides its element types.
+- The Stellar CLI prints the full spec as Rust function signatures:
+  `stellar contract info interface --contract-id <C...> --network testnet`. See
+  [`stellar contract info interface`](https://developers.stellar.org/docs/tools/cli/stellar-cli#stellar-contract-info-interface).
+
+Each contract function becomes one method. The method takes its inputs as one
+object keyed by parameter name, then an optional `MethodOptions`. It returns a
+`Promise<contract.AssembledTransaction<Out>>`, where `Out` is the TypeScript
+type of the function's output, or `void` when it has none. A function with no
+inputs takes only the options, as `increment` does above.
+
+Map each spec type to the TypeScript type of the value that the client accepts
+or returns. The CLI prints most of these names with a `soroban_sdk::` prefix:
+
+| Spec type                                    | TypeScript type                                               |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `bool`                                       | `boolean`                                                     |
+| `u32`, `i32`                                 | `number`                                                      |
+| `u64`, `i64`, `u128`, `i128`, `U256`, `I256` | `bigint`                                                      |
+| `Timepoint`, `Duration`                      | `bigint`                                                      |
+| `String`, `Symbol`                           | `string`                                                      |
+| `Bytes`, `BytesN<N>`                         | `Uint8Array`                                                  |
+| `Address`, `MuxedAddress`                    | `string \| Address` as an input, `string` as an output        |
+| `Vec<T>`                                     | `Array<T>`                                                    |
+| `Map<K, V>`                                  | `Map<K, V>` as an input, `Array<[K, V]>` as an output         |
+| `(A, B)`                                     | `[A, B]`                                                      |
+| `Option<T>`                                  | `T \| null`                                                   |
+| `Result<T, E>`                               | `contract.Result<T>`; the error side is `{ message: string }` |
+| a struct the contract declares               | an object keyed by field name                                 |
+| an enum of integers the contract declares    | `number`                                                      |
+| a union the contract declares                | `{ tag: "<case>", values: [...] }`                            |
+
+For example, a token's `balance` takes an `Address` and returns an `i128`, and
+its `transfer` takes two `Address` values and an `i128` and returns nothing. You
+only need to describe the methods you call:
+
+<!-- snippet: invoke-a-contract.ts#typed -->
+
+Write the interface by hand for a few methods with simple types. For a contract
+with many methods or its own structs and enums,
+[generate bindings](/#generating-bindings) with the SDK's CLI instead, or
+download them from the **Bindings** tab of the
+[Stellar Lab contract explorer](https://developers.stellar.org/docs/tools/lab/smart-contracts/contract-explorer#bindings).
+Generated bindings carry every type from the spec, and you regenerate them when
+the contract changes.
 
 ## Preview a call with simulation
 
