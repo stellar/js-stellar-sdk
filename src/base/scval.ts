@@ -44,7 +44,7 @@ export interface NativeToScValOpts {
  *  - boolean → scvBool
  *
  *  - number/bigint → the smallest possible XDR integer type that will fit the
- *    input value (if you want a specific type, use {@link ScInt})
+ *    input value (pass `opts.type` to pick a specific type)
  *
  *  - {@link Address} or {@link Contract} → scvAddress (for contracts and
  *    public keys)
@@ -69,7 +69,7 @@ export interface NativeToScValOpts {
  *     types for `val`:
  *
  *     - when `val` is an integer-like type (i.e. number|bigint), this will be
- *       forwarded to {@link ScInt} or forced to be u32/i32.
+ *       used as the integer type (e.g. `"u128"`) or forced to be u32/i32.
  *
  *     - when `val` is an array type, this is forwarded to the recursion
  *
@@ -137,7 +137,6 @@ export interface NativeToScValOpts {
  * import {
  *   nativeToScVal,
  *   scValToNative,
- *   ScInt,
  *   xdr
  * } from '@stellar/stellar-sdk';
  *
@@ -148,10 +147,10 @@ export interface NativeToScValOpts {
  *   i32: xdr.ScVal.scvI32(1),
  *   u64: 1n,
  *   i64: -1n,
- *   u128: new ScInt(1).toU128(),
- *   i128: new ScInt(1).toI128(),
- *   u256: new ScInt(1).toU256(),
- *   i256: new ScInt(1).toI256(),
+ *   u128: xdr.ScVal.scvU128(1n),
+ *   i128: xdr.ScVal.scvI128(1n),
+ *   u256: xdr.ScVal.scvU256(1n),
+ *   i256: xdr.ScVal.scvI256(1n),
  *   map: {
  *     arbitrary: 1n,
  *     nested: 'values',

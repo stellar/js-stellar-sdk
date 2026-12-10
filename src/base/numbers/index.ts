@@ -11,17 +11,9 @@ export type { ScIntType };
 /**
  * Transforms an opaque {@link xdr.ScVal} into a native bigint, if possible.
  *
- * If you then want to use this in the abstractions provided by this module,
- * you can pass it to the constructor of {@link XdrLargeInt}.
- *
- * @example
- * ```ts
- * let scv = contract.call("add", x, y); // assume it returns an xdr.ScVal
- * let bigi = scValToBigInt(scv);
- *
- * new ScInt(bigi);               // if you don't care about types, and
- * new XdrLargeInt('i128', bigi); // if you do
- * ```
+ * @deprecated Use `scValToNative()`, which returns a bigint for 64-bit and
+ * wider integers, or read `scv.value` (call `.toBigInt()` on 128- and 256-bit
+ * parts). Will be removed no earlier than v19.0.0.
  *
  * @param scv - the XDR smart contract value to convert
  *

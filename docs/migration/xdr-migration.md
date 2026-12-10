@@ -334,8 +334,11 @@ xdr.ScVal.scvU256(2n ** 200n);
 of range for its 64-bit field, and `fromBigInt()` and the factories throw if
 the bigint doesn't fit the type.
 
-For number or string slices, as the legacy constructors took, use
-`XdrLargeInt`, exported top-level alongside `ScInt`. As in the legacy SDK, it
+`XdrLargeInt`, exported top-level alongside `ScInt`, still works but is
+deprecated, as are `ScInt` and `scValToBigInt()`. None of them will be
+removed before v19.0.0; use the parts structs and `ScVal` factories above, and
+`scValToNative()` to read an integer `ScVal`. `XdrLargeInt` still takes number
+or string slices, as the legacy constructors did. As in the legacy SDK, it
 takes slices in **little-endian** order (parts[0] is least significant):
 
 ```ts
