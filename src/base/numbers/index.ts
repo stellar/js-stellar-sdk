@@ -1,5 +1,5 @@
 import { ScVal } from "../../xdr/index.js";
-import { XdrLargeInt, type ScIntType } from "./xdr_large_int.js";
+import { XdrLargeInt, assertInRange, type ScIntType } from "./xdr_large_int.js";
 
 // Re-export the new-layer DX wide-int wrappers under their familiar names.
 // These replace the legacy `LargeInt`-based classes that used to live here.
@@ -11,21 +11,15 @@ export type { ScIntType };
 /**
  * Transforms an opaque {@link xdr.ScVal} into a native bigint, if possible.
  *
- * If you then want to use this in the abstractions provided by this module,
- * you can pass it to the constructor of {@link XdrLargeInt}.
- *
- * @example
- * ```ts
- * let scv = contract.call("add", x, y); // assume it returns an xdr.ScVal
- * let bigi = scValToBigInt(scv);
- *
- * new ScInt(bigi);               // if you don't care about types, and
- * new XdrLargeInt('i128', bigi); // if you do
- * ```
+ * @deprecated Use `scValToNative()`, which returns a bigint for 64-bit and
+ * wider integers, or read `scv.value` (call `.toBigInt()` on 128- and 256-bit
+ * parts). Will be removed no earlier than v19.0.0.
  *
  * @param scv - the XDR smart contract value to convert
  *
- * @throws a `TypeError` if the `scv` input value doesn't represent an integer
+ * @throws a `TypeError` if the `scv` input value doesn't represent an integer,
+ *   or a `RangeError` if its value is out of range or a limb of its parts is
+ *   wider than 64 bits
  */
 export function scValToBigInt(scv: ScVal): bigint {
   const switchName = scv.type;
@@ -38,8 +32,11 @@ export function scValToBigInt(scv: ScVal): bigint {
 
   switch (switchName) {
     case "scvU32":
-    case "scvI32":
-      return BigInt(value as number);
+    case "scvI32": {
+      const v = BigInt(value as number);
+      assertInRange(v, switchName, 32, switchName === "scvI32");
+      return v;
+    }
 
     case "scvU64":
     case "scvI64":
@@ -57,6 +54,8 @@ export function scValToBigInt(scv: ScVal): bigint {
       }
       const parts = value as { hi: bigint; lo: bigint };
       // XdrLargeInt arrays are little-endian (parts[0] = least significant).
+      // It rejects a limb wider than 64 bits and accepts either two's-
+      // complement form of one that fits.
       return new XdrLargeInt(scIntType, [parts.lo, parts.hi]).toBigInt();
     }
 
