@@ -5,6 +5,7 @@ A breaking change will get clearly marked in this log.
 ## Unreleased
 
 ### Added
+* `xdr.Int128Parts`, `xdr.Uint128Parts`, `xdr.Int256Parts` and `xdr.Uint256Parts` have `toBigInt()` and a static `fromBigInt()`. `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` accept a `bigint` as well as a parts struct, for example `xdr.ScVal.scvI128(-5n)`. Both throw an `XdrError` if the value does not fit the type ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `rpc.Server.prepareTransaction()` takes the simulation options of `simulateTransaction()`. Its second argument is now the `useUpgradedAuth` boolean, as before, or an `rpc.Server.PrepareTransactionOptions` object with `addlResources`, `authMode` and `useUpgradedAuth` ([#1941](https://github.com/stellar/js-stellar-sdk/pull/1941)).
 * `rpc.preflightPayment(server, request)` checks a classic `payment` operation against the current ledger before you sign and submit it. It reports each likely failure as an issue with a machine-readable `code` and a human-readable `fix`. It finds these failures:
   * A missing source or destination account.
@@ -16,7 +17,11 @@ A breaking change will get clearly marked in this log.
   It makes one `getLedgerEntries` call. Only an XLM payment to another account also calls `getLatestLedger`, in parallel, for the base reserve. The result is advisory and does not block submission. For contract transfers, use `simulateTransaction()` ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 * `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 
+### Changed
+* `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
+
 ### Fixed
+* `scValToBigInt()` throws a `RangeError` for an out-of-range 32-bit value. Before, it returned a wrong value ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
 * Generated contract bindings no longer list the unused `buffer` package as a dependency, and their README names the client file `src/client.ts` correctly ([#1943](https://github.com/stellar/js-stellar-sdk/pull/1943)).
 
