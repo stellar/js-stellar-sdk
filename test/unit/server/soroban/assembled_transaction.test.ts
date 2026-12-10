@@ -173,6 +173,9 @@ describe("AssembledTransaction", () => {
     expect(error.message).toContain("maxTime 0 never expires");
     // The error comes within seconds of sending, so retention cannot apply.
     expect(error.message).not.toContain("recent history");
+    expect(error.message).toContain("this RPC has not found the transaction");
+    // A NOT_FOUND past maxTime can race with ingestion, so no stop rule.
+    expect(error.message).not.toContain("Keep polling");
     expect(error.message).toContain(
       "https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait",
     );
