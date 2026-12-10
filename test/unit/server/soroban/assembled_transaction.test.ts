@@ -170,7 +170,13 @@ describe("AssembledTransaction", () => {
       "Check the transaction status manually",
     );
     expect(error.message).toContain("NOT_FOUND is not a failure");
-    expect(error.message).toContain("maxTime 0 never expires");
+    // maxTime is an outer limit: a ledger bound or a used sequence number
+    // can end the validity earlier.
+    expect(error.message).toContain(
+      "at the latest until a ledger closes after its maxTime",
+    );
+    // A ledger bound can still end the validity, so not "never expires".
+    expect(error.message).toContain("maxTime of 0 sets no time limit");
     // The error comes within seconds of sending, so retention cannot apply.
     expect(error.message).not.toContain("recent history");
     expect(error.message).toContain("this RPC has not found the transaction");

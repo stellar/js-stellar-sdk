@@ -1240,8 +1240,8 @@ export class RpcServer {
    *    response (which may be success or failure) or the last response obtained
    *    after polling the maximum number of specified attempts. A `NOT_FOUND`
    *    response after the last attempt is not a failure: the network can still
-   *    include the transaction until a ledger closes after its `maxTime`. A
-   *    transaction with `maxTime` 0 never expires. RPC keeps only recent
+   *    include the transaction, at the latest until a ledger closes after its
+   *    `maxTime`. A `maxTime` of 0 sets no time limit. RPC keeps only recent
    *    history (about 7 days by default), so an old transaction can also
    *    return `NOT_FOUND`. For a fee-bump transaction, poll the hash of the
    *    inner transaction.
