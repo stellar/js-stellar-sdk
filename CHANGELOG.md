@@ -20,7 +20,6 @@ A breaking change will get clearly marked in this log.
 ### Changed
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `ScInt`, `XdrLargeInt` and `scValToBigInt()` are deprecated and will be removed no earlier than v19.0.0. To build an integer `ScVal`, pass a bigint to the `ScVal` factory, e.g. `xdr.ScVal.scvU128(value)`, or use `nativeToScVal(value, { type })`. To read one, use `scValToNative()` ([#1884](https://github.com/stellar/js-stellar-sdk/pull/1884)).
-* `scValToNative()` and `contract.Spec` throw for a 128- or 256-bit `ScVal` with a limb that is not a `bigint` or is out of range for its 64-bit field. Before, they converted it. Only hand-built `ScVal`s are affected ([#1884](https://github.com/stellar/js-stellar-sdk/pull/1884)).
 
 ### Fixed
 * `scValToBigInt()` throws a `RangeError` for an out-of-range 32-bit value. Before, it returned a wrong value ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).

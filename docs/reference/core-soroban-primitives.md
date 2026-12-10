@@ -1231,7 +1231,7 @@ scvSortedMap(items: ScMapEntry[]): ScVal
 
 - **`items`** — `ScMapEntry[]` (required) — the unsorted map entries
 
-**Source:** [src/base/scval.ts:543](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L543)
+**Source:** [src/base/scval.ts:545](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L545)
 
 ## walkInvocationTree
 

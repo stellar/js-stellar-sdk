@@ -11,7 +11,7 @@ import {
 import { Keypair } from "./keypair.js";
 import { Address } from "./address.js";
 import { Contract } from "./contract.js";
-import { ScInt, XdrLargeInt } from "./numbers/index.js";
+import { ScInt, XdrLargeInt, scValToBigInt } from "./numbers/index.js";
 import type { ScIntType } from "./numbers/index.js";
 
 type ScValIntType = ScIntType | "i32" | "u32";
@@ -441,12 +441,14 @@ export function scValToNative(scv: ScVal): any {
     case "scvI64":
       return scv.value;
 
-    // these hold parts structs, which combine their limbs into a bigint
+    // these can be parsed by internal abstractions note that this can also
+    // handle the above two cases, but it's not as efficient (another
+    // type-check, parsing, etc.)
     case "scvU128":
     case "scvI128":
     case "scvU256":
     case "scvI256":
-      return scv.value.toBigInt();
+      return scValToBigInt(scv);
 
     case "scvVec":
       return (scv.value ?? []).map(scValToNative);
@@ -565,22 +567,15 @@ function compareScVal(a: ScVal, b: ScVal): number {
 
     case "scvU32":
     case "scvI32":
-      return a.value - (b as typeof a).value;
-
     case "scvU64":
     case "scvI64":
     case "scvTimepoint":
     case "scvDuration":
-      return compareBigInts(a.value, (b as typeof a).value);
-
     case "scvU128":
     case "scvI128":
     case "scvU256":
     case "scvI256":
-      return compareBigInts(
-        a.value.toBigInt(),
-        (b as typeof a).value.toBigInt(),
-      );
+      return compareBigInts(scValToBigInt(a), scValToBigInt(b));
 
     case "scvBytes":
       return compareUint8Arrays(a.bytes.value, (b as typeof a).bytes.value);

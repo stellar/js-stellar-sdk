@@ -5,6 +5,7 @@ import {
   XdrLargeInt,
   Address,
   Contract,
+  scValToBigInt,
   nativeToScVal,
   scValToNative,
 } from "../base/index.js";
@@ -1092,14 +1093,14 @@ export class Spec {
       case "scvI64":
       case "scvTimepoint":
       case "scvDuration":
-        return scv.value as T;
-
-      // these hold parts structs, which combine their limbs into a bigint
+      // these can be parsed by internal abstractions note that this can also
+      // handle the above two cases, but it's not as efficient (another
+      // type-check, parsing, etc.)
       case "scvU128":
       case "scvI128":
       case "scvU256":
       case "scvI256":
-        return scv.value.toBigInt() as T;
+        return scValToBigInt(scv) as T;
 
       case "scvVec": {
         if (tyType === "scSpecTypeVec") {

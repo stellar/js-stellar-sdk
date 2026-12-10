@@ -1239,7 +1239,7 @@ const result = contractSpec.funcResToNative('funcName', resultScv);
 console.log(result); // {success: true}
 ```
 
-**Source:** [src/contract/spec.ts:543](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L543)
+**Source:** [src/contract/spec.ts:544](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L544)
 
 ### `new Spec(entries)`
 
@@ -1266,7 +1266,7 @@ A Promise that resolves to a Client instance.
 
 - If the contract spec cannot be obtained from the provided wasm binary.
 
-**Source:** [src/contract/spec.ts:573](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L573)
+**Source:** [src/contract/spec.ts:574](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L574)
 
 ### `Spec.fromWasm(wasm)`
 
@@ -1289,7 +1289,7 @@ A Promise that resolves to a Spec instance.
 - If the contract spec cannot be obtained from the provided wasm binary.
 - If the wasm binary has more than one `contractspecv0` section.
 
-**Source:** [src/contract/spec.ts:557](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L557)
+**Source:** [src/contract/spec.ts:558](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L558)
 
 ### `spec.entries`
 
@@ -1299,7 +1299,7 @@ The XDR spec entries.
 entries: ScSpecEntry[];
 ```
 
-**Source:** [src/contract/spec.ts:547](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L547)
+**Source:** [src/contract/spec.ts:548](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L548)
 
 ### `spec.errorCases()`
 
@@ -1313,7 +1313,7 @@ errorCases(): ScSpecUdtErrorEnumCaseV0[];
 
 all contract functions
 
-**Source:** [src/contract/spec.ts:1266](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1266)
+**Source:** [src/contract/spec.ts:1267](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1267)
 
 ### `spec.events()`
 
@@ -1327,7 +1327,7 @@ events(): ScSpecEventV0[];
 
 all contract events
 
-**Source:** [src/contract/spec.ts:1277](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1277)
+**Source:** [src/contract/spec.ts:1278](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1278)
 
 ### `spec.eventTopicFilter(name, topicValues, occurrence)`
 
@@ -1364,7 +1364,7 @@ a single topic filter row
 const topics = contractSpec.eventTopicFilter('transfer', { to: someAddress });
 ```
 
-**Source:** [src/contract/spec.ts:1379](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1379)
+**Source:** [src/contract/spec.ts:1380](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1380)
 
 ### `spec.findEntry(name)`
 
@@ -1386,7 +1386,7 @@ the entry
 
 - if no entry with the given name exists
 
-**Source:** [src/contract/spec.ts:695](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L695)
+**Source:** [src/contract/spec.ts:696](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L696)
 
 ### `spec.findEvent(name, occurrence)`
 
@@ -1424,7 +1424,7 @@ if (contractSpec.findEvent("transfer")) {
 }
 ```
 
-**Source:** [src/contract/spec.ts:1304](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1304)
+**Source:** [src/contract/spec.ts:1305](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1305)
 
 ### `spec.funcArgsToScVals(name, args)`
 
@@ -1457,7 +1457,7 @@ const args = {
 const scArgs = contractSpec.funcArgsToScVals('funcName', args);
 ```
 
-**Source:** [src/contract/spec.ts:637](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L637)
+**Source:** [src/contract/spec.ts:638](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L638)
 
 ### `spec.funcResToNative(name, val_or_base64)`
 
@@ -1487,7 +1487,7 @@ const resultScv = 'AAA=='; // Base64 encoded ScVal
 const result = contractSpec.funcResToNative('funcName', resultScv);
 ```
 
-**Source:** [src/contract/spec.ts:659](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L659)
+**Source:** [src/contract/spec.ts:660](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L660)
 
 ### `spec.funcs()`
 
@@ -1501,7 +1501,7 @@ funcs(): ScSpecFunctionV0[];
 
 all contract functions
 
-**Source:** [src/contract/spec.ts:597](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L597)
+**Source:** [src/contract/spec.ts:598](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L598)
 
 ### `spec.getFunc(name)`
 
@@ -1523,7 +1523,7 @@ the function spec
 
 - if no function with the given name exists
 
-**Source:** [src/contract/spec.ts:611](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L611)
+**Source:** [src/contract/spec.ts:612](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L612)
 
 ### `spec.jsonSchema(funcName)`
 
@@ -1547,7 +1547,7 @@ the converted JSON schema
 
 - if the contract spec is invalid
 
-**Source:** [src/contract/spec.ts:1403](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1403)
+**Source:** [src/contract/spec.ts:1404](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1404)
 
 ### `spec.nativeToScVal(val, ty)`
 
@@ -1570,7 +1570,7 @@ the converted ScVal
 
 - if value cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:731](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L731)
+**Source:** [src/contract/spec.ts:732](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L732)
 
 ### `spec.parseEvent(topics, data)`
 
@@ -1625,7 +1625,7 @@ if (parsed) {
 }
 ```
 
-**Source:** [src/contract/spec.ts:1350](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1350)
+**Source:** [src/contract/spec.ts:1351](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1351)
 
 ### `spec.scValStrToNative(scv, typeDef)`
 
@@ -1648,7 +1648,7 @@ the converted native JS value
 
 - if ScVal cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:1050](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1050)
+**Source:** [src/contract/spec.ts:1051](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1051)
 
 ### `spec.scValToNative(scv, typeDef)`
 
@@ -1671,7 +1671,7 @@ the converted native JS value
 
 - if ScVal cannot be converted to the given type
 
-**Source:** [src/contract/spec.ts:1063](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1063)
+**Source:** [src/contract/spec.ts:1064](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L1064)
 
 ## contract.Watcher
 
@@ -2085,7 +2085,7 @@ interface Union<T> {
 }
 ```
 
-**Source:** [src/contract/spec.ts:47](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L47)
+**Source:** [src/contract/spec.ts:48](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L48)
 
 #### `union.tag`
 
@@ -2093,7 +2093,7 @@ interface Union<T> {
 tag: string;
 ```
 
-**Source:** [src/contract/spec.ts:48](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L48)
+**Source:** [src/contract/spec.ts:49](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L49)
 
 #### `union.values`
 
@@ -2101,7 +2101,7 @@ tag: string;
 values?: T;
 ```
 
-**Source:** [src/contract/spec.ts:49](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L49)
+**Source:** [src/contract/spec.ts:50](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/spec.ts#L50)
 
 ### contract.WalletError
 
