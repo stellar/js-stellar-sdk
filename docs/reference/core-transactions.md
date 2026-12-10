@@ -2072,7 +2072,7 @@ static getType(scvType: string): ScIntType | undefined;
 the corresponding [`ScIntType`](#scinttype-1) if it's an integer type, or
    `undefined` if it's not an integer type
 
-**Source:** [src/base/numbers/xdr_large_int.ts:315](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L315)
+**Source:** [src/base/numbers/xdr_large_int.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L320)
 
 ### `ScInt.isType(type)`
 
@@ -2086,7 +2086,7 @@ static isType(type: string): type is ScIntType;
 
 - **`type`** — `string` (required)
 
-**Source:** [src/base/numbers/xdr_large_int.ts:291](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L291)
+**Source:** [src/base/numbers/xdr_large_int.ts:296](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L296)
 
 ### `scInt.type`
 
@@ -2094,7 +2094,7 @@ static isType(type: string): type is ScIntType;
 readonly type: ScIntType;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L80)
+**Source:** [src/base/numbers/xdr_large_int.ts:85](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L85)
 
 ### `scInt.value`
 
@@ -2104,7 +2104,7 @@ The underlying bigint value (always exact, untruncated).
 readonly value: bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L79)
+**Source:** [src/base/numbers/xdr_large_int.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L84)
 
 ### `scInt.toBigInt()`
 
@@ -2114,7 +2114,7 @@ Converts to a native BigInt.
 toBigInt(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:154](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L154)
+**Source:** [src/base/numbers/xdr_large_int.ts:159](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L159)
 
 ### `scInt.toDuration()`
 
@@ -2124,7 +2124,7 @@ The integer encoded with `ScValType = Duration`
 toDuration(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:183](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L183)
+**Source:** [src/base/numbers/xdr_large_int.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L188)
 
 ### `scInt.toI128()`
 
@@ -2138,7 +2138,7 @@ toI128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L193)
+**Source:** [src/base/numbers/xdr_large_int.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L198)
 
 ### `scInt.toI256()`
 
@@ -2152,7 +2152,7 @@ toI256(): ScVal;
 
 - a `RangeError` if the value cannot fit in a signed 256-bit integer
 
-**Source:** [src/base/numbers/xdr_large_int.ts:216](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L216)
+**Source:** [src/base/numbers/xdr_large_int.ts:221](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L221)
 
 ### `scInt.toI64()`
 
@@ -2166,7 +2166,7 @@ toI64(): ScVal;
 
 - a `RangeError` if the value cannot fit in 64 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:163](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L163)
+**Source:** [src/base/numbers/xdr_large_int.ts:168](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L168)
 
 ### `scInt.toJson()`
 
@@ -2176,7 +2176,7 @@ Returns a JSON-friendly representation with `value` and `type` fields.
 toJson(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
+**Source:** [src/base/numbers/xdr_large_int.ts:272](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L272)
 
 ### `scInt.toJSON()`
 
@@ -2187,7 +2187,7 @@ enumerate the bigint `value` field and throw a TypeError.
 toJSON(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:278](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L278)
+**Source:** [src/base/numbers/xdr_large_int.ts:283](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L283)
 
 ### `scInt.toNumber()`
 
@@ -2201,7 +2201,7 @@ toNumber(): number;
 
 - a `RangeError` if the value can't fit into a Number
 
-**Source:** [src/base/numbers/xdr_large_int.ts:142](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L142)
+**Source:** [src/base/numbers/xdr_large_int.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L147)
 
 ### `scInt.toScVal()`
 
@@ -2211,7 +2211,7 @@ The smallest interpretation of the stored value
 toScVal(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L233)
+**Source:** [src/base/numbers/xdr_large_int.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L238)
 
 ### `scInt.toString()`
 
@@ -2221,7 +2221,7 @@ Returns the string representation of this integer.
 toString(): string;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
+**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
 
 ### `scInt.toTimepoint()`
 
@@ -2231,7 +2231,7 @@ The integer encoded with `ScValType = Timepoint`
 toTimepoint(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:177](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L177)
+**Source:** [src/base/numbers/xdr_large_int.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L182)
 
 ### `scInt.toU128()`
 
@@ -2245,7 +2245,7 @@ toU128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L205)
+**Source:** [src/base/numbers/xdr_large_int.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L210)
 
 ### `scInt.toU256()`
 
@@ -2257,7 +2257,7 @@ Note: No size check needed - U256 is the largest unsigned type.
 toU256(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L227)
+**Source:** [src/base/numbers/xdr_large_int.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L232)
 
 ### `scInt.toU64()`
 
@@ -2267,7 +2267,7 @@ The integer encoded with `ScValType = U64`
 toU64(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:171](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L171)
+**Source:** [src/base/numbers/xdr_large_int.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L176)
 
 ### `scInt.valueOf()`
 
@@ -2277,7 +2277,7 @@ Returns the primitive value of this integer.
 valueOf(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:257](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L257)
+**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
 
 ## TimeoutInfinite
 
@@ -3339,7 +3339,7 @@ class XdrLargeInt {
 }
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:77](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L77)
+**Source:** [src/base/numbers/xdr_large_int.ts:82](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L82)
 
 ### `new XdrLargeInt(type, values)`
 
@@ -3359,7 +3359,7 @@ constructor(type: ScIntType, values: XdrLargeIntValues);
      `SIZE[type] / values.length`; each slice must fit its width or a
      `RangeError` is thrown.
 
-**Source:** [src/base/numbers/xdr_large_int.ts:93](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L93)
+**Source:** [src/base/numbers/xdr_large_int.ts:98](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L98)
 
 ### `XdrLargeInt.getType(scvType)`
 
@@ -3379,7 +3379,7 @@ static getType(scvType: string): ScIntType | undefined;
 the corresponding [`ScIntType`](#scinttype-1) if it's an integer type, or
    `undefined` if it's not an integer type
 
-**Source:** [src/base/numbers/xdr_large_int.ts:315](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L315)
+**Source:** [src/base/numbers/xdr_large_int.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L320)
 
 ### `XdrLargeInt.isType(type)`
 
@@ -3393,7 +3393,7 @@ static isType(type: string): type is ScIntType;
 
 - **`type`** — `string` (required)
 
-**Source:** [src/base/numbers/xdr_large_int.ts:291](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L291)
+**Source:** [src/base/numbers/xdr_large_int.ts:296](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L296)
 
 ### `xdrLargeInt.type`
 
@@ -3401,7 +3401,7 @@ static isType(type: string): type is ScIntType;
 readonly type: ScIntType;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L80)
+**Source:** [src/base/numbers/xdr_large_int.ts:85](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L85)
 
 ### `xdrLargeInt.value`
 
@@ -3411,7 +3411,7 @@ The underlying bigint value (always exact, untruncated).
 readonly value: bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L79)
+**Source:** [src/base/numbers/xdr_large_int.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L84)
 
 ### `xdrLargeInt.toBigInt()`
 
@@ -3421,7 +3421,7 @@ Converts to a native BigInt.
 toBigInt(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:154](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L154)
+**Source:** [src/base/numbers/xdr_large_int.ts:159](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L159)
 
 ### `xdrLargeInt.toDuration()`
 
@@ -3431,7 +3431,7 @@ The integer encoded with `ScValType = Duration`
 toDuration(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:183](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L183)
+**Source:** [src/base/numbers/xdr_large_int.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L188)
 
 ### `xdrLargeInt.toI128()`
 
@@ -3445,7 +3445,7 @@ toI128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L193)
+**Source:** [src/base/numbers/xdr_large_int.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L198)
 
 ### `xdrLargeInt.toI256()`
 
@@ -3459,7 +3459,7 @@ toI256(): ScVal;
 
 - a `RangeError` if the value cannot fit in a signed 256-bit integer
 
-**Source:** [src/base/numbers/xdr_large_int.ts:216](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L216)
+**Source:** [src/base/numbers/xdr_large_int.ts:221](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L221)
 
 ### `xdrLargeInt.toI64()`
 
@@ -3473,7 +3473,7 @@ toI64(): ScVal;
 
 - a `RangeError` if the value cannot fit in 64 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:163](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L163)
+**Source:** [src/base/numbers/xdr_large_int.ts:168](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L168)
 
 ### `xdrLargeInt.toJson()`
 
@@ -3483,7 +3483,7 @@ Returns a JSON-friendly representation with `value` and `type` fields.
 toJson(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
+**Source:** [src/base/numbers/xdr_large_int.ts:272](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L272)
 
 ### `xdrLargeInt.toJSON()`
 
@@ -3494,7 +3494,7 @@ enumerate the bigint `value` field and throw a TypeError.
 toJSON(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:278](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L278)
+**Source:** [src/base/numbers/xdr_large_int.ts:283](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L283)
 
 ### `xdrLargeInt.toNumber()`
 
@@ -3508,7 +3508,7 @@ toNumber(): number;
 
 - a `RangeError` if the value can't fit into a Number
 
-**Source:** [src/base/numbers/xdr_large_int.ts:142](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L142)
+**Source:** [src/base/numbers/xdr_large_int.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L147)
 
 ### `xdrLargeInt.toScVal()`
 
@@ -3518,7 +3518,7 @@ The smallest interpretation of the stored value
 toScVal(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L233)
+**Source:** [src/base/numbers/xdr_large_int.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L238)
 
 ### `xdrLargeInt.toString()`
 
@@ -3528,7 +3528,7 @@ Returns the string representation of this integer.
 toString(): string;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
+**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
 
 ### `xdrLargeInt.toTimepoint()`
 
@@ -3538,7 +3538,7 @@ The integer encoded with `ScValType = Timepoint`
 toTimepoint(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:177](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L177)
+**Source:** [src/base/numbers/xdr_large_int.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L182)
 
 ### `xdrLargeInt.toU128()`
 
@@ -3552,7 +3552,7 @@ toU128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L205)
+**Source:** [src/base/numbers/xdr_large_int.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L210)
 
 ### `xdrLargeInt.toU256()`
 
@@ -3564,7 +3564,7 @@ Note: No size check needed - U256 is the largest unsigned type.
 toU256(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L227)
+**Source:** [src/base/numbers/xdr_large_int.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L232)
 
 ### `xdrLargeInt.toU64()`
 
@@ -3574,7 +3574,7 @@ The integer encoded with `ScValType = U64`
 toU64(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:171](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L171)
+**Source:** [src/base/numbers/xdr_large_int.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L176)
 
 ### `xdrLargeInt.valueOf()`
 
@@ -3584,7 +3584,7 @@ Returns the primitive value of this integer.
 valueOf(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:257](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L257)
+**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
 
 ## decodeAddressToMuxedAccount
 
@@ -3761,6 +3761,42 @@ for (const op of body.operations) {
 
 **Source:** [src/base/inspect_transaction.ts:155](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/inspect_transaction.ts#L155)
 
+## minimumBalance
+
+Computes the minimum XLM balance an account must hold, in stroops:
+`(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It makes
+no network calls.
+
+Selling liabilities are not part of the minimum balance. The balance an
+account can spend is `balance - minimumBalance - selling liabilities`.
+
+```ts
+minimumBalance(account: AccountEntry, baseReserve: number): bigint
+```
+
+**Parameters**
+
+- **`account`** — `AccountEntry` (required) — the account's ledger entry, for example from
+     `rpc.Server.getAccountEntry`
+- **`baseReserve`** — `number` (required) — the network base reserve in stroops, from
+     `LedgerHeader.baseReserve`
+
+**Returns**
+
+the minimum balance in stroops
+
+**Throws**
+
+- `TypeError` if `baseReserve` is not a non-negative safe integer
+- `RangeError` if the entry's counts give a negative reserve count,
+   which a valid ledger entry cannot have
+
+**See also**
+
+- `Sponsored reserves: effect on minimum balance`
+
+**Source:** [src/base/minimum_balance.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/minimum_balance.ts#L22)
+
 ## scValToBigInt
 
 **Deprecated.** Use `scValToNative()`, which returns a bigint for 64-bit and
@@ -3780,7 +3816,8 @@ scValToBigInt(scv: ScVal): bigint
 **Throws**
 
 - a `TypeError` if the `scv` input value doesn't represent an integer,
-  or an `XdrError` if its value is out of range for its type
+  or a `RangeError` if its value is out of range or a limb of its parts is
+  wider than 64 bits
 
 **Source:** [src/base/numbers/index.ts:24](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/index.ts#L24)
 
@@ -4768,7 +4805,7 @@ type SetTrustLineFlags = "setTrustLineFlags"
 type ScIntType = "duration" | "i64" | "i128" | "i256" | "timepoint" | "u64" | "u128" | "u256"
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:12](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L12)
+**Source:** [src/base/numbers/xdr_large_int.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L16)
 
 ### Signer
 

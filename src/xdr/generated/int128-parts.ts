@@ -43,12 +43,12 @@ export class Int128Parts extends XdrValue {
     };
   }
 
-  /** The integer these parts encode. Throws if a limb is out of range. */
+  /** The integer these parts encode. Throws an `XdrError` if a limb is out of range. */
   toBigInt(): bigint {
     return partsTo128BigInt(check128Parts(this, true, "Int128Parts"), true);
   }
 
-  /** Splits `value` into parts. Throws unless it is a bigint in range. */
+  /** Splits `value` into parts. Throws an `XdrError` if it is out of range. */
   static fromBigInt(value: bigint): Int128Parts {
     const checked = checkBigInt(value, true, 128, "Int128");
     return new Int128Parts(bigIntTo128Parts(checked, true));

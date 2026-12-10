@@ -1,5 +1,9 @@
 import { ScVal } from "../../xdr/index.js";
-import { intRange } from "../../xdr/values/bigint-parts.js";
+import {
+  bigIntFits,
+  describeBigInt,
+  intRange,
+} from "../../xdr/values/bigint-parts.js";
 
 type BigIntLike = { toBigInt(): bigint };
 type XdrLargeIntValues =
@@ -43,21 +47,22 @@ const SIGNED: Readonly<Record<ScIntType, boolean>> = {
  * the text states why the value was actually rejected. Both messages match the
  * ones `js-xdr` produced through v16.
  */
-function assertInRange(
+export function assertInRange(
   value: bigint,
   name: string,
-  bits: 64 | 128 | 256,
+  bits: 32 | 64 | 128 | 256,
   signed: boolean,
 ): void {
   if (!signed && value < 0n) {
-    throw new RangeError(`expected a positive value, got: ${value}`);
+    throw new RangeError(
+      `expected a positive value, got: ${describeBigInt(value)}`,
+    );
   }
 
-  const [min, max] = intRange(signed, bits);
-
-  if (value < min || value > max) {
+  if (!bigIntFits(value, signed, bits)) {
+    const [min, max] = intRange(signed, bits);
     throw new RangeError(
-      `bigint value ${value} for ${name} out of range [${min}, ${max}]`,
+      `bigint value ${describeBigInt(value)} for ${name} out of range [${min}, ${max}]`,
     );
   }
 }

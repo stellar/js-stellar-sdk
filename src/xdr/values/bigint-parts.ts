@@ -42,8 +42,35 @@ export function intRange(
   return [0n, (1n << width) - 1n];
 }
 
+/** True if `value` fits a `bits`-wide signed/unsigned integer. */
+export function bigIntFits(
+  value: bigint,
+  signed: boolean,
+  bits: number,
+): boolean {
+  // Wrapping to `bits` leaves `value` unchanged only when it fits, so no
+  // bounds are built.
+  const wrapped = signed
+    ? BigInt.asIntN(bits, value)
+    : BigInt.asUintN(bits, value);
+  return wrapped === value;
+}
+
+// Widest value an error message prints in full.
+const MAX_MESSAGE_BITS = 512;
+
 /**
- * Validate that an (already bigint-coerced) `value` fits a `bits`-wide
+ * `value` as text for an error message. Printing a huge bigint in decimal is
+ * slow, so one wider than 512 bits is described, not printed.
+ */
+export function describeBigInt(value: bigint): string {
+  return bigIntFits(value, true, MAX_MESSAGE_BITS)
+    ? value.toString()
+    : `<bigint wider than ${MAX_MESSAGE_BITS} bits>`;
+}
+
+/**
+ * Validate that `value` (coerced with `BigInt()`) fits a `bits`-wide
  * signed/unsigned integer, throwing a consistent `XdrError` otherwise. This is
  * the shared range check for the construction / JSON-decode entry points: the
  * wide-int `BigIntValue` constructor, the `*Parts` JSON decoders, and the
@@ -56,15 +83,21 @@ export function assertBigIntFits(
   bits: number,
   name: string,
 ): void {
-  const [min, max] = intRange(signed, bits);
-  if (value < min || value > max) {
-    throw new XdrError(`${name}: value ${value} out of range [${min}, ${max}]`);
+  // JS callers can pass a number or a numeric string, which `!==` below would
+  // never match against a bigint, so coerce first.
+  const v = BigInt(value);
+  if (!bigIntFits(v, signed, bits)) {
+    const [min, max] = intRange(signed, bits);
+    throw new XdrError(
+      `${name}: value ${describeBigInt(v)} out of range [${min}, ${max}]`,
+    );
   }
 }
 
 /**
  * Returns `value` after checking it is a bigint that fits a `bits`-wide
- * integer. Generated wide-int XDR fields call this from their constructors.
+ * integer. The generated `*Parts` classes call this from `fromBigInt()`, and
+ * through `check128Parts` / `check256Parts` from `toBigInt()`.
  */
 export function checkBigInt(
   value: bigint,
@@ -79,19 +112,33 @@ export function checkBigInt(
   return value;
 }
 
+const LIMBS_128 = ["hi", "lo"] as const;
+const LIMBS_256 = ["hiHi", "hiLo", "loHi", "loLo"] as const;
+
 /**
- * Returns `value` after checking it looks like a wide-int parts struct. This
- * is a shape check, not `instanceof`, so parts from another copy of the SDK
- * (ESM and CJS builds both loaded, or two installs) still work.
+ * Returns `value` after checking it looks like a `bits`-wide parts struct: it
+ * has `toXdrObject` and every limb field. This is a shape check, not
+ * `instanceof`, so parts from another copy of the SDK (ESM and CJS builds both
+ * loaded, or two installs) still work.
  */
-export function checkPartsLike<T>(value: T, name: string): T {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    typeof (value as { toXdrObject?: unknown }).toXdrObject !== "function"
-  ) {
+export function checkPartsLike<T>(value: T, name: string, bits: 128 | 256): T {
+  if (typeof value !== "object" || value === null) {
     throw new TypeError(
       `${name}: expected a bigint or ${name}, got ${value === null ? "null" : typeof value}`,
+    );
+  }
+  const limbs = bits === 128 ? LIMBS_128 : LIMBS_256;
+  const fields = value as Record<string, unknown>;
+  const missing = limbs.filter((limb) => fields[limb] === undefined);
+  if (missing.length > 0) {
+    throw new TypeError(
+      `${name}: expected a bigint or ${name}, got an object without ${missing.join(", ")}`,
+    );
+  }
+  if (typeof fields.toXdrObject !== "function") {
+    throw new TypeError(
+      `${name}: expected a bigint or ${name}, got a plain object; ` +
+        `wrap it with new ${name}({ ${limbs.join(", ")} })`,
     );
   }
   return value;
@@ -219,12 +266,11 @@ export interface Int256Parts {
 }
 
 export function bigIntTo128Parts(value: bigint, signed: boolean): Int128Parts {
-  const unsigned =
-    signed && value < 0n ? value + MASK_HI_SIGNED_128 * 2n : value;
-  const lo = unsigned & MASK_64;
-  const hiBits = (unsigned >> 64n) & MASK_64;
-  const hi = signed ? toSigned64(hiBits) : hiBits;
-  return { hi, lo };
+  const top = value >> 64n;
+  return {
+    hi: signed ? BigInt.asIntN(64, top) : BigInt.asUintN(64, top),
+    lo: BigInt.asUintN(64, value),
+  };
 }
 
 export function partsTo128BigInt(parts: Int128Parts, signed: boolean): bigint {
@@ -236,14 +282,13 @@ export function partsTo128BigInt(parts: Int128Parts, signed: boolean): bigint {
 }
 
 export function bigIntTo256Parts(value: bigint, signed: boolean): Int256Parts {
-  const unsigned =
-    signed && value < 0n ? value + MASK_HI_SIGNED_256 * 2n : value;
-  const loLo = unsigned & MASK_64;
-  const loHi = (unsigned >> 64n) & MASK_64;
-  const hiLo = (unsigned >> 128n) & MASK_64;
-  const hiHiBits = (unsigned >> 192n) & MASK_64;
-  const hiHi = signed ? toSigned64(hiHiBits) : hiHiBits;
-  return { hiHi, hiLo, loHi, loLo };
+  const top = value >> 192n;
+  return {
+    hiHi: signed ? BigInt.asIntN(64, top) : BigInt.asUintN(64, top),
+    hiLo: BigInt.asUintN(64, value >> 128n),
+    loHi: BigInt.asUintN(64, value >> 64n),
+    loLo: BigInt.asUintN(64, value),
+  };
 }
 
 export function partsTo256BigInt(parts: Int256Parts, signed: boolean): bigint {
@@ -256,10 +301,6 @@ export function partsTo256BigInt(parts: Int256Parts, signed: boolean): bigint {
   return signed && combined >= MASK_HI_SIGNED_256
     ? combined - MASK_HI_SIGNED_256 * 2n
     : combined;
-}
-
-function toSigned64(bits: bigint): bigint {
-  return bits >= 1n << 63n ? bits - (1n << 64n) : bits;
 }
 
 function to64Bits(value: bigint): bigint {

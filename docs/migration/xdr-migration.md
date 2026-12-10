@@ -321,6 +321,7 @@ pattern), call `toBigInt()` on the parts struct. `fromBigInt()` goes the other
 way, and the `ScVal` wide-int factories take a bigint directly:
 
 ```ts
+const { hi, lo } = i128.toParts(); // no `.lo` / `.hi` directly on the instance
 new xdr.Int128Parts({ hi, lo }).toBigInt();
 new xdr.Uint256Parts({ hiHi, hiLo, loHi, loLo }).toBigInt();
 xdr.Int128Parts.fromBigInt(-5n); // Int128Parts { hi: -1n, lo: 2n ** 64n - 5n }
@@ -329,15 +330,16 @@ xdr.ScVal.scvI128(-5n); // same as scvI128(xdr.Int128Parts.fromBigInt(-5n))
 xdr.ScVal.scvU256(2n ** 200n);
 ```
 
-`toBigInt()` throws if a limb is out of range for its 64-bit field, and
-`fromBigInt()` and the factories throw if the bigint doesn't fit the type.
+`toBigInt()` needs bigint limbs. It throws if a limb is not a bigint or is out
+of range for its 64-bit field, and `fromBigInt()` and the factories throw if
+the bigint doesn't fit the type.
 
 `XdrLargeInt`, exported top-level alongside `ScInt`, still works but is
 deprecated, as are `ScInt` and `scValToBigInt()`. None of them will be
 removed before v19.0.0; use the parts structs and `ScVal` factories above, and
-`scValToNative()` to read an integer `ScVal`. As in the legacy SDK,
-`XdrLargeInt` takes slices in **little-endian** order (parts[0] is least
-significant):
+`scValToNative()` to read an integer `ScVal`. `XdrLargeInt` still takes number
+or string slices, as the legacy constructors did. As in the legacy SDK, it
+takes slices in **little-endian** order (parts[0] is least significant):
 
 ```ts
 import { XdrLargeInt } from "@stellar/stellar-sdk";
@@ -684,8 +686,10 @@ scvString.str (was string)   →   scvString.str.bytes (or scvString.value: stri
                                  Type.fromJson(json)      // SEP-0051 decode
 
 // ============== WIDE INTS ==============
-new xdr.Int128(lo, hi)       →   new xdr.Int128Parts({ hi, lo }).toBigInt()
-new xdr.Int256(loLo, …)      →   new xdr.Int256Parts({ hiHi, hiLo, loHi, loLo }).toBigInt()
+new xdr.Int128(lo, hi).toBigInt() → new xdr.Int128Parts({ hi, lo }).toBigInt()  // bigint limbs
+new xdr.Int256(loLo, …).toBigInt() → new xdr.Int256Parts({ hiHi, hiLo, loHi, loLo }).toBigInt()
+new xdr.Int128(lo, hi)       →   new XdrLargeInt("i128", [lo, hi])  // number or string slices too
+new xdr.Int256(loLo, …)      →   new XdrLargeInt("i256", [loLo, …, hiHi])
 new xdr.Int128(42n).toBigInt() → new xdr.Int128(42n).value
 i128.lo, i128.hi             →   i128.toParts()  // { hi, lo }
 i128.size, i128.unsigned     →   (no longer exposed — pick the right class)

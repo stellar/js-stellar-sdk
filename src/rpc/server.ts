@@ -102,6 +102,20 @@ export namespace RpcServer {
   }
 
   /**
+   * Simulation options for {@link rpc.Server.prepareTransaction}. Each field
+   * has the same meaning as the parameter of the same name on
+   * {@link rpc.Server.simulateTransaction}.
+   */
+  export interface PrepareTransactionOptions {
+    /** Additional resources to add to the simulated ones. A leeway raises the resource fee. */
+    addlResources?: ResourceLeeway;
+    /** The auth mode for the simulation. RPC picks one when it is not set. */
+    authMode?: Api.SimulationAuthMode;
+    /** Whether simulation records v2 address credentials (CAP-71). Default: `true`. Deprecated, see {@link rpc.Server.simulateTransaction}. */
+    useUpgradedAuth?: boolean;
+  }
+
+  /**
    * Options for configuring connections to RPC servers.
    */
   export interface Options {
@@ -1162,7 +1176,7 @@ export class RpcServer {
    * values for the given ledger keys
    *
    * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/getLedgerEntries | getLedgerEntries docs}
-   * @see RpcServer._getLedgerEntries
+   * @see rpc.Server._getLedgerEntries
    * @example
    * ```ts
    * const contractId = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM";
@@ -1672,20 +1686,27 @@ export class RpcServer {
    *    from the simulation. In other words, if you include auth entries, you
    *    don't care about the auth returned from the simulation. Other fields
    *    (footprint, etc.) will be filled as normal.
-   * @param useUpgradedAuth - (optional) whether the underlying simulation
-   *    records v2 address credentials (CAP-71) instead of the legacy v1
-   *    address credentials. Defaults to `true`; pass `false` to ask for the
-   *    legacy v1 format. It only affects the recording auth modes.
+   * @param useUpgradedAuthOrOptions - (optional) either the
+   *    `useUpgradedAuth` flag as a boolean, or a
+   *    {@link rpc.Server.PrepareTransactionOptions} object with
+   *    `addlResources`, `authMode` and `useUpgradedAuth`. The fields are
+   *    passed to {@link rpc.Server.simulateTransaction} unchanged.
    *
-   *    **Deprecated**: this flag is transitional. Once the RPC server returns v2
-   *    credentials by default (protocol 28), it becomes a no-op — do not rely
-   *    on passing `false` to keep receiving the legacy v1 format.
+   *    `useUpgradedAuth` sets whether the underlying simulation records v2
+   *    address credentials (CAP-71) instead of the legacy v1 address
+   *    credentials. Defaults to `true`; pass `false` to ask for the legacy v1
+   *    format. It only affects the recording auth modes.
+   *
+   *    **Deprecated**: the `useUpgradedAuth` flag is transitional. Once the
+   *    RPC server returns v2 credentials by default (protocol 28), it becomes
+   *    a no-op — do not rely on passing `false` to keep receiving the legacy
+   *    v1 format.
    * @returns A copy of the
    *    transaction with the expected authorizations (in the case of
    *    invocation), resources, and ledger footprints added. The transaction fee
    *    will also automatically be padded with the contract's minimum resource
    *    fees discovered from the simulation.
-   * @throws    *    If simulation fails
+   * @throws If simulation fails
    *
    * @see module:rpc.assembleTransaction
    * @see {@link https://developers.stellar.org/docs/data/rpc/api-reference/methods/simulateTransaction | simulateTransaction docs}
@@ -1710,6 +1731,11 @@ export class RpcServer {
    *
    * const preparedTransaction = await server.prepareTransaction(transaction);
    *
+   * // Or pass simulation options, for example extra CPU instructions:
+   * // await server.prepareTransaction(transaction, {
+   * //   addlResources: { cpuInstructions: 1_000_000 },
+   * // });
+   *
    * // Sign this transaction with the secret key
    * // NOTE: signing is transaction is network specific. Test network transactions
    * // won't work in the public network. To switch networks, use the Network object
@@ -1717,7 +1743,7 @@ export class RpcServer {
    * const sourceKeypair = StellarSdk.Keypair.fromSecret(sourceSecretKey);
    * preparedTransaction.sign(sourceKeypair);
    *
-   * server.sendTransaction(transaction).then(result => {
+   * server.sendTransaction(preparedTransaction).then(result => {
    *   console.log("hash:", result.hash);
    *   console.log("status:", result.status);
    *   console.log("errorResultXdr:", result.errorResultXdr);
@@ -1726,13 +1752,21 @@ export class RpcServer {
    */
   public async prepareTransaction(
     tx: Transaction | FeeBumpTransaction,
-    useUpgradedAuth: boolean = true,
+    useUpgradedAuthOrOptions:
+      boolean | RpcServer.PrepareTransactionOptions = true,
   ) {
+    // Only a real object takes the options path, so any other value (null
+    // from untyped callers) still goes to useUpgradedAuth as before.
+    const opts =
+      typeof useUpgradedAuthOrOptions === "object" &&
+      useUpgradedAuthOrOptions !== null
+        ? useUpgradedAuthOrOptions
+        : { useUpgradedAuth: useUpgradedAuthOrOptions };
     const simResponse = await this.simulateTransaction(
       tx,
-      undefined,
-      undefined,
-      useUpgradedAuth,
+      opts.addlResources,
+      opts.authMode,
+      opts.useUpgradedAuth,
     );
     if (Api.isSimulationError(simResponse)) {
       throw new Error(simResponse.error);
