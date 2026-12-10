@@ -9,7 +9,6 @@ import {
   scValToNative,
 } from "../base/index.js";
 import { assertNotMuxed } from "../base/address.js";
-import { intScValToBigInt } from "../base/numbers/int_scval.js";
 import { Ok, Err } from "./rust_result.js";
 import { processSpecEntryStream } from "./utils.js";
 import { specFromWasm } from "./wasm_spec_parser.js";
@@ -1093,14 +1092,14 @@ export class Spec {
       case "scvI64":
       case "scvTimepoint":
       case "scvDuration":
-      // these can be parsed by internal abstractions note that this can also
-      // handle the above two cases, but it's not as efficient (another
-      // type-check, parsing, etc.)
+        return scv.value as T;
+
+      // these hold parts structs, which combine their limbs into a bigint
       case "scvU128":
       case "scvI128":
       case "scvU256":
       case "scvI256":
-        return intScValToBigInt(scv) as T;
+        return scv.value.toBigInt() as T;
 
       case "scvVec": {
         if (tyType === "scSpecTypeVec") {

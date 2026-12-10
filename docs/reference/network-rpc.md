@@ -1767,7 +1767,7 @@ inspectChargedFees(tx: ChargedFeesInput): ChargedFees
 
 - if `tx` has no envelope, result or meta, as a `NOT_FOUND` response
 
-**Source:** [src/rpc/fees.ts:70](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L70)
+**Source:** [src/rpc/fees.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L69)
 
 ## rpc.inspectDiagnosticEvents
 
@@ -5414,7 +5414,7 @@ interface ChargedFees {
 }
 ```
 
-**Source:** [src/rpc/fees.ts:21](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L21)
+**Source:** [src/rpc/fees.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L20)
 
 #### `chargedFees.charged`
 
@@ -5429,7 +5429,7 @@ total. `rent` is part of `refundable`.
 charged: { inclusion: string | null; resource: { nonRefundable: string; refundable: string; rent: string; total: string } | null; total: string };
 ```
 
-**Source:** [src/rpc/fees.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L36)
+**Source:** [src/rpc/fees.ts:35](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L35)
 
 #### `chargedFees.declared`
 
@@ -5441,7 +5441,7 @@ is the outer fee and `resource` comes from the inner transaction.
 declared: { inclusion: string; max: string; resource: string | null };
 ```
 
-**Source:** [src/rpc/fees.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L27)
+**Source:** [src/rpc/fees.ts:26](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L26)
 
 #### `chargedFees.refunded`
 
@@ -5455,7 +5455,7 @@ by the lost amount.
 refunded: string | null;
 ```
 
-**Source:** [src/rpc/fees.ts:53](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L53)
+**Source:** [src/rpc/fees.ts:52](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L52)
 
 ### rpc.ChargedFeesInput
 
@@ -5470,7 +5470,7 @@ interface ChargedFeesInput {
 }
 ```
 
-**Source:** [src/rpc/fees.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L14)
+**Source:** [src/rpc/fees.ts:13](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L13)
 
 #### `chargedFeesInput.envelopeXdr`
 
@@ -5478,7 +5478,7 @@ interface ChargedFeesInput {
 envelopeXdr: TransactionEnvelope;
 ```
 
-**Source:** [src/rpc/fees.ts:15](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L15)
+**Source:** [src/rpc/fees.ts:14](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L14)
 
 #### `chargedFeesInput.resultMetaXdr`
 
@@ -5486,7 +5486,7 @@ envelopeXdr: TransactionEnvelope;
 resultMetaXdr: TransactionMeta;
 ```
 
-**Source:** [src/rpc/fees.ts:17](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L17)
+**Source:** [src/rpc/fees.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L16)
 
 #### `chargedFeesInput.resultXdr`
 
@@ -5494,7 +5494,7 @@ resultMetaXdr: TransactionMeta;
 resultXdr: TransactionResult;
 ```
 
-**Source:** [src/rpc/fees.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L16)
+**Source:** [src/rpc/fees.ts:15](https://github.com/stellar/js-stellar-sdk/blob/main/src/rpc/fees.ts#L15)
 
 ### rpc.DiagnosticEventInfo
 

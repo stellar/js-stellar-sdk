@@ -1175,7 +1175,7 @@ scValToNative(scv) == gigaMap;       // true
 
 - scValToNative
 
-**Source:** [src/base/scval.ts:174](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L174)
+**Source:** [src/base/scval.ts:173](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L173)
 
 ## scValToNative
 
@@ -1216,7 +1216,7 @@ scValToNative(scv: ScVal): any
 
 - nativeToScVal
 
-**Source:** [src/base/scval.ts:432](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L432)
+**Source:** [src/base/scval.ts:431](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L431)
 
 ## scvSortedMap
 
@@ -1231,7 +1231,7 @@ scvSortedMap(items: ScMapEntry[]): ScVal
 
 - **`items`** — `ScMapEntry[]` (required) — the unsorted map entries
 
-**Source:** [src/base/scval.ts:546](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L546)
+**Source:** [src/base/scval.ts:543](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L543)
 
 ## walkInvocationTree
 
@@ -1935,7 +1935,7 @@ interface NativeToScValOpts {
 }
 ```
 
-**Source:** [src/base/scval.ts:28](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L28)
+**Source:** [src/base/scval.ts:27](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L27)
 
 #### `nativeToScValOpts.type`
 
@@ -1943,7 +1943,7 @@ interface NativeToScValOpts {
 type?: ScValType | ScValMapTypeSpec | ScValType | null[];
 ```
 
-**Source:** [src/base/scval.ts:29](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L29)
+**Source:** [src/base/scval.ts:28](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/scval.ts#L28)
 
 ### SigningCallback
 

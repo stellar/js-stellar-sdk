@@ -1,4 +1,3 @@
-import { scValToBigInt } from "../base/index.js";
 import type {
   SorobanTransactionMetaExtV1,
   TransactionEnvelope,
@@ -213,7 +212,7 @@ function feeEvents(
     ) {
       return null;
     }
-    const amount = scValToBigInt(data);
+    const amount = data.value.toBigInt();
     if (stage.name === "transactionEventStageBeforeAllTxs") {
       charged += amount;
     } else {

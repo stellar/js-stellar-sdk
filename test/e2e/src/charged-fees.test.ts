@@ -7,7 +7,6 @@ import {
   FeeBumpTransaction,
   TransactionBuilder,
   rpc,
-  scValToBigInt,
   xdr,
 } from "../../../lib/esm/index.js";
 import { generateFundedKeypair, networkPassphrase, server } from "./util.js";
@@ -81,7 +80,7 @@ function metaFeeEvents(result: Landed) {
       topicType: topics[0]?.type,
       topic: topics[0]?.value,
       dataType: data.type,
-      amount: data.type === "scvI128" ? scValToBigInt(data) : null,
+      amount: data.type === "scvI128" ? data.value.toBigInt() : null,
     };
   });
 }
