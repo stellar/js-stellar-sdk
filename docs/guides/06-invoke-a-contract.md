@@ -97,23 +97,24 @@ inputs takes only the options, as `increment` does above.
 Map each spec type to the TypeScript type of the value that the client accepts
 or returns. The CLI prints most of these names with a `soroban_sdk::` prefix:
 
-| Spec type                                    | TypeScript type                                               |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| `bool`                                       | `boolean`                                                     |
-| `u32`, `i32`                                 | `number`                                                      |
-| `u64`, `i64`, `u128`, `i128`, `U256`, `I256` | `bigint`                                                      |
-| `Timepoint`, `Duration`                      | `bigint`                                                      |
-| `String`, `Symbol`                           | `string`                                                      |
-| `Bytes`, `BytesN<N>`                         | `Uint8Array`                                                  |
-| `Address`, `MuxedAddress`                    | `string \| Address` as an input, `string` as an output        |
-| `Vec<T>`                                     | `Array<T>`                                                    |
-| `Map<K, V>`                                  | `Map<K, V>` as an input, `Array<[K, V]>` as an output         |
-| `(A, B)`                                     | `[A, B]`                                                      |
-| `Option<T>`                                  | `T \| null`                                                   |
-| `Result<T, E>`                               | `contract.Result<T>`; the error side is `{ message: string }` |
-| a struct the contract declares               | an object keyed by field name                                 |
-| an enum of integers the contract declares    | `number`                                                      |
-| a union the contract declares                | `{ tag: "<case>", values: [...] }`                            |
+| Spec type                                    | TypeScript type                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `bool`                                       | `boolean`                                                                            |
+| `u32`, `i32`                                 | `number`                                                                             |
+| `u64`, `i64`, `u128`, `i128`, `U256`, `I256` | `bigint`                                                                             |
+| `Timepoint`, `Duration`                      | `bigint`                                                                             |
+| `String`, `Symbol`                           | `string`                                                                             |
+| `Bytes`, `BytesN<N>`                         | `Uint8Array`                                                                         |
+| `Address`, `MuxedAddress`                    | `string \| Address` as an input, `string` as an output                               |
+| `Vec<T>`                                     | `Array<T>`                                                                           |
+| `Map<K, V>`                                  | `Map<K, V>` as an input, `Array<[K, V]>` as an output                                |
+| `(A, B)`                                     | `[A, B]`                                                                             |
+| `Option<T>`                                  | `T \| null`                                                                          |
+| `Result<T, E>`                               | `contract.Result<T>`; the error side is `{ message: string }`                        |
+| a struct with named fields                   | an object keyed by field name                                                        |
+| a tuple struct                               | `[A, B]`                                                                             |
+| an enum of integers                          | `number`                                                                             |
+| a union                                      | `{ tag: "<case>", values: [...] }`, or `{ tag: "<case>" }` for a case with no values |
 
 For example, a token's `balance` takes an `Address` and returns an `i128`, and
 its `transfer` takes two `Address` values and an `i128` and returns nothing. You
