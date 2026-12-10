@@ -1186,7 +1186,7 @@ server: rpc.Server;
 readonly result: T;
 ```
 
-**Source:** [src/contract/sent_transaction.ts:135](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L135)
+**Source:** [src/contract/sent_transaction.ts:138](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L138)
 
 ## contract.Spec
 
@@ -1683,7 +1683,7 @@ class Watcher {
 }
 ```
 
-**Source:** [src/contract/sent_transaction.ts:170](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L170)
+**Source:** [src/contract/sent_transaction.ts:173](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L173)
 
 ### `new Watcher()`
 
@@ -1704,7 +1704,7 @@ onProgress(response?: GetTransactionResponse): void;
 
 - **`response`** — `GetTransactionResponse` (optional)
 
-**Source:** [src/contract/sent_transaction.ts:181](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L181)
+**Source:** [src/contract/sent_transaction.ts:184](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L184)
 
 ### `watcher.onSubmitted(response)`
 
@@ -1719,7 +1719,7 @@ onSubmitted(response?: SendTransactionResponse): void;
 
 - **`response`** — `SendTransactionResponse` (optional)
 
-**Source:** [src/contract/sent_transaction.ts:175](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L175)
+**Source:** [src/contract/sent_transaction.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/contract/sent_transaction.ts#L178)
 
 ## contract.basicNodeSigner
 

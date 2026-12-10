@@ -17,6 +17,7 @@ A breaking change will get clearly marked in this log.
 * `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 
 ### Fixed
+* The `TransactionStillPending` error from `contract.SentTransaction` no longer says "Check the transaction status manually". It explains that `NOT_FOUND` is not a failure, and that the transaction can still go into a ledger until a ledger closes after its `maxTime` (never, if `maxTime` is 0). It links the "Submit a transaction to Stellar RPC" guide. The `rpc.Server.pollTransaction()` docs state the same rules, the RPC retention risk, and how to poll a fee-bump transaction. They also give the correct default number of attempts, 30, not 5.
 * `TransactionBuilder.build()` no longer throws for an `extendFootprintTtl` or `restoreFootprint` transaction that has a muxed source account or a memo. The network rejects these only on `invokeHostFunction` transactions, so the check now applies only to them ([#1924](https://github.com/stellar/js-stellar-sdk/pull/1924)).
 * Generated contract bindings no longer list the unused `buffer` package as a dependency, and their README names the client file `src/client.ts` correctly ([#1943](https://github.com/stellar/js-stellar-sdk/pull/1943)).
 

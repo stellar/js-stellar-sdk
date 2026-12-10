@@ -130,6 +130,56 @@ describe("AssembledTransaction", () => {
     expect(mockPost).toHaveBeenCalledTimes(3);
   });
 
+  it("explains a NOT_FOUND result when the wait for a transaction ends", async () => {
+    mockPost
+      .mockResolvedValueOnce({ data: { result: restoreSimulateResponse } })
+      .mockResolvedValueOnce({ data: { result: restoreSendResponse } })
+      .mockResolvedValueOnce({
+        data: {
+          result: {
+            status: "NOT_FOUND",
+            latestLedger: 17037,
+            latestLedgerCloseTime: "1716483576",
+            oldestLedger: 15598,
+            oldestLedgerCloseTime: "1716482133",
+          },
+        },
+      });
+
+    // A timeout of 0 makes one getTransaction attempt only.
+    const txn = await contract.AssembledTransaction[
+      "buildFootprintRestoreTransaction"
+    ](
+      { ...options, timeoutInSeconds: 0 },
+      restoreTxnData,
+      new Account(
+        "GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI",
+        "1",
+      ),
+    );
+    const error = await txn.signAndSend({ ...wallet }).catch((e) => e);
+
+    if (
+      !(
+        error instanceof contract.SentTransaction.Errors.TransactionStillPending
+      )
+    ) {
+      throw new Error(`expected TransactionStillPendingError, got ${error}`);
+    }
+    expect(error.message).not.toContain(
+      "Check the transaction status manually",
+    );
+    expect(error.message).toContain("NOT_FOUND is not a failure");
+    expect(error.message).toContain("maxTime 0 never expires");
+    // The error comes within seconds of sending, so retention cannot apply.
+    expect(error.message).not.toContain("recent history");
+    expect(error.message).toContain(
+      "https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait",
+    );
+    expect(error.message).toContain(restoreSendResponse.hash);
+    expect(mockPost).toHaveBeenCalledTimes(3);
+  });
+
   it("passes useUpgradedAuth through to simulateTransaction", async () => {
     const simulateTransactionResponse = {
       transactionData: restoreTxnData,
