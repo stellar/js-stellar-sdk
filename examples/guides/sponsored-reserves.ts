@@ -222,7 +222,9 @@ await expectCounters("sponsor after transfer", sponsor.publicKey(), 7, 0);
 await expectCounters("newSponsor after transfer", newSponsor.publicKey(), 1, 0);
 await expectCounters("user after transfer", user.publicKey(), 0, 3);
 
-// The user must pay the trustline reserve (0.5 XLM) once the sponsorship ends.
+// #region revoke
+// After the revoke, the user pays one base reserve for the trustline, so the
+// user needs XLM first.
 const payUser = (await newTransaction(sponsor.publicKey()))
   .addOperation(
     Operation.payment({
@@ -236,7 +238,6 @@ const payUser = (await newTransaction(sponsor.publicKey()))
 payUser.sign(sponsor);
 await submit(payUser);
 
-// #region revoke
 const revoke = (await newTransaction(newSponsor.publicKey()))
   // Outside a sandwich, the revoke removes the sponsorship.
   .addOperation(

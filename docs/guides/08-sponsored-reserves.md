@@ -145,6 +145,7 @@ The network rejects the other mistakes with a result code:
 | The sponsored account does not sign                             | `sendTransaction` returns `ERROR` with `opBadAuth` (no fee)  |
 | A second begin for the same account before its end              | `beginSponsoringFutureReservesAlreadySponsored`              |
 | An account begins to sponsor while its own sponsorship is open  | `beginSponsoringFutureReservesRecursive`                     |
+| A revoke when the owner cannot pay the reserve                  | `revokeSponsorshipLowReserve`                                |
 
 For a failed transaction, `pollTransaction` returns the status `FAILED`, and
 the result codes are in its `resultXdr`.
