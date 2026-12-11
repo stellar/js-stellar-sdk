@@ -60,6 +60,18 @@ import * as StellarSdk from "@stellar/stellar-sdk";
 (Preferably, you would only import the pieces you need to enable tree-shaking
 and lower your final bundle sizes.)
 
+**esbuild and Bun:** these bundlers can't tree-shake the `xdr` object that the
+package exports. Any `xdr.X` access through `import { xdr }` from
+`@stellar/stellar-sdk` or `@stellar/stellar-sdk/base` keeps all XDR types in the
+bundle. Import XDR from the `/xdr` subpath instead, so the bundle keeps only the
+XDR types that your code reaches. Vite, Rollup and webpack 5 are not affected.
+
+```js
+import * as xdr from "@stellar/stellar-sdk/xdr";
+// or
+import { ScVal } from "@stellar/stellar-sdk/xdr";
+```
+
 ### Browsers
 
 You can use a CDN:
