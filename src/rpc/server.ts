@@ -1223,21 +1223,30 @@ export class RpcServer {
   /**
    * Poll for a particular transaction with certain parameters.
    *
-   * After submitting a transaction, clients can use this to poll for
-   * transaction completion and return a definitive state of success or failure.
+   * After submitting a transaction, clients can use this to poll until the
+   * transaction is in a ledger, with a success or failure result, or until the
+   * attempts run out.
    *
    * @param hash - the transaction you're polling for
    * @param opts - (optional) polling options
    *   - `attempts` (optional): (optional) the number of attempts to make
    *    before returning the last-seen status. By default or on invalid inputs,
-   *    try 5 times.
+   *    try 30 times.
    *   - `sleepStrategy` (optional): (optional) the amount of time
    *    to wait for between each attempt. By default, sleep for 1 second between
    *    each attempt.
    *
    * @returns the response after a "found"
    *    response (which may be success or failure) or the last response obtained
-   *    after polling the maximum number of specified attempts.
+   *    after polling the maximum number of specified attempts. A `NOT_FOUND`
+   *    response after the last attempt is not a failure: the network can still
+   *    include the transaction, at the latest until a ledger closes after its
+   *    `maxTime`. A `maxTime` of 0 sets no time limit. RPC keeps only recent
+   *    history (about 7 days by default), so an old transaction can also
+   *    return `NOT_FOUND`. For a fee-bump transaction, poll the hash of the
+   *    inner transaction.
+   *
+   * @see [Submit a transaction to Stellar RPC](https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait)
    *
    * @example
    * ```ts

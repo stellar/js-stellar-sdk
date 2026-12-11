@@ -114,8 +114,10 @@ export class SentTransaction<T> {
       this.getTransactionResponse.status === Api.GetTransactionStatus.NOT_FOUND
     ) {
       throw new SentTransaction.Errors.TransactionStillPending(
-        `Waited ${timeoutInSeconds} seconds for transaction to complete, but it did not. ` +
-          `Returning anyway. Check the transaction status manually. ` +
+        `Waited ${timeoutInSeconds} seconds, but this RPC has not found the transaction yet. ` +
+          `NOT_FOUND is not a failure: the network can still include the transaction, at the latest until a ledger closes after its maxTime. ` +
+          `A maxTime of 0 sets no time limit. ` +
+          `To decide when to stop polling, see https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait\n` +
           `Sent transaction: ${JSON.stringify(
             this.sendTransactionResponse,
             null,
