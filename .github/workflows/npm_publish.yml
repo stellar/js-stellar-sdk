@@ -8,12 +8,22 @@ permissions:
   id-token: write # Required for OIDC
   contents: read
 
+# The publish job must never restore a cache that another workflow could have
+# written. Enforced by GitHub for every step, not just setup-node.
+cache-mode: none
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The npm trusted publisher is bound to this environment, and the
+    # environment only allows main and release tags, so a run dispatched from
+    # any other branch cannot get a publish token.
+    environment: npm-publish
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -23,8 +33,9 @@ jobs:
         with:
           node-version: "22.x"
           registry-url: "https://registry.npmjs.org"
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          # Do not restore caches here: other workflows that run third-party
+          # build code (e2e) can write them.
+          package-manager-cache: false
 
       - name: Upgrade npm for OIDC trusted publishing
         run: npm install -g npm@^11.5.1
