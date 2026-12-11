@@ -8,6 +8,10 @@ permissions:
   id-token: write # Required for OIDC
   contents: read
 
+# The publish job must never restore a cache that another workflow could have
+# written. Enforced by GitHub for every step, not just setup-node.
+cache-mode: none
+
 jobs:
   build:
     runs-on: ubuntu-latest
