@@ -148,7 +148,7 @@ const BASE_FEE: "100"
 
 - [Fees](https://developers.stellar.org/docs/glossary/fees/)
 
-**Source:** [src/base/transaction_builder.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L80)
+**Source:** [src/base/transaction_builder.ts:104](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L104)
 
 ## FeeBumpTransaction
 
@@ -1946,6 +1946,10 @@ static fromXDRObject<T extends OperationRecord = OperationRecord>(operation: Ope
 
 ## ScInt
 
+**Deprecated.** Use the bigint `ScVal` factories, e.g. `xdr.ScVal.scvU128(value)`,
+or `nativeToScVal(value, { type })`. Will be removed no earlier than
+v19.0.0.
+
 Provides an easier way to manipulate large numbers for Stellar operations.
 
 You can instantiate this "**s**mart **c**ontract integer" value either from
@@ -2027,7 +2031,7 @@ const scv = i.toU256(); // xdr.ScVal, ScValType = U256
 i.toI64(); // throws RangeError: cannot encode u256 as 64 bits
 ```
 
-**Source:** [src/base/numbers/sc_int.ts:64](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/sc_int.ts#L64)
+**Source:** [src/base/numbers/sc_int.ts:68](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/sc_int.ts#L68)
 
 ### `new ScInt(value, opts)`
 
@@ -2048,7 +2052,7 @@ constructor(value: string | number | bigint, opts?: { type?: ScIntType; [key: st
       or 'u256') to override the default type selection. If not specified, the
       smallest type that fits the value is used.
 
-**Source:** [src/base/numbers/sc_int.ts:77](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/sc_int.ts#L77)
+**Source:** [src/base/numbers/sc_int.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/sc_int.ts#L81)
 
 ### `ScInt.getType(scvType)`
 
@@ -2068,7 +2072,7 @@ static getType(scvType: string): ScIntType | undefined;
 the corresponding [`ScIntType`](#scinttype-1) if it's an integer type, or
    `undefined` if it's not an integer type
 
-**Source:** [src/base/numbers/xdr_large_int.ts:340](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L340)
+**Source:** [src/base/numbers/xdr_large_int.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L320)
 
 ### `ScInt.isType(type)`
 
@@ -2082,7 +2086,7 @@ static isType(type: string): type is ScIntType;
 
 - **`type`** — `string` (required)
 
-**Source:** [src/base/numbers/xdr_large_int.ts:316](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L316)
+**Source:** [src/base/numbers/xdr_large_int.ts:296](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L296)
 
 ### `scInt.type`
 
@@ -2090,7 +2094,7 @@ static isType(type: string): type is ScIntType;
 readonly type: ScIntType;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L81)
+**Source:** [src/base/numbers/xdr_large_int.ts:85](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L85)
 
 ### `scInt.value`
 
@@ -2100,7 +2104,7 @@ The underlying bigint value (always exact, untruncated).
 readonly value: bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L80)
+**Source:** [src/base/numbers/xdr_large_int.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L84)
 
 ### `scInt.toBigInt()`
 
@@ -2110,7 +2114,7 @@ Converts to a native BigInt.
 toBigInt(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:155](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L155)
+**Source:** [src/base/numbers/xdr_large_int.ts:159](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L159)
 
 ### `scInt.toDuration()`
 
@@ -2120,7 +2124,7 @@ The integer encoded with `ScValType = Duration`
 toDuration(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:184](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L184)
+**Source:** [src/base/numbers/xdr_large_int.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L188)
 
 ### `scInt.toI128()`
 
@@ -2134,7 +2138,7 @@ toI128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L194)
+**Source:** [src/base/numbers/xdr_large_int.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L198)
 
 ### `scInt.toI256()`
 
@@ -2148,7 +2152,7 @@ toI256(): ScVal;
 
 - a `RangeError` if the value cannot fit in a signed 256-bit integer
 
-**Source:** [src/base/numbers/xdr_large_int.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L227)
+**Source:** [src/base/numbers/xdr_large_int.ts:221](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L221)
 
 ### `scInt.toI64()`
 
@@ -2162,7 +2166,7 @@ toI64(): ScVal;
 
 - a `RangeError` if the value cannot fit in 64 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:164](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L164)
+**Source:** [src/base/numbers/xdr_large_int.ts:168](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L168)
 
 ### `scInt.toJson()`
 
@@ -2172,7 +2176,7 @@ Returns a JSON-friendly representation with `value` and `type` fields.
 toJson(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:292](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L292)
+**Source:** [src/base/numbers/xdr_large_int.ts:272](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L272)
 
 ### `scInt.toJSON()`
 
@@ -2183,7 +2187,7 @@ enumerate the bigint `value` field and throw a TypeError.
 toJSON(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:303](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L303)
+**Source:** [src/base/numbers/xdr_large_int.ts:283](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L283)
 
 ### `scInt.toNumber()`
 
@@ -2197,7 +2201,7 @@ toNumber(): number;
 
 - a `RangeError` if the value can't fit into a Number
 
-**Source:** [src/base/numbers/xdr_large_int.ts:143](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L143)
+**Source:** [src/base/numbers/xdr_large_int.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L147)
 
 ### `scInt.toScVal()`
 
@@ -2207,7 +2211,7 @@ The smallest interpretation of the stored value
 toScVal(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:258](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L258)
+**Source:** [src/base/numbers/xdr_large_int.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L238)
 
 ### `scInt.toString()`
 
@@ -2217,7 +2221,7 @@ Returns the string representation of this integer.
 toString(): string;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:287](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L287)
+**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
 
 ### `scInt.toTimepoint()`
 
@@ -2227,7 +2231,7 @@ The integer encoded with `ScValType = Timepoint`
 toTimepoint(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L178)
+**Source:** [src/base/numbers/xdr_large_int.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L182)
 
 ### `scInt.toU128()`
 
@@ -2241,7 +2245,7 @@ toU128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L211)
+**Source:** [src/base/numbers/xdr_large_int.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L210)
 
 ### `scInt.toU256()`
 
@@ -2253,7 +2257,7 @@ Note: No size check needed - U256 is the largest unsigned type.
 toU256(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L245)
+**Source:** [src/base/numbers/xdr_large_int.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L232)
 
 ### `scInt.toU64()`
 
@@ -2263,7 +2267,7 @@ The integer encoded with `ScValType = U64`
 toU64(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:172](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L172)
+**Source:** [src/base/numbers/xdr_large_int.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L176)
 
 ### `scInt.valueOf()`
 
@@ -2273,7 +2277,7 @@ Returns the primitive value of this integer.
 valueOf(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:282](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L282)
+**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
 
 ## TimeoutInfinite
 
@@ -2286,7 +2290,7 @@ const TimeoutInfinite: 0
 - - [`TransactionBuilder#setTimeout`](#transactionbuildersettimeouttimeoutseconds)
  - [Timeout](https://developers.stellar.org/api/resources/transactions/post/)
 
-**Source:** [src/base/transaction_builder.ts:86](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L86)
+**Source:** [src/base/transaction_builder.ts:110](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L110)
 
 ## Transaction
 
@@ -2729,6 +2733,7 @@ class TransactionBuilder {
   constructor(sourceAccount: TransactionSource, opts: TransactionBuilderOptions = ...);
   static buildFeeBumpTransaction(feeSource: string | Keypair, baseFee: string, innerTx: Transaction, networkPassphrase: string): FeeBumpTransaction;
   static cloneFrom(tx: Transaction, opts: Partial<TransactionBuilderOptions> = {}): TransactionBuilder;
+  static feeBumpRates(tx: Transaction | FeeBumpTransaction): FeeBumpRates;
   static fromXdr(envelope: string | TransactionEnvelope, networkPassphrase: string): Transaction | FeeBumpTransaction;
   static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string): Transaction | FeeBumpTransaction;
   baseFee: string;
@@ -2763,7 +2768,7 @@ class TransactionBuilder {
 }
 ```
 
-**Source:** [src/base/transaction_builder.ts:193](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L193)
+**Source:** [src/base/transaction_builder.ts:230](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L230)
 
 ### `new TransactionBuilder(sourceAccount, opts)`
 
@@ -2776,7 +2781,7 @@ constructor(sourceAccount: TransactionSource, opts: TransactionBuilderOptions = 
 - **`sourceAccount`** — `TransactionSource` (required) — source account for this transaction
 - **`opts`** — `TransactionBuilderOptions` (optional) (default: `...`) — options object (see `TransactionBuilderOptions`)
 
-**Source:** [src/base/transaction_builder.ts:214](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L214)
+**Source:** [src/base/transaction_builder.ts:251](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L251)
 
 ### `TransactionBuilder.buildFeeBumpTransaction(feeSource, baseFee, innerTx, networkPassphrase)`
 
@@ -2808,7 +2813,7 @@ static buildFeeBumpTransaction(feeSource: string | Keypair, baseFee: string, inn
 
 - https://developers.stellar.org/docs/glossary/fee-bumps/#replace-by-fee
 
-**Source:** [src/base/transaction_builder.ts:1202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1202)
+**Source:** [src/base/transaction_builder.ts:1300](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1300)
 
 ### `TransactionBuilder.cloneFrom(tx, opts)`
 
@@ -2836,7 +2841,51 @@ static cloneFrom(tx: Transaction, opts: Partial<TransactionBuilderOptions> = {})
 
 - If the transaction's `resourceFee` is below 0 or above 2^50.
 
-**Source:** [src/base/transaction_builder.ts:324](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L324)
+**Source:** [src/base/transaction_builder.ts:361](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L361)
+
+### `TransactionBuilder.feeBumpRates(tx)`
+
+Gives the fee-bump rates of `tx`: the lowest valid `baseFee` for
+[`TransactionBuilder.buildFeeBumpTransaction`](#transactionbuilderbuildfeebumptransactionfeesource-basefee-innertx-networkpassphrase), and the lowest one
+that replaces `tx` while it waits in the queue. Pass what you sent last:
+the inner transaction, or the fee-bump that wraps it.
+
+It makes no network calls and changes nothing, so it is safe to call
+again. It does not pay anything: the fee source of a fee-bump pays only
+if it signs the fee-bump and the fee-bump gets into a ledger.
+
+Both rates leave out the Soroban resource fee, which
+`buildFeeBumpTransaction` adds once on top.
+
+A fee-bump's rate is its fee divided by the inner operations plus one
+(CAP-15). `minRate` is the inner transaction's inclusion fee per
+operation, rounded up, and at least [`BASE_FEE`](#base_fee). `replaceRate` is
+ten times the rate of `tx`, rounded up, and at least `minRate`.
+
+The tenfold rule is queue policy of the node that gets the fee-bump. It
+applies only while `tx` is still in the queue. The node rejects a
+fee-bump below `replaceRate` while `tx` waits, and a rejected
+transaction costs nothing.
+
+```ts
+static feeBumpRates(tx: Transaction | FeeBumpTransaction): FeeBumpRates;
+```
+
+**Parameters**
+
+- **`tx`** — `Transaction | FeeBumpTransaction` (required) — the transaction you sent last
+
+**Throws**
+
+- `TypeError` if `tx` is missing or the inner transaction has no
+  operations. Also throws if the inner transaction's `resourceFee` is
+  below 0 or above 2^50.
+
+**See also**
+
+- https://developers.stellar.org/docs/build/guides/transactions/fee-bump-transactions
+
+**Source:** [src/base/transaction_builder.ts:1243](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1243)
 
 ### `TransactionBuilder.fromXdr(envelope, networkPassphrase)`
 
@@ -2855,7 +2904,7 @@ static fromXdr(envelope: string | TransactionEnvelope, networkPassphrase: string
       Stellar network (e.g. "Public Global Stellar Network ; September
       2015"), see [`Networks`](#networks).
 
-**Source:** [src/base/transaction_builder.ts:1318](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1318)
+**Source:** [src/base/transaction_builder.ts:1395](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1395)
 
 ### `TransactionBuilder.fromXDR(envelope, networkPassphrase)`
 
@@ -2871,7 +2920,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 - **`envelope`** — `string | TransactionEnvelope` (required)
 - **`networkPassphrase`** — `string` (required)
 
-**Source:** [src/base/transaction_builder.ts:1337](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1337)
+**Source:** [src/base/transaction_builder.ts:1414](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1414)
 
 ### `transactionBuilder.baseFee`
 
@@ -2879,7 +2928,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 baseFee: string;
 ```
 
-**Source:** [src/base/transaction_builder.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L196)
+**Source:** [src/base/transaction_builder.ts:233](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L233)
 
 ### `transactionBuilder.extraSigners`
 
@@ -2887,7 +2936,7 @@ baseFee: string;
 extraSigners: string[] | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:205](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L205)
+**Source:** [src/base/transaction_builder.ts:242](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L242)
 
 ### `transactionBuilder.ledgerbounds`
 
@@ -2895,7 +2944,7 @@ extraSigners: string[] | null;
 ledgerbounds: { maxLedger?: number; minLedger?: number } | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:201](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L201)
+**Source:** [src/base/transaction_builder.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L238)
 
 ### `transactionBuilder.memo`
 
@@ -2903,7 +2952,7 @@ ledgerbounds: { maxLedger?: number; minLedger?: number } | null;
 memo: Memo;
 ```
 
-**Source:** [src/base/transaction_builder.ts:206](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L206)
+**Source:** [src/base/transaction_builder.ts:243](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L243)
 
 ### `transactionBuilder.minAccountSequence`
 
@@ -2911,7 +2960,7 @@ memo: Memo;
 minAccountSequence: string | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L202)
+**Source:** [src/base/transaction_builder.ts:239](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L239)
 
 ### `transactionBuilder.minAccountSequenceAge`
 
@@ -2919,7 +2968,7 @@ minAccountSequence: string | null;
 minAccountSequenceAge: bigint | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:203](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L203)
+**Source:** [src/base/transaction_builder.ts:240](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L240)
 
 ### `transactionBuilder.minAccountSequenceLedgerGap`
 
@@ -2927,7 +2976,7 @@ minAccountSequenceAge: bigint | null;
 minAccountSequenceLedgerGap: number | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L204)
+**Source:** [src/base/transaction_builder.ts:241](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L241)
 
 ### `transactionBuilder.networkPassphrase`
 
@@ -2935,7 +2984,7 @@ minAccountSequenceLedgerGap: number | null;
 networkPassphrase: string | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:207](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L207)
+**Source:** [src/base/transaction_builder.ts:244](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L244)
 
 ### `transactionBuilder.operations`
 
@@ -2943,7 +2992,7 @@ networkPassphrase: string | null;
 operations: Operation[];
 ```
 
-**Source:** [src/base/transaction_builder.ts:195](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L195)
+**Source:** [src/base/transaction_builder.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L232)
 
 ### `transactionBuilder.sorobanData`
 
@@ -2951,7 +3000,7 @@ operations: Operation[];
 sorobanData: SorobanTransactionData | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:208](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L208)
+**Source:** [src/base/transaction_builder.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L245)
 
 ### `transactionBuilder.source`
 
@@ -2959,7 +3008,7 @@ sorobanData: SorobanTransactionData | null;
 source: TransactionSource;
 ```
 
-**Source:** [src/base/transaction_builder.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L194)
+**Source:** [src/base/transaction_builder.ts:231](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L231)
 
 ### `transactionBuilder.timebounds`
 
@@ -2967,7 +3016,7 @@ source: TransactionSource;
 timebounds: { maxTime?: string | number | Date; minTime?: string | number | Date } | null;
 ```
 
-**Source:** [src/base/transaction_builder.ts:197](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L197)
+**Source:** [src/base/transaction_builder.ts:234](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L234)
 
 ### `transactionBuilder.addMemo(memo)`
 
@@ -2981,7 +3030,7 @@ addMemo(memo: Memo): TransactionBuilder;
 
 - **`memo`** — `Memo` (required) — [`Memo`](#memo) object
 
-**Source:** [src/base/transaction_builder.ts:460](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L460)
+**Source:** [src/base/transaction_builder.ts:497](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L497)
 
 ### `transactionBuilder.addOperation(operation)`
 
@@ -2995,7 +3044,7 @@ addOperation(operation: Operation): TransactionBuilder;
 
 - **`operation`** — `Operation` (required) — The xdr operation object, use `Operation` static methods.
 
-**Source:** [src/base/transaction_builder.ts:422](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L422)
+**Source:** [src/base/transaction_builder.ts:459](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L459)
 
 ### `transactionBuilder.addOperationAt(operation, index)`
 
@@ -3010,7 +3059,7 @@ addOperationAt(operation: Operation, index: number): TransactionBuilder;
 - **`operation`** — `Operation` (required) — The xdr operation object to add, use [`Operation`](#operation) static methods.
 - **`index`** — `number` (required) — The index at which to insert the operation.
 
-**Source:** [src/base/transaction_builder.ts:433](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L433)
+**Source:** [src/base/transaction_builder.ts:470](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L470)
 
 ### `transactionBuilder.addSacTransferOperation(destination, asset, amount, sorobanFees)`
 
@@ -3033,7 +3082,7 @@ addSacTransferOperation(destination: string, asset: Asset, amount: string | bigi
 
 - If the builder's source is a muxed (`M...`) account.
 
-**Source:** [src/base/transaction_builder.ts:770](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L770)
+**Source:** [src/base/transaction_builder.ts:807](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L807)
 
 ### `transactionBuilder.build()`
 
@@ -3051,7 +3100,7 @@ build(): Transaction;
    Soroban data's `resourceFee` is below 0, or if the total fee is above
    the uint32 maximum.
 
-**Source:** [src/base/transaction_builder.ts:1022](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1022)
+**Source:** [src/base/transaction_builder.ts:1059](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1059)
 
 ### `transactionBuilder.clearOperationAt(index)`
 
@@ -3065,7 +3114,7 @@ clearOperationAt(index: number): TransactionBuilder;
 
 - **`index`** — `number` (required) — The index of the operation to remove.
 
-**Source:** [src/base/transaction_builder.ts:451](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L451)
+**Source:** [src/base/transaction_builder.ts:488](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L488)
 
 ### `transactionBuilder.clearOperations()`
 
@@ -3075,7 +3124,7 @@ Removes the operations from the builder (useful when cloning).
 clearOperations(): TransactionBuilder;
 ```
 
-**Source:** [src/base/transaction_builder.ts:441](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L441)
+**Source:** [src/base/transaction_builder.ts:478](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L478)
 
 ### `transactionBuilder.hasV2Preconditions()`
 
@@ -3085,7 +3134,7 @@ Checks whether any v2 preconditions have been set on this builder.
 hasV2Preconditions(): boolean;
 ```
 
-**Source:** [src/base/transaction_builder.ts:1167](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1167)
+**Source:** [src/base/transaction_builder.ts:1204](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1204)
 
 ### `transactionBuilder.setExtraSigners(extraSigners)`
 
@@ -3102,7 +3151,7 @@ setExtraSigners(extraSigners: string[]): TransactionBuilder;
 
 - **`extraSigners`** — `string[]` (required) — required extra signers (as [`StrKey`](/reference/core-keys/#strkey)s)
 
-**Source:** [src/base/transaction_builder.ts:703](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L703)
+**Source:** [src/base/transaction_builder.ts:740](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L740)
 
 ### `transactionBuilder.setLedgerbounds(minLedger, maxLedger)`
 
@@ -3123,7 +3172,7 @@ setLedgerbounds(minLedger: number, maxLedger: number): TransactionBuilder;
       before. Cannot be negative. If the value is `0`, the transaction is
       valid indefinitely.
 
-**Source:** [src/base/transaction_builder.ts:589](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L589)
+**Source:** [src/base/transaction_builder.ts:626](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L626)
 
 ### `transactionBuilder.setMinAccountSequence(minAccountSequence)`
 
@@ -3149,7 +3198,7 @@ setMinAccountSequence(minAccountSequence: string): TransactionBuilder;
       default), the transaction is valid when
       `sourceAccount's sequence number == tx.seqNum - 1`.
 
-**Source:** [src/base/transaction_builder.ts:628](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L628)
+**Source:** [src/base/transaction_builder.ts:665](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L665)
 
 ### `transactionBuilder.setMinAccountSequenceAge(durationInSeconds)`
 
@@ -3168,7 +3217,7 @@ setMinAccountSequenceAge(durationInSeconds: bigint): TransactionBuilder;
       will become valid. If the value is `0`, the transaction is unrestricted
       by the account sequence age. Cannot be negative.
 
-**Source:** [src/base/transaction_builder.ts:650](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L650)
+**Source:** [src/base/transaction_builder.ts:687](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L687)
 
 ### `transactionBuilder.setMinAccountSequenceLedgerGap(gap)`
 
@@ -3187,7 +3236,7 @@ setMinAccountSequenceLedgerGap(gap: number): TransactionBuilder;
       If the value is `0`, the transaction is unrestricted by the account
       sequence ledger. Cannot be negative.
 
-**Source:** [src/base/transaction_builder.ts:679](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L679)
+**Source:** [src/base/transaction_builder.ts:716](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L716)
 
 ### `transactionBuilder.setNetworkPassphrase(networkPassphrase)`
 
@@ -3202,7 +3251,7 @@ setNetworkPassphrase(networkPassphrase: string): TransactionBuilder;
 - **`networkPassphrase`** — `string` (required) — passphrase of the target Stellar
       network (e.g. "Public Global Stellar Network ; September 2015").
 
-**Source:** [src/base/transaction_builder.ts:729](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L729)
+**Source:** [src/base/transaction_builder.ts:766](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L766)
 
 ### `transactionBuilder.setSorobanData(sorobanData)`
 
@@ -3230,7 +3279,7 @@ setSorobanData(sorobanData: string | SorobanTransactionData): TransactionBuilder
 
 - [`SorobanDataBuilder`](/reference/core-soroban-primitives/#sorobandatabuilder)
 
-**Source:** [src/base/transaction_builder.ts:751](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L751)
+**Source:** [src/base/transaction_builder.ts:788](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L788)
 
 ### `transactionBuilder.setTimebounds(minEpochOrDate, maxEpochOrDate)`
 
@@ -3254,7 +3303,7 @@ setTimebounds(minEpochOrDate: number | Date, maxEpochOrDate: number | Date): Tra
       Can't be negative. If the value is `0`, the transaction is valid
       indefinitely.
 
-**Source:** [src/base/transaction_builder.ts:540](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L540)
+**Source:** [src/base/transaction_builder.ts:577](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L577)
 
 ### `transactionBuilder.setTimeout(timeoutSeconds)`
 
@@ -3295,9 +3344,14 @@ setTimeout(timeoutSeconds: number): TransactionBuilder;
 - - [`TimeoutInfinite`](#timeoutinfinite)
  - https://developers.stellar.org/docs/tutorials/handling-errors/
 
-**Source:** [src/base/transaction_builder.ts:495](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L495)
+**Source:** [src/base/transaction_builder.ts:532](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L532)
 
 ## XdrLargeInt
+
+**Deprecated.** Use the bigint `ScVal` factories, e.g. `xdr.ScVal.scvI128(value)`,
+or `nativeToScVal(value, { type })`. To combine limbs, use the parts structs,
+e.g. `new xdr.Int128Parts({ hi, lo }).toBigInt()`. Will be removed no
+earlier than v19.0.0.
 
 A wrapper class to represent large XDR-encodable integers.
 
@@ -3330,7 +3384,7 @@ class XdrLargeInt {
 }
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:78](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L78)
+**Source:** [src/base/numbers/xdr_large_int.ts:82](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L82)
 
 ### `new XdrLargeInt(type, values)`
 
@@ -3350,7 +3404,7 @@ constructor(type: ScIntType, values: XdrLargeIntValues);
      `SIZE[type] / values.length`; each slice must fit its width or a
      `RangeError` is thrown.
 
-**Source:** [src/base/numbers/xdr_large_int.ts:94](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L94)
+**Source:** [src/base/numbers/xdr_large_int.ts:98](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L98)
 
 ### `XdrLargeInt.getType(scvType)`
 
@@ -3370,7 +3424,7 @@ static getType(scvType: string): ScIntType | undefined;
 the corresponding [`ScIntType`](#scinttype-1) if it's an integer type, or
    `undefined` if it's not an integer type
 
-**Source:** [src/base/numbers/xdr_large_int.ts:340](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L340)
+**Source:** [src/base/numbers/xdr_large_int.ts:320](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L320)
 
 ### `XdrLargeInt.isType(type)`
 
@@ -3384,7 +3438,7 @@ static isType(type: string): type is ScIntType;
 
 - **`type`** — `string` (required)
 
-**Source:** [src/base/numbers/xdr_large_int.ts:316](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L316)
+**Source:** [src/base/numbers/xdr_large_int.ts:296](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L296)
 
 ### `xdrLargeInt.type`
 
@@ -3392,7 +3446,7 @@ static isType(type: string): type is ScIntType;
 readonly type: ScIntType;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L81)
+**Source:** [src/base/numbers/xdr_large_int.ts:85](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L85)
 
 ### `xdrLargeInt.value`
 
@@ -3402,7 +3456,7 @@ The underlying bigint value (always exact, untruncated).
 readonly value: bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:80](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L80)
+**Source:** [src/base/numbers/xdr_large_int.ts:84](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L84)
 
 ### `xdrLargeInt.toBigInt()`
 
@@ -3412,7 +3466,7 @@ Converts to a native BigInt.
 toBigInt(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:155](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L155)
+**Source:** [src/base/numbers/xdr_large_int.ts:159](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L159)
 
 ### `xdrLargeInt.toDuration()`
 
@@ -3422,7 +3476,7 @@ The integer encoded with `ScValType = Duration`
 toDuration(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:184](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L184)
+**Source:** [src/base/numbers/xdr_large_int.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L188)
 
 ### `xdrLargeInt.toI128()`
 
@@ -3436,7 +3490,7 @@ toI128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L194)
+**Source:** [src/base/numbers/xdr_large_int.ts:198](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L198)
 
 ### `xdrLargeInt.toI256()`
 
@@ -3450,7 +3504,7 @@ toI256(): ScVal;
 
 - a `RangeError` if the value cannot fit in a signed 256-bit integer
 
-**Source:** [src/base/numbers/xdr_large_int.ts:227](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L227)
+**Source:** [src/base/numbers/xdr_large_int.ts:221](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L221)
 
 ### `xdrLargeInt.toI64()`
 
@@ -3464,7 +3518,7 @@ toI64(): ScVal;
 
 - a `RangeError` if the value cannot fit in 64 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:164](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L164)
+**Source:** [src/base/numbers/xdr_large_int.ts:168](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L168)
 
 ### `xdrLargeInt.toJson()`
 
@@ -3474,7 +3528,7 @@ Returns a JSON-friendly representation with `value` and `type` fields.
 toJson(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:292](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L292)
+**Source:** [src/base/numbers/xdr_large_int.ts:272](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L272)
 
 ### `xdrLargeInt.toJSON()`
 
@@ -3485,7 +3539,7 @@ enumerate the bigint `value` field and throw a TypeError.
 toJSON(): { type: string; value: string };
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:303](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L303)
+**Source:** [src/base/numbers/xdr_large_int.ts:283](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L283)
 
 ### `xdrLargeInt.toNumber()`
 
@@ -3499,7 +3553,7 @@ toNumber(): number;
 
 - a `RangeError` if the value can't fit into a Number
 
-**Source:** [src/base/numbers/xdr_large_int.ts:143](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L143)
+**Source:** [src/base/numbers/xdr_large_int.ts:147](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L147)
 
 ### `xdrLargeInt.toScVal()`
 
@@ -3509,7 +3563,7 @@ The smallest interpretation of the stored value
 toScVal(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:258](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L258)
+**Source:** [src/base/numbers/xdr_large_int.ts:238](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L238)
 
 ### `xdrLargeInt.toString()`
 
@@ -3519,7 +3573,7 @@ Returns the string representation of this integer.
 toString(): string;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:287](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L287)
+**Source:** [src/base/numbers/xdr_large_int.ts:267](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L267)
 
 ### `xdrLargeInt.toTimepoint()`
 
@@ -3529,7 +3583,7 @@ The integer encoded with `ScValType = Timepoint`
 toTimepoint(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L178)
+**Source:** [src/base/numbers/xdr_large_int.ts:182](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L182)
 
 ### `xdrLargeInt.toU128()`
 
@@ -3543,7 +3597,7 @@ toU128(): ScVal;
 
 - a `RangeError` if the value cannot fit in 128 bits
 
-**Source:** [src/base/numbers/xdr_large_int.ts:211](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L211)
+**Source:** [src/base/numbers/xdr_large_int.ts:210](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L210)
 
 ### `xdrLargeInt.toU256()`
 
@@ -3555,7 +3609,7 @@ Note: No size check needed - U256 is the largest unsigned type.
 toU256(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:245](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L245)
+**Source:** [src/base/numbers/xdr_large_int.ts:232](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L232)
 
 ### `xdrLargeInt.toU64()`
 
@@ -3565,7 +3619,7 @@ The integer encoded with `ScValType = U64`
 toU64(): ScVal;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:172](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L172)
+**Source:** [src/base/numbers/xdr_large_int.ts:176](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L176)
 
 ### `xdrLargeInt.valueOf()`
 
@@ -3575,7 +3629,7 @@ Returns the primitive value of this integer.
 valueOf(): bigint;
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:282](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L282)
+**Source:** [src/base/numbers/xdr_large_int.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L262)
 
 ## decodeAddressToMuxedAccount
 
@@ -3790,10 +3844,11 @@ the minimum balance in stroops
 
 ## scValToBigInt
 
-Transforms an opaque `xdr.ScVal` into a native bigint, if possible.
+**Deprecated.** Use `scValToNative()`, which returns a bigint for 64-bit and
+wider integers, or read `scv.value` (call `.toBigInt()` on 128- and 256-bit
+parts). Will be removed no earlier than v19.0.0.
 
-If you then want to use this in the abstractions provided by this module,
-you can pass it to the constructor of [`XdrLargeInt`](#xdrlargeint).
+Transforms an opaque `xdr.ScVal` into a native bigint, if possible.
 
 ```ts
 scValToBigInt(scv: ScVal): bigint
@@ -3805,19 +3860,11 @@ scValToBigInt(scv: ScVal): bigint
 
 **Throws**
 
-- a `TypeError` if the `scv` input value doesn't represent an integer
+- a `TypeError` if the `scv` input value doesn't represent an integer,
+  or a `RangeError` if its value is out of range or a limb of its parts is
+  wider than 64 bits
 
-**Example**
-
-```ts
-let scv = contract.call("add", x, y); // assume it returns an xdr.ScVal
-let bigi = scValToBigInt(scv);
-
-new ScInt(bigi);               // if you don't care about types, and
-new XdrLargeInt('i128', bigi); // if you do
-```
-
-**Source:** [src/base/numbers/index.ts:30](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/index.ts#L30)
+**Source:** [src/base/numbers/index.ts:24](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/index.ts#L24)
 
 ## Types
 
@@ -3882,6 +3929,42 @@ type ExternalExecutableRef = ContractExecutableExternalRef | { owner: Address | 
 ```
 
 **Source:** [src/base/operations/types.ts:277](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/operations/types.ts#L277)
+
+### FeeBumpRates
+
+The fee-bump rates of a transaction, returned by
+[`TransactionBuilder.feeBumpRates`](#transactionbuilderfeebumpratestx). Each one is a `baseFee` for
+[`TransactionBuilder.buildFeeBumpTransaction`](#transactionbuilderbuildfeebumptransactionfeesource-basefee-innertx-networkpassphrase): stroops per operation,
+as a decimal integer string.
+
+```ts
+interface FeeBumpRates {
+  minRate: string;
+  replaceRate: string;
+}
+```
+
+**Source:** [src/base/transaction_builder.ts:132](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L132)
+
+#### `feeBumpRates.minRate`
+
+the lowest valid `baseFee` for a fee-bump of the inner transaction
+
+```ts
+minRate: string;
+```
+
+**Source:** [src/base/transaction_builder.ts:134](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L134)
+
+#### `feeBumpRates.replaceRate`
+
+the lowest `baseFee` that replaces the transaction in the queue
+
+```ts
+replaceRate: string;
+```
+
+**Source:** [src/base/transaction_builder.ts:136](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L136)
 
 ### FeeBumpSummary
 
@@ -4803,7 +4886,7 @@ type SetTrustLineFlags = "setTrustLineFlags"
 type ScIntType = "duration" | "i64" | "i128" | "i256" | "timepoint" | "u64" | "u128" | "u256"
 ```
 
-**Source:** [src/base/numbers/xdr_large_int.ts:18](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L18)
+**Source:** [src/base/numbers/xdr_large_int.ts:16](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/numbers/xdr_large_int.ts#L16)
 
 ### Signer
 
@@ -4934,7 +5017,7 @@ interface SorobanFees {
 }
 ```
 
-**Source:** [src/base/transaction_builder.ts:91](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L91)
+**Source:** [src/base/transaction_builder.ts:115](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L115)
 
 #### `sorobanFees.instructions`
 
@@ -4944,7 +5027,7 @@ The number of instructions executed by the transaction.
 instructions: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:93](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L93)
+**Source:** [src/base/transaction_builder.ts:117](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L117)
 
 #### `sorobanFees.readBytes`
 
@@ -4954,7 +5037,7 @@ The number of bytes read from the ledger by the transaction.
 readBytes: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:95](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L95)
+**Source:** [src/base/transaction_builder.ts:119](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L119)
 
 #### `sorobanFees.resourceFee`
 
@@ -4964,7 +5047,7 @@ The fee to be paid for the transaction, in stroops.
 resourceFee: bigint;
 ```
 
-**Source:** [src/base/transaction_builder.ts:99](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L99)
+**Source:** [src/base/transaction_builder.ts:123](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L123)
 
 #### `sorobanFees.writeBytes`
 
@@ -4974,7 +5057,7 @@ The number of bytes written to the ledger by the transaction.
 writeBytes: number;
 ```
 
-**Source:** [src/base/transaction_builder.ts:97](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L97)
+**Source:** [src/base/transaction_builder.ts:121](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L121)
 
 ### TransactionSource
 

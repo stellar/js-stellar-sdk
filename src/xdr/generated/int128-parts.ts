@@ -1,3 +1,9 @@
+import {
+  bigIntTo128Parts,
+  check128Parts,
+  checkBigInt,
+  partsTo128BigInt,
+} from "../values/bigint-parts.js";
 import { int64, struct, uint64 } from "@stellar/js-xdr";
 import type { XdrType } from "@stellar/js-xdr";
 import { XdrValue } from "../values/xdr-value.js";
@@ -35,6 +41,17 @@ export class Int128Parts extends XdrValue {
       hi: this.hi,
       lo: this.lo,
     };
+  }
+
+  /** The integer these parts encode. Throws an `XdrError` if a limb is out of range. */
+  toBigInt(): bigint {
+    return partsTo128BigInt(check128Parts(this, true, "Int128Parts"), true);
+  }
+
+  /** Splits `value` into parts. Throws an `XdrError` if it is out of range. */
+  static fromBigInt(value: bigint): Int128Parts {
+    const checked = checkBigInt(value, true, 128, "Int128");
+    return new Int128Parts(bigIntTo128Parts(checked, true));
   }
 
   static fromXdrObject(wire: Int128PartsWire): Int128Parts {

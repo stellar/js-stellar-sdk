@@ -1522,6 +1522,185 @@ describe("TransactionBuilder", () => {
     });
   });
 
+  describe(".feeBumpRates", () => {
+    const networkPassphrase = Networks.TESTNET;
+    const feeSource = Keypair.random();
+    const destination = Keypair.random().publicKey();
+
+    // `fee` is per operation, as in TransactionBuilder.
+    function classicTx(fee: string, ops = 1) {
+      let builder = new TransactionBuilder(
+        new Account(Keypair.random().publicKey(), "1"),
+        { fee, networkPassphrase },
+      );
+      for (let i = 0; i < ops; i++) {
+        builder = builder.addOperation(
+          Operation.payment({
+            destination,
+            asset: Asset.native(),
+            amount: "1",
+          }),
+        );
+      }
+      return builder.setTimeout(30).build();
+    }
+
+    // `build()` adds the resource fee to `fee`.
+    function sorobanTx(fee: string, resourceFee: number) {
+      return new TransactionBuilder(
+        new Account(Keypair.random().publicKey(), "1"),
+        { fee, networkPassphrase },
+      )
+        .addOperation(Operation.extendFootprintTtl({ extendTo: 1000 }))
+        .setSorobanData(
+          new SorobanDataBuilder().setResourceFee(resourceFee).build(),
+        )
+        .setTimeout(30)
+        .build();
+    }
+
+    function bump(baseFee: string, inner: Transaction) {
+      return TransactionBuilder.buildFeeBumpTransaction(
+        feeSource,
+        baseFee,
+        inner,
+        networkPassphrase,
+      );
+    }
+
+    it("keeps the fractional-rate error of buildFeeBumpTransaction", () => {
+      const inner = withFees(classicTx("100", 3), 1000);
+      expect(() => bump("333", inner)).toThrow(
+        new Error(
+          "Invalid baseFee, it should be at least 333.33333333333333333333 stroops.",
+        ),
+      );
+      expect(() => bump("90", classicTx("80"))).toThrow(
+        new Error("Invalid baseFee, it should be at least 100 stroops."),
+      );
+    });
+
+    it("floors both rates at BASE_FEE for a minimum-fee transaction", () => {
+      expect(TransactionBuilder.feeBumpRates(classicTx(BASE_FEE))).toEqual({
+        minRate: "100",
+        replaceRate: "1000",
+      });
+    });
+
+    it("uses the inner rate when it is above BASE_FEE", () => {
+      expect(TransactionBuilder.feeBumpRates(classicTx("1000"))).toEqual({
+        minRate: "1000",
+        replaceRate: "10000",
+      });
+    });
+
+    it("rounds a fractional rate up", () => {
+      // 1000 / 3 ops = 333.33...
+      expect(
+        TransactionBuilder.feeBumpRates(withFees(classicTx("100", 3), 1000)),
+      ).toEqual({ minRate: "334", replaceRate: "3334" });
+      // 200 / 3 ops = 66.66..., below BASE_FEE
+      expect(
+        TransactionBuilder.feeBumpRates(withFees(classicTx("100", 3), 200)),
+      ).toEqual({ minRate: "100", replaceRate: "667" });
+    });
+
+    it("leaves the resource fee out of a Soroban rate", () => {
+      // fee 1500 = inclusion 500 + resource 1000
+      expect(TransactionBuilder.feeBumpRates(sorobanTx("500", 1000))).toEqual({
+        minRate: "500",
+        replaceRate: "5000",
+      });
+    });
+
+    it("gives BASE_FEE for a negative inner inclusion fee", () => {
+      // fee 50 is below the resource fee 1000
+      const inner = withFees(sorobanTx("100", 1000), 50, 1000n);
+      expect(TransactionBuilder.feeBumpRates(inner)).toEqual({
+        minRate: "100",
+        replaceRate: "100",
+      });
+    });
+
+    it("replaces a fee-bump at 10x its own rate, not the inner rate", () => {
+      // outer fee 2000 over 1 + 1 ops = 1000 per op
+      expect(
+        TransactionBuilder.feeBumpRates(bump("1000", classicTx(BASE_FEE))),
+      ).toEqual({ minRate: "100", replaceRate: "10000" });
+      // outer fee 1600 = 300 x 2 ops + resource 1000
+      expect(
+        TransactionBuilder.feeBumpRates(bump("300", sorobanTx(BASE_FEE, 1000))),
+      ).toEqual({ minRate: "100", replaceRate: "3000" });
+    });
+
+    it("gives rates that buildFeeBumpTransaction accepts at the edge", () => {
+      const inner = withFees(classicTx("100", 3), 1000);
+      const { minRate, replaceRate } = TransactionBuilder.feeBumpRates(inner);
+
+      expect(bump(minRate, inner).fee).toBe(String(Number(minRate) * 4));
+      expect(() => bump(String(Number(minRate) - 1), inner)).toThrow(
+        /Invalid baseFee/,
+      );
+      expect(bump(replaceRate, inner).fee).toBe(
+        String(Number(replaceRate) * 4),
+      );
+    });
+
+    it("throws for an inner transaction with no operations", () => {
+      const { tx } = expectVariant(
+        sorobanTx("100", 1000).toEnvelope(),
+        "envelopeTypeTx",
+      ).v1;
+      const empty = new Transaction(
+        xdr.TransactionEnvelope.envelopeTypeTx(
+          new xdr.TransactionV1Envelope({
+            tx: new xdr.Transaction({ ...tx, fee: 50, operations: [] }),
+            signatures: [],
+          }),
+        ),
+        networkPassphrase,
+      );
+      expect(() => TransactionBuilder.feeBumpRates(empty)).toThrow(
+        new TypeError("the inner transaction has no operations"),
+      );
+    });
+
+    it("reads a fee-bump built by another copy of the SDK", () => {
+      // Same methods, other class identity, as from the CJS build or a
+      // duplicate install: it fails `instanceof` against ours.
+      const foreign = bump("1000", classicTx(BASE_FEE));
+      Object.setPrototypeOf(
+        foreign,
+        Object.create(
+          Object.getPrototypeOf(FeeBumpTransaction.prototype),
+          Object.getOwnPropertyDescriptors(FeeBumpTransaction.prototype),
+        ),
+      );
+      expect(foreign instanceof FeeBumpTransaction).toBe(false);
+
+      expect(TransactionBuilder.feeBumpRates(foreign)).toEqual({
+        minRate: "100",
+        replaceRate: "10000",
+      });
+    });
+
+    it("throws a TypeError for a null input", () => {
+      // @ts-expect-error testing a JavaScript caller that passes null
+      expect(() => TransactionBuilder.feeBumpRates(null)).toThrow(
+        new TypeError(
+          "expected a 'Transaction' or 'FeeBumpTransaction', got: null",
+        ),
+      );
+    });
+
+    it("does not change the transaction it reads", () => {
+      const inner = sorobanTx("500", 1000);
+      const before = inner.toXdr();
+      TransactionBuilder.feeBumpRates(inner);
+      expect(inner.toXdr()).toBe(before);
+    });
+  });
+
   describe(".fromXdr", () => {
     it("builds a fee bump transaction", () => {
       const xdrStr =

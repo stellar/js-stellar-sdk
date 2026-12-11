@@ -298,6 +298,9 @@ export class AssembledTransaction<T> {
    * The Transaction as it was built with `raw.build()` right before
    * simulation. Once this is set, modifying `raw` will have no effect unless
    * you call `tx.simulate()` again.
+   *
+   * This never holds the invoker's signature. {@link AssembledTransaction.sign}
+   * puts the signed transaction in `signed` and returns it.
    */
   public built?: Tx;
 
@@ -343,7 +346,8 @@ export class AssembledTransaction<T> {
   private server: Server;
 
   /**
-   * The signed transaction.
+   * The transaction with the invoker's signature, set by
+   * {@link AssembledTransaction.sign}. `built` stays unsigned.
    */
   public signed?: Tx;
 
@@ -820,6 +824,9 @@ export class AssembledTransaction<T> {
   /**
    * Sign the transaction with the signTransaction function included previously.
    * If you did not previously include one, you need to include one now.
+   *
+   * Returns the signed transaction, which is also stored in `signed`. The
+   * invoker's signature is not added to `built`.
    */
   sign = async ({
     force = false,
@@ -840,7 +847,7 @@ export class AssembledTransaction<T> {
      * signing to check it). Default: false
      */
     ignoreContractDelegates?: boolean;
-  } = {}): Promise<void> => {
+  } = {}): Promise<Tx> => {
     if (!this.built) {
       throw new Error("Transaction has not yet been simulated");
     }
@@ -914,6 +921,7 @@ export class AssembledTransaction<T> {
       signature,
       this.options.networkPassphrase,
     ) as Tx;
+    return this.signed;
   };
 
   /**
