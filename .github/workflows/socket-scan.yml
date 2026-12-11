@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: read
+cache-mode: none
 
 env:
   # Force JS-based GitHub actions (actions/checkout, actions/setup-*, etc.) to
