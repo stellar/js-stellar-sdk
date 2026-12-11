@@ -19,6 +19,9 @@ import { contract, Keypair, Networks } from "@stellar/stellar-sdk";
 import { rpc } from "@stellar/stellar-sdk";
 // #endregion query
 // #endregion full
+// #region typed
+import { Address } from "@stellar/stellar-sdk";
+// #endregion typed
 // #region diagnostics
 // #region leeway-server
 import { BASE_FEE, Contract, TransactionBuilder } from "@stellar/stellar-sdk";
@@ -123,6 +126,44 @@ if (decimals !== 7 || !isReadCall) {
 }
 if (typeof balance !== "bigint" || balance <= 0n) {
   throw new Error(`balance returned ${String(balance)}`);
+}
+
+// #region typed
+// The token's spec: `balance` takes an `Address` and returns an `i128`;
+// `transfer` takes two `Address` values and an `i128`, and returns nothing.
+interface TokenContract {
+  balance: (
+    args: { id: string | Address },
+    options?: contract.MethodOptions,
+  ) => Promise<contract.AssembledTransaction<bigint>>;
+  transfer: (
+    args: { from: string | Address; to: string | Address; amount: bigint },
+    options?: contract.MethodOptions,
+  ) => Promise<contract.AssembledTransaction<void>>;
+}
+
+const token = await contract.Client.from<TokenContract>({
+  contractId: tokenId,
+  rpcUrl,
+  networkPassphrase,
+  publicKey: keypair.publicKey(),
+});
+const { result: tokenBalance } = await token.balance({
+  id: keypair.publicKey(),
+});
+// #endregion typed
+
+if (tokenBalance !== balance) {
+  throw new Error(`typed balance ${tokenBalance}, queryContract ${balance}`);
+}
+// A wrong parameter name in `transfer` fails here; simulation sends nothing.
+const transferTx = await token.transfer({
+  from: keypair.publicKey(),
+  to: contractId,
+  amount: 1n,
+});
+if (transferTx.result != null) {
+  throw new Error(`transfer returned ${String(transferTx.result)}`);
 }
 
 // #region full
