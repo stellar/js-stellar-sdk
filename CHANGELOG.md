@@ -5,6 +5,7 @@ A breaking change will get clearly marked in this log.
 ## Unreleased
 
 ### Added
+* `TransactionBuilder.feeBumpRates(tx)` gives the lowest valid `baseFee` for a fee-bump of `tx`. It also gives the lowest `baseFee` that replaces `tx` while it waits in the queue: ten times its rate, from CAP-15. Pass the transaction you sent last, the inner transaction or a fee-bump of it. Both rates leave out the Soroban resource fee. The function makes no network calls. `buildFeeBumpTransaction()` uses the same rule, and its errors stay the same ([#1935](https://github.com/stellar/js-stellar-sdk/pull/1935)).
 * `contract.AssembledTransaction.sign()` returns the signed transaction, which is also stored in `signed` ([#1945](https://github.com/stellar/js-stellar-sdk/pull/1945)).
 * `xdr.Int128Parts`, `xdr.Uint128Parts`, `xdr.Int256Parts` and `xdr.Uint256Parts` have `toBigInt()` and a static `fromBigInt()`. `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` accept a `bigint` as well as a parts struct, for example `xdr.ScVal.scvI128(-5n)`. Both throw an `XdrError` if the value does not fit the type ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `rpc.Server.prepareTransaction()` takes the simulation options of `simulateTransaction()`. Its second argument is now the `useUpgradedAuth` boolean, as before, or an `rpc.Server.PrepareTransactionOptions` object with `addlResources`, `authMode` and `useUpgradedAuth` ([#1941](https://github.com/stellar/js-stellar-sdk/pull/1941)).

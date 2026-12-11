@@ -70,6 +70,30 @@ function checkResourceFee(resourceFee: bigint): void {
 }
 
 /**
+ * The resource fee of `innerTx`, and its inclusion fee per operation: the rate
+ * a fee-bump's rate must reach. The resource fee is left out of that rate.
+ */
+function innerFeeRate(innerTx: Transaction): {
+  resourceFee: InstanceType<typeof BigNumber>;
+  rate: InstanceType<typeof BigNumber>;
+} {
+  let resourceFee = new BigNumber(0);
+  const env = innerTx.toEnvelope();
+  if (
+    env.type === "envelopeTypeTx" &&
+    env.value.tx.ext.type === "sorobanData"
+  ) {
+    const fee = env.value.tx.ext.value.resourceFee;
+    checkResourceFee(fee);
+    resourceFee = new BigNumber(fee.toString());
+  }
+  const rate = new BigNumber(innerTx.fee)
+    .minus(resourceFee)
+    .div(innerTx.operations.length);
+  return { resourceFee, rate };
+}
+
+/**
  * The network's minimum per-operation fee, in stroops. It is a floor, not a
  * recommended fee: a transaction bidding only this gets outbid when the network
  * is busy. Base your `fee` on recent fee stats (`Horizon.Server.feeStats()` or
@@ -97,6 +121,19 @@ export interface SorobanFees {
   writeBytes: number;
   /** The fee to be paid for the transaction, in stroops. */
   resourceFee: bigint;
+}
+
+/**
+ * The fee-bump rates of a transaction, returned by
+ * {@link TransactionBuilder.feeBumpRates}. Each one is a `baseFee` for
+ * {@link TransactionBuilder.buildFeeBumpTransaction}: stroops per operation,
+ * as a decimal integer string.
+ */
+export interface FeeBumpRates {
+  /** the lowest valid `baseFee` for a fee-bump of the inner transaction */
+  minRate: string;
+  /** the lowest `baseFee` that replaces the transaction in the queue */
+  replaceRate: string;
 }
 
 /**
@@ -1175,6 +1212,67 @@ export class TransactionBuilder {
   }
 
   /**
+   * Gives the fee-bump rates of `tx`: the lowest valid `baseFee` for
+   * {@link TransactionBuilder.buildFeeBumpTransaction}, and the lowest one
+   * that replaces `tx` while it waits in the queue. Pass what you sent last:
+   * the inner transaction, or the fee-bump that wraps it.
+   *
+   * It makes no network calls and changes nothing, so it is safe to call
+   * again. It does not pay anything: the fee source of a fee-bump pays only
+   * if it signs the fee-bump and the fee-bump gets into a ledger.
+   *
+   * Both rates leave out the Soroban resource fee, which
+   * `buildFeeBumpTransaction` adds once on top.
+   *
+   * A fee-bump's rate is its fee divided by the inner operations plus one
+   * (CAP-15). `minRate` is the inner transaction's inclusion fee per
+   * operation, rounded up, and at least {@link BASE_FEE}. `replaceRate` is
+   * ten times the rate of `tx`, rounded up, and at least `minRate`.
+   *
+   * The tenfold rule is queue policy of the node that gets the fee-bump. It
+   * applies only while `tx` is still in the queue. The node rejects a
+   * fee-bump below `replaceRate` while `tx` waits, and a rejected
+   * transaction costs nothing.
+   *
+   * @param tx - the transaction you sent last
+   * @throws `TypeError` if `tx` is missing or the inner transaction has no
+   *   operations. Also throws if the inner transaction's `resourceFee` is
+   *   below 0 or above 2^50.
+   * @see https://developers.stellar.org/docs/build/guides/transactions/fee-bump-transactions
+   */
+  static feeBumpRates(tx: Transaction | FeeBumpTransaction): FeeBumpRates {
+    if (typeof tx !== "object" || tx === null) {
+      throw new TypeError(
+        `expected a 'Transaction' or 'FeeBumpTransaction', got: ${String(tx)}`,
+      );
+    }
+    // Not `instanceof`: a fee-bump from the CJS build or a duplicate install
+    // of the same major version fails it, and would be read as a plain
+    // transaction.
+    const inner = "innerTransaction" in tx ? tx.innerTransaction : tx;
+    if (inner.operations.length === 0) {
+      throw new TypeError("the inner transaction has no operations");
+    }
+    const { resourceFee, rate: innerRate } = innerFeeRate(inner);
+    const sentRate =
+      "innerTransaction" in tx
+        ? new BigNumber(tx.fee)
+            .minus(resourceFee)
+            .div(inner.operations.length + 1)
+        : innerRate;
+
+    const minRate = BigNumber.max(
+      innerRate.integerValue(BigNumber.ROUND_CEIL),
+      BASE_FEE,
+    );
+    const replaceRate = BigNumber.max(
+      sentRate.times(10).integerValue(BigNumber.ROUND_CEIL),
+      minRate,
+    );
+    return { minRate: minRate.toFixed(), replaceRate: replaceRate.toFixed() };
+  }
+
+  /**
    * Builds a {@link FeeBumpTransaction}, enabling you to resubmit an existing
    * transaction with a higher fee.
    *
@@ -1208,28 +1306,7 @@ export class TransactionBuilder {
     const innerOps = innerTx.operations.length;
 
     const minBaseFee = new BigNumber(BASE_FEE);
-    let resourceFee = new BigNumber(0);
-
-    // Do we need to do special Soroban fee handling? We only want the fee-bump
-    // requirement to match the inclusion fee, not the inclusion+resource fee.
-    const env = innerTx.toEnvelope();
-    switch (env.type) {
-      case "envelopeTypeTx": {
-        const ext = env.value.tx.ext;
-        const sorobanData = ext.type === "sorobanData" ? ext.value : undefined;
-        if (sorobanData) {
-          checkResourceFee(sorobanData.resourceFee);
-          resourceFee = new BigNumber(sorobanData.resourceFee.toString());
-        }
-
-        break;
-      }
-      default:
-        break;
-    }
-    const innerInclusionFee = new BigNumber(innerTx.fee)
-      .minus(resourceFee)
-      .div(innerOps);
+    const { resourceFee, rate: innerInclusionFee } = innerFeeRate(innerTx);
     const base = new BigNumber(baseFee);
 
     // The fee rate for fee bump is at least the fee rate of the inner transaction
