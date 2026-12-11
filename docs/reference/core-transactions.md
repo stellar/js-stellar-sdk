@@ -1285,12 +1285,15 @@ static endSponsoringFutureReserves: (opts: EndSponsoringFutureReservesOpts = {})
 **Parameters**
 
 - **`opts`** — `EndSponsoringFutureReservesOpts` (optional) (default: `{}`) — Options object
-    - `source`: The source account for the operation. Defaults to the transaction's source account.
+    - `source`: The sponsored account. Defaults to the transaction's source account, which is correct only when the sponsored account is the transaction source.
 
 **Example**
 
 ```ts
-const op = Operation.endSponsoringFutureReserves();
+// The source must be the sponsored account.
+const op = Operation.endSponsoringFutureReserves({
+  source: 'GDGU5OAPHNPU5UCLE5RDJHG7PXZFQYWKCFOEXSXNMR6KRQRI5T6XXCD7'
+});
 ```
 
 **Source:** [src/base/operation.ts:472](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/operation.ts#L472)

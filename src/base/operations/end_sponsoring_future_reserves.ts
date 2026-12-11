@@ -8,11 +8,14 @@ import {
 /**
  * Create an "end sponsoring future reserves" operation.
  * @param opts - Options object
- *   - `source`: The source account for the operation. Defaults to the transaction's source account.
+ *   - `source`: The sponsored account. Defaults to the transaction's source account, which is correct only when the sponsored account is the transaction source.
  *
  * @example
  * ```ts
- * const op = Operation.endSponsoringFutureReserves();
+ * // The source must be the sponsored account.
+ * const op = Operation.endSponsoringFutureReserves({
+ *   source: 'GDGU5OAPHNPU5UCLE5RDJHG7PXZFQYWKCFOEXSXNMR6KRQRI5T6XXCD7'
+ * });
  * ```
  *
  */
