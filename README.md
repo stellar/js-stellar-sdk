@@ -294,6 +294,11 @@ The SDK includes a command-line tool for generating TypeScript bindings from
 Stellar smart contracts. These bindings provide fully-typed client code with IDE
 autocompletion and compile-time type checking.
 
+Coming from the Rust Stellar CLI's `stellar contract bindings typescript`? Read
+the
+[Bindings CLI Migration Guide](https://stellar.github.io/js-stellar-sdk/migration/bindings-cli-migration/)
+for what changed in the flags and the generated package.
+
 ### Running the CLI
 
 ```shell
