@@ -155,6 +155,12 @@ if (op.body.type === "payment") { … }
 `obj.type` is a literal-typed string. TypeScript narrows on it, so you don't
 need `as` casts inside `switch (obj.type)`.
 
+A leftover `obj.switch()` call does not compile, and at runtime it throws a
+`TypeError` that names the union and points to `.type`. This hint will be
+removed in a future major release. Because `obj.switch` now exists, a check such
+as `typeof obj.switch === "function"` no longer tells v16 from v17. Check
+`"type" in obj` instead.
+
 ### `.value()` and arm-getters → properties
 
 ```ts
