@@ -63,6 +63,13 @@ jobs:
         if: matrix.node-version == 22
         run: pnpm run test:types
 
+      # Compiles the packed SDK's declarations as a consumer does:
+      # skipLibCheck: false and no @types (issue #1632). `npm pack` rebuilds
+      # through `prepare`. tsc output does not vary by Node version, so run once.
+      - name: Declaration Types
+        if: matrix.node-version == 22
+        run: pnpm run typecheck:declarations
+
   # Browser tests get their own job per transport rather than two steps in
   # `build_and_test`. Each pass loads the SDK source graph — ~470 unbundled
   # `src/xdr` modules — once per test file, across 220 files and two browsers.
