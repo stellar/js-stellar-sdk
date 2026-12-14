@@ -20,6 +20,7 @@ A breaking change will get clearly marked in this log.
 * `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 
 ### Changed
+* A v16-style `.switch()` call on an `xdr.*` value throws a `TypeError` that names the replacement, for example `xdr.ScVal: switch() was removed in v17. Read .type instead (here "scvU32").` It was `x.switch is not a function`. The call is also a TypeScript error. `typeof x.switch` is now `"function"`, so a feature check on that name passes and the call then throws.
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
 * `ScInt`, `XdrLargeInt` and `scValToBigInt()` are deprecated and will be removed no earlier than v19.0.0. To build an integer `ScVal`, pass a bigint to the `ScVal` factory, e.g. `xdr.ScVal.scvU128(value)`, or use `nativeToScVal(value, { type })`. To read one, use `scValToNative()` ([#1884](https://github.com/stellar/js-stellar-sdk/pull/1884)).
 

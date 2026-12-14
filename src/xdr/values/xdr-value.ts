@@ -85,6 +85,43 @@ export abstract class XdrValue {
     return encodeBytes(this.toXdr(), format);
   }
 
+  /**
+   * @deprecated Removed in v17: XDR unions expose their discriminant as
+   * `.type`. This method only throws an error that says so, and will be
+   * removed in a future major release.
+   */
+  switch(this: never): never;
+  switch(): never {
+    const guide = 'See "Union types" in the XDR migration guide.';
+    // `this` is absent on a detached call such as `const f = v.switch; f()`
+    const ctor: unknown =
+      this === undefined || this === null ? undefined : this.constructor;
+    const schema: unknown =
+      typeof ctor === "function" && "schema" in ctor ? ctor.schema : undefined;
+    if (
+      typeof schema !== "object" ||
+      schema === null ||
+      !("name" in schema) ||
+      typeof schema.name !== "string"
+    ) {
+      throw new TypeError(
+        `switch() was removed in v17. XDR unions expose their discriminant as .type. ${guide}`,
+      );
+    }
+    if ("kind" in schema && schema.kind === "union") {
+      const arm =
+        "type" in this && typeof this.type === "string"
+          ? ` (here "${this.type}")`
+          : "";
+      throw new TypeError(
+        `xdr.${schema.name}: switch() was removed in v17. Read .type instead${arm}. ${guide}`,
+      );
+    }
+    throw new TypeError(
+      `xdr.${schema.name} is not an XDR union, so it has no discriminant. In v17, unions expose it as .type. ${guide}`,
+    );
+  }
+
   toString(): string {
     return uint8ArrayToBase64(this.toXdr());
   }
