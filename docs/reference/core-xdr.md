@@ -62,7 +62,10 @@ truncated the way `Buffer.from(str, "hex")` was.
 
 `"base64"` and `"base64url"` share one decoder, which accepts both
 alphabets (`+` / `/` and `-` / `_`) and optional `=` padding, as
-`Buffer.from(str, "base64")` did.
+`Buffer.from(str, "base64")` did. It also ignores whitespace and does not
+check the unused bits of the last character, so different strings can
+decode to the same bytes. To check an encoded value, such as a WebAuthn
+challenge, encode the expected bytes and compare the strings.
 
 ```ts
 decodeBytes(input: string | Uint8Array<ArrayBufferLike>, format: "hex" | "base64" | "raw" | "base64url" | undefined): Uint8Array
@@ -83,7 +86,7 @@ decodeBytes(input: string | Uint8Array<ArrayBufferLike>, format: "hex" | "base64
 
 - [`encodeBytes`](#xdrencodebytes) for the reverse direction
 
-**Source:** [src/xdr/values/xdr-value.ts:591](https://github.com/stellar/js-stellar-sdk/blob/main/src/xdr/values/xdr-value.ts#L591)
+**Source:** [src/xdr/values/xdr-value.ts:594](https://github.com/stellar/js-stellar-sdk/blob/main/src/xdr/values/xdr-value.ts#L594)
 
 ## xdr.decodeStream
 
@@ -135,7 +138,7 @@ encodeArray<Wire, Instance extends XdrValue>(type: XdrValueConstructor<Wire, Ins
 
 ## xdr.encodeBytes
 
-Encode raw bytes into the requested `XdrFormat`: the bytes themselves
+Encode raw bytes into the requested format: the bytes themselves
 for `"raw"`, or a `"hex"` / `"base64"` string. `"base64url"` gives the
 URL-safe alphabet (`-` / `_`) with no `=` padding, the form a WebAuthn
 `clientDataJSON` challenge takes. For `"raw"`, `"hex"` and `"base64"` it
