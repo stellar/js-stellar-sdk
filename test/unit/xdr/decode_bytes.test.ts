@@ -43,6 +43,36 @@ describe("decodeBytes", () => {
     );
   });
 
+  it("decodes base64url input", () => {
+    expect(decodeBytes("-_-_AQ", "base64url")).toEqual(
+      new Uint8Array([0xfb, 0xff, 0xbf, 0x01]),
+    );
+    expect(decodeBytes("", "base64url")).toEqual(new Uint8Array(0));
+  });
+
+  it("accepts the standard alphabet and padding under base64url", () => {
+    expect(decodeBytes("+/+/AQ==", "base64url")).toEqual(
+      new Uint8Array([0xfb, 0xff, 0xbf, 0x01]),
+    );
+  });
+
+  it("accepts base64url input under base64, as the Buffer-era decoder did", () => {
+    expect(decodeBytes("-_-_AQ", "base64")).toEqual(
+      new Uint8Array([0xfb, 0xff, 0xbf, 0x01]),
+    );
+  });
+
+  it("throws XdrError on malformed base64url", () => {
+    expect(() => decodeBytes("not base64!!", "base64url")).toThrow(XdrError);
+    expect(() => decodeBytes("not base64!!", "base64url")).toThrow(
+      /invalid base64url input/,
+    );
+  });
+
+  it("keeps TypeError for a non-string input under base64url", () => {
+    expect(() => decodeBytes(123 as never, "base64url")).toThrow(TypeError);
+  });
+
   it("still decodes valid input", () => {
     const hex = "ab".repeat(32);
     expect(decodeBytes(hex, "hex")).toEqual(new Uint8Array(32).fill(0xab));

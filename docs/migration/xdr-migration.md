@@ -534,6 +534,12 @@ xdr.Asset.fromXdr(base64String, "base64");
 xdr.Asset.fromXdr(hexString, "hex");
 ```
 
+For plain bytes that are not an XDR value, such as `tx.hash()` or a signature,
+use `xdr.encodeBytes(bytes, format)` and `xdr.decodeBytes(string, format)`. For
+`"raw"`, `"hex"` and `"base64"` they convert the same way as `toXdr` and
+`fromXdr`. They also take `"base64url"`, which `toXdr` and `fromXdr` do not.
+See the [Uint8Array migration guide](/migration/uint8array-migration/).
+
 ---
 
 ## 8. Immutability: fields are `readonly`

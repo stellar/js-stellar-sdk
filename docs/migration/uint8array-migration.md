@@ -24,7 +24,7 @@ etc. on an SDK result, that code needs updating.
 ## 1. Recipes: replacing Buffer methods on SDK results
 
 The SDK ships the hex and base64 conversions itself: `xdr.encodeBytes` and
-`xdr.decodeBytes` (the same functions behind every `toXdr` / `fromXdr` call).
+`xdr.decodeBytes` (the same conversions as `toXdr` / `fromXdr`, plus base64url).
 XDR values need no helper at all, since `toXdr` takes a format directly. Cases
 the SDK does not cover (`equals`, `concat`, `compare`, UTF-8) are handled by
 [`uint8array-extras`](https://github.com/sindresorhus/uint8array-extras) or
@@ -36,6 +36,7 @@ import { xdr } from "@stellar/stellar-sdk";
 xdr.encodeBytes(tx.hash(), "hex");          // "deadbeef…"
 xdr.encodeBytes(keypair.sign(data), "base64");
 xdr.decodeBytes("deadbeef", "hex");         // Uint8Array
+xdr.encodeBytes(payload, "base64url");      // WebAuthn challenge form
 
 // XDR values encode directly — no helper needed:
 scVal.toXdr("hex");
@@ -49,6 +50,8 @@ entry.toXdr("base64");
 | `buf.toString("base64")`           | `xdr.encodeBytes(bytes, "base64")`                          |
 | `Buffer.from(hex, "hex")`          | `xdr.decodeBytes(hex, "hex")`                               |
 | `Buffer.from(b64, "base64")`       | `xdr.decodeBytes(b64, "base64")`                            |
+| `buf.toString("base64url")`        | `xdr.encodeBytes(bytes, "base64url")` — unpadded            |
+| `Buffer.from(b64u, "base64url")`   | `xdr.decodeBytes(b64u, "base64url")`                        |
 | `buf.toString("utf8")` / `.toString()` | `uint8ArrayToString(bytes)` (`uint8array-extras`)       |
 | `Buffer.from(str)` (UTF-8)         | `stringToUint8Array(str)` (`uint8array-extras`)             |
 | `Buffer.concat([a, b])`            | `concatUint8Arrays([a, b])` (`uint8array-extras`)           |

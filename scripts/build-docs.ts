@@ -150,6 +150,10 @@ const DIRECTORY_PREFIXES: ReadonlyArray<readonly [string, BucketName]> = [
 
 type RouteResult = BucketName | "external" | "unmapped";
 
+// The functions of this file (`encodeBytes`, `decodeArray`, …) are the only
+// `src/xdr/` symbols with reference entries; see the `src/xdr/` rule.
+const XDR_HELPERS_FILE = "src/xdr/values/xdr-value.ts";
+
 function bucketForPath(path: string): RouteResult {
   if (!path.startsWith("src/")) return "external";
   if (path.startsWith("src/base/generated/")) return "external";
@@ -359,7 +363,10 @@ function walkReflection(
     const source = refl.sources?.[0];
     const sourceFilePath = source?.fileName ?? "";
     const sourceLine = source?.line ?? 0;
-    const route = bucketForPath(sourceFilePath);
+    const route: RouteResult =
+      sourceFilePath === XDR_HELPERS_FILE && refl.kind === KIND_FUNCTION
+        ? "Core / XDR"
+        : bucketForPath(sourceFilePath);
     if (route === "external") {
       // Silently skip type augmentations from third-party packages
       // and generated XDR (already excluded via typedoc.json).
