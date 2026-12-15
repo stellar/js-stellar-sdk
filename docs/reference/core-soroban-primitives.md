@@ -986,7 +986,7 @@ deriveContractAddress(deployer: string | Address, salt: Uint8Array, networkPassp
 **Throws**
 
 - TypeError if `deployer` is a muxed, claimable balance or liquidity
-   pool address, or if `salt` is not 32 bytes long
+   pool address, or if `salt` is not a 32-byte `Uint8Array`
 - Error if `deployer` is not a valid address
 
 **See also**

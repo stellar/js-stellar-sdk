@@ -42,7 +42,7 @@ export function contractIdFromPreimage(
  *    refer to, since every network will have a unique ID for the same
  *    deployer and salt (see {@link Networks} for options)
  * @throws TypeError if `deployer` is a muxed, claimable balance or liquidity
- *    pool address, or if `salt` is not 32 bytes long
+ *    pool address, or if `salt` is not a 32-byte `Uint8Array`
  * @throws Error if `deployer` is not a valid address
  *
  * @remarks
@@ -66,6 +66,9 @@ export function deriveContractAddress(
     );
   }
 
+  if (!(salt instanceof Uint8Array)) {
+    throw new TypeError(`expected Uint8Array in 'salt', got ${typeof salt}`);
+  }
   if (salt.length !== 32) {
     throw new TypeError(
       `expected 32-byte salt in 'salt', got ${salt.length} bytes`,

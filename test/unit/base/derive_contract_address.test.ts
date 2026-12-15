@@ -149,4 +149,16 @@ describe("deriveContractAddress()", () => {
       ).toThrow(`expected 32-byte salt in 'salt', got ${length} bytes`);
     });
   });
+
+  // `Uint8Array.from()` would turn a 32-char string into 32 zero bytes
+  it("rejects a salt that is not a Uint8Array instead of converting it", () => {
+    expect(() =>
+      // @ts-expect-error testing invalid type
+      deriveContractAddress(G, "ab".repeat(16), Networks.TESTNET),
+    ).toThrow("expected Uint8Array in 'salt', got string");
+    expect(() =>
+      // @ts-expect-error testing invalid type
+      deriveContractAddress(G, Array.from(SALT_ONE), Networks.TESTNET),
+    ).toThrow("expected Uint8Array in 'salt', got object");
+  });
 });
