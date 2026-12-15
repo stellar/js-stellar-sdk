@@ -121,6 +121,7 @@ const FILE_OVERRIDES: Record<string, BucketName> = {
   "src/base/hashing.ts": "Core / XDR",
   "src/base/address.ts": "Core / Soroban Primitives",
   "src/base/contract.ts": "Core / Soroban Primitives",
+  "src/base/derive_contract_address.ts": "Core / Soroban Primitives",
   "src/base/scval.ts": "Core / Soroban Primitives",
   "src/base/auth.ts": "Core / Soroban Primitives",
   "src/base/invocation.ts": "Core / Soroban Primitives",
