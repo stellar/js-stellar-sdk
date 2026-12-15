@@ -6,6 +6,7 @@ import {
 import {
   base64ToUint8Array,
   uint8ArrayToBase64,
+  uint8ArrayToBase64Url,
 } from "../../base/util/base64.js";
 import type { XdrType } from "@stellar/js-xdr";
 import { array, Reader, UNBOUNDED_MAX_LENGTH, XdrError } from "@stellar/js-xdr";
@@ -65,7 +66,7 @@ export abstract class XdrValue {
       throw new XdrError(`${ctor.name}: missing static schema`);
     }
     const bytes = ctor.schema.encode(this.toXdrObject(), DEPTH_OPTIONS);
-    return encodeBytes(bytes, format);
+    return encodeXdrFormat(bytes, format);
   }
 
   /**
@@ -82,7 +83,7 @@ export abstract class XdrValue {
    * Deprecated in version v17
    */ toXDR(format: "hex" | "base64"): string;
   toXDR(format: XdrFormat = "raw"): Uint8Array | string {
-    return encodeBytes(this.toXdr(), format);
+    return encodeXdrFormat(this.toXdr(), format);
   }
 
   toString(): string {
@@ -135,7 +136,7 @@ export abstract class XdrValue {
     format?: "hex" | "base64",
   ): Instance {
     assertXdrType(this, "fromXdr", true);
-    const bytes = decodeBytes(input, format);
+    const bytes = decodeXdrFormat(input, format);
     return this.fromXdrObject(this.schema.decode(bytes, DEPTH_OPTIONS));
   }
 
@@ -165,7 +166,7 @@ export abstract class XdrValue {
     input: Uint8Array | string,
     format?: "hex" | "base64",
   ): Instance {
-    const bytes = decodeBytes(input, format);
+    const bytes = decodeXdrFormat(input, format);
     return this.fromXdrObject(this.schema.decode(bytes, DEPTH_OPTIONS));
   }
 
@@ -196,7 +197,7 @@ export abstract class XdrValue {
     assertXdrType(this, "validateXdr");
     let bytes: Uint8Array;
     try {
-      bytes = decodeBytes(input, format);
+      bytes = decodeXdrFormat(input, format);
     } catch {
       return false;
     }
@@ -231,7 +232,7 @@ export abstract class XdrValue {
   ): boolean {
     let bytes: Uint8Array;
     try {
-      bytes = decodeBytes(input, format);
+      bytes = decodeXdrFormat(input, format);
     } catch {
       return false;
     }
@@ -270,7 +271,7 @@ export function decodeStream<Wire, Instance extends XdrValue>(
   format?: "hex" | "base64",
 ): Instance[] {
   assertXdrType(type, "decodeStream", true);
-  const reader = new Reader(decodeBytes(input, format), MAX_XDR_DEPTH);
+  const reader = new Reader(decodeXdrFormat(input, format), MAX_XDR_DEPTH);
   const path = type.schema.name ?? type.name;
   const out: Instance[] = [];
   while (reader.remaining > 0) {
@@ -338,7 +339,7 @@ export function encodeArray<Wire, Instance extends XdrValue>(
     values.map((v) => v.toXdrObject() as Wire),
     { maxDepth: options.maxDepth ?? MAX_XDR_DEPTH },
   );
-  return encodeBytes(bytes, format ?? "raw");
+  return encodeXdrFormat(bytes, format ?? "raw");
 }
 
 /**
@@ -372,7 +373,7 @@ export function decodeArray<Wire, Instance extends XdrValue>(
   assertXdrType(type, "decodeArray", true);
   const codec = array(type.schema, options.maxLength ?? UNBOUNDED_MAX_LENGTH);
   const wires = codec.decode(
-    decodeBytes(input, format as "hex" | "base64" | undefined),
+    decodeXdrFormat(input, format as "hex" | "base64" | undefined),
     { maxDepth: options.maxDepth ?? MAX_XDR_DEPTH },
   );
   return wires.map((w) => type.fromXdrObject(w));
@@ -460,34 +461,18 @@ function splitArrayArgs(
     : [undefined, formatOrOptions ?? maybeOptions ?? {}];
 }
 
-/**
- * Encode raw bytes into the requested {@link XdrFormat}: the bytes themselves
- * for `"raw"`, or a `"hex"` / `"base64"` string. This is the encoder behind
- * every `toXdr(format)` call, exported so consumers can format any
- * `Uint8Array` the SDK hands back (hashes, signatures, raw keys) without a
- * helper library.
- *
- * ```ts
- * encodeBytes(new Uint8Array([0xde, 0xad, 0xbe, 0xef]), "hex");    // "deadbeef"
- * encodeBytes(new Uint8Array([0xde, 0xad, 0xbe, 0xef]), "base64"); // "3q2+7w=="
- * ```
- *
- * @param bytes - the bytes to encode
- * @param format - `"raw"` returns `bytes` unchanged; `"hex"` and `"base64"`
- *   return a string
- * @throws an {@link XdrError} on an unknown format
- * @see {@link decodeBytes} for the reverse direction
- */
-export function encodeBytes(bytes: Uint8Array, format: "raw"): Uint8Array;
-export function encodeBytes(
+// The XDR methods call these, not the public helpers, so they keep their
+// formats: base64url is a byte-helper format only.
+export function encodeXdrFormat(bytes: Uint8Array, format: "raw"): Uint8Array;
+export function encodeXdrFormat(
   bytes: Uint8Array,
   format: "hex" | "base64",
 ): string;
-export function encodeBytes(
+export function encodeXdrFormat(
   bytes: Uint8Array,
   format: XdrFormat,
 ): Uint8Array | string;
-export function encodeBytes(
+export function encodeXdrFormat(
   bytes: Uint8Array,
   format: XdrFormat,
 ): Uint8Array | string {
@@ -505,28 +490,7 @@ export function encodeBytes(
   }
 }
 
-/**
- * Decode a `"hex"` or `"base64"` string into bytes; a `Uint8Array` input
- * passes through unchanged. This is the decoder behind every
- * `fromXdr(input, format)` call, exported so consumers can parse encoded
- * byte strings without a helper library.
- *
- * ```ts
- * decodeBytes("deadbeef", "hex");  // Uint8Array [0xde, 0xad, 0xbe, 0xef]
- * decodeBytes("3q2+7w==", "base64");
- * ```
- *
- * Decoding is strict: malformed input throws instead of being silently
- * truncated the way `Buffer.from(str, "hex")` was.
- *
- * @param input - the bytes or encoded string to decode
- * @param format - required when `input` is a string; ignored for `Uint8Array`
- * @throws an {@link XdrError} when `input` is not valid `format`, when a string
- *   arrives without a `"hex"` / `"base64"` format, or when the format is
- *   unknown; a `TypeError` when `input` is neither a string nor a `Uint8Array`
- * @see {@link encodeBytes} for the reverse direction
- */
-export function decodeBytes(
+export function decodeXdrFormat(
   input: Uint8Array | string,
   format: "raw" | "hex" | "base64" | undefined,
 ): Uint8Array {
@@ -558,4 +522,84 @@ export function decodeBytes(
   // Plain-JS callers get no TS checking; treating an unknown format as
   // base64 would silently decode garbage bytes.
   throw new XdrError(`fromXdr: unknown format "${String(format)}"`);
+}
+
+/**
+ * Encode raw bytes into the requested {@link XdrFormat}: the bytes themselves
+ * for `"raw"`, or a `"hex"` / `"base64"` string. `"base64url"` gives the
+ * URL-safe alphabet (`-` / `_`) with no `=` padding, the form a WebAuthn
+ * `clientDataJSON` challenge takes. For `"raw"`, `"hex"` and `"base64"` it
+ * gives the same output as `toXdr(format)`; `"base64url"` is for this helper
+ * only. Use it to format any `Uint8Array` the SDK hands back (hashes,
+ * signatures, raw keys) without a helper library.
+ *
+ * ```ts
+ * encodeBytes(new Uint8Array([0xde, 0xad, 0xbe, 0xef]), "hex");    // "deadbeef"
+ * encodeBytes(new Uint8Array([0xde, 0xad, 0xbe, 0xef]), "base64"); // "3q2+7w=="
+ * encodeBytes(new Uint8Array([0xfb, 0xff, 0xbf, 0x01]), "base64url"); // "-_-_AQ"
+ * ```
+ *
+ * @param bytes - the bytes to encode
+ * @param format - `"raw"` returns `bytes` unchanged; `"hex"`, `"base64"` and
+ *   `"base64url"` return a string
+ * @throws an {@link XdrError} on an unknown format
+ * @see {@link decodeBytes} for the reverse direction
+ */
+export function encodeBytes(bytes: Uint8Array, format: "raw"): Uint8Array;
+export function encodeBytes(
+  bytes: Uint8Array,
+  format: "hex" | "base64" | "base64url",
+): string;
+export function encodeBytes(
+  bytes: Uint8Array,
+  format: XdrFormat | "base64url",
+): Uint8Array | string;
+export function encodeBytes(
+  bytes: Uint8Array,
+  format: XdrFormat | "base64url",
+): Uint8Array | string {
+  if (format === "base64url") return uint8ArrayToBase64Url(bytes);
+  return encodeXdrFormat(bytes, format);
+}
+
+/**
+ * Decode a `"hex"`, `"base64"` or `"base64url"` string into bytes; a
+ * `Uint8Array` input passes through unchanged. For `"hex"` and `"base64"` it
+ * reads input the same way as `fromXdr(input, format)`; `"base64url"` is for
+ * this helper only. Use it to parse encoded byte strings without a helper
+ * library.
+ *
+ * ```ts
+ * decodeBytes("deadbeef", "hex");  // Uint8Array [0xde, 0xad, 0xbe, 0xef]
+ * decodeBytes("3q2+7w==", "base64");
+ * ```
+ *
+ * Decoding is strict: malformed input throws instead of being silently
+ * truncated the way `Buffer.from(str, "hex")` was.
+ *
+ * `"base64"` and `"base64url"` share one decoder, which accepts both
+ * alphabets (`+` / `/` and `-` / `_`) and optional `=` padding, as
+ * `Buffer.from(str, "base64")` did.
+ *
+ * @param input - the bytes or encoded string to decode
+ * @param format - required when `input` is a string; ignored for `Uint8Array`
+ * @throws an {@link XdrError} when `input` is not valid `format`, when a string
+ *   arrives without a format, or when the format is unknown; a `TypeError`
+ *   when `input` is neither a string nor a `Uint8Array`
+ * @see {@link encodeBytes} for the reverse direction
+ */
+export function decodeBytes(
+  input: Uint8Array | string,
+  format: "raw" | "hex" | "base64" | "base64url" | undefined,
+): Uint8Array {
+  if (format === "base64url" && typeof input === "string") {
+    try {
+      return base64ToUint8Array(input);
+    } catch {
+      throw new XdrError("invalid base64url input");
+    }
+  }
+  // A Uint8Array or non-string input takes the shared path, which passes it
+  // through or throws the TypeError; base64 stands in for base64url there.
+  return decodeXdrFormat(input, format === "base64url" ? "base64" : format);
 }

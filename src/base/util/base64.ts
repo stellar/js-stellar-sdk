@@ -57,3 +57,16 @@ export function uint8ArrayToBase64(bytes: Uint8Array): string {
   }
   return base64;
 }
+
+/**
+ * Encode bytes as an unpadded base64url string (RFC 4648 §5).
+ * @param bytes - the bytes to encode
+ * @returns the base64url-encoded output
+ * @throws TypeError if the input is not a Uint8Array
+ */
+export function uint8ArrayToBase64Url(bytes: Uint8Array): string {
+  return uint8ArrayToBase64(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}

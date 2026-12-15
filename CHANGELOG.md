@@ -18,6 +18,7 @@ A breaking change will get clearly marked in this log.
 
   It makes one `getLedgerEntries` call. Only an XLM payment to another account also calls `getLatestLedger`, in parallel, for the base reserve. The result is advisory and does not block submission. For contract transfers, use `simulateTransaction()` ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 * `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
+* `xdr.encodeBytes()` and `xdr.decodeBytes()` take the `"base64url"` format. `encodeBytes(bytes, "base64url")` returns the URL-safe alphabet (`-` and `_`) with no `=` padding, which is the form of a WebAuthn challenge. `decodeBytes(string, "base64url")` reads it back. As with `"base64"`, the decoder accepts both alphabets and optional padding. `xdr.XdrFormat` and the `toXdr()` / `fromXdr()` formats do not change.
 
 ### Changed
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).

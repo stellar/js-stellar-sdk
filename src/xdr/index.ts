@@ -21,7 +21,7 @@ import {
   assertIntFits,
   intRange,
 } from "./values/bigint-parts.js";
-import { decodeBytes } from "./values/xdr-value.js";
+import { decodeXdrFormat } from "./values/xdr-value.js";
 
 // Bases (XdrValue, BytesValue, …) and the schema-builder primitives.
 //
@@ -114,7 +114,7 @@ function makeBigIntShim(signed: boolean, bits: 64) {
     input: Uint8Array | string,
     format: "raw" | "hex" | "base64" = "raw",
   ): bigint => {
-    const bytes = decodeBytes(input, format);
+    const bytes = decodeXdrFormat(input, format);
     if (bytes.length !== 8) {
       throw new XdrError(
         `${name}.fromXdr: expected exactly 8 bytes, got ${bytes.length}`,
@@ -166,7 +166,7 @@ function makeIntShim(signed: boolean, bits: 32) {
     input: Uint8Array | string,
     format: "raw" | "hex" | "base64" = "raw",
   ): number => {
-    const bytes = decodeBytes(input, format);
+    const bytes = decodeXdrFormat(input, format);
     if (bytes.length !== 4) {
       throw new XdrError(
         `${name}.fromXdr: expected exactly 4 bytes, got ${bytes.length}`,

@@ -1,6 +1,6 @@
 import { stringToUint8Array, uint8ArrayToString } from "uint8array-extras";
 import { XdrError } from "@stellar/js-xdr";
-import { XdrValue, decodeBytes, encodeBytes } from "./xdr-value.js";
+import { XdrValue, decodeXdrFormat, encodeXdrFormat } from "./xdr-value.js";
 
 export type BytesEncoding = "hex" | "base64" | "ascii";
 
@@ -10,12 +10,12 @@ function decodeBytesInput(
 ): Uint8Array {
   if (input instanceof Uint8Array) return input;
   if (encoding === "ascii") return stringToUint8Array(input);
-  return decodeBytes(input, encoding);
+  return decodeXdrFormat(input, encoding);
 }
 
 function encodeBytesOutput(bytes: Uint8Array, encoding: BytesEncoding): string {
   if (encoding === "ascii") return uint8ArrayToString(bytes);
-  return encodeBytes(bytes, encoding);
+  return encodeXdrFormat(bytes, encoding);
 }
 
 /**

@@ -6,6 +6,7 @@ import {
 import {
   base64ToUint8Array,
   uint8ArrayToBase64,
+  uint8ArrayToBase64Url,
 } from "../../../../src/base/util/base64.js";
 
 function randomBytes(length: number): Uint8Array {
@@ -115,5 +116,55 @@ describe("base64ToUint8Array", () => {
     expect(base64ToUint8Array("AA A A")).toEqual(new Uint8Array([0, 0, 0]));
     expect(base64ToUint8Array("\nQQ==\n")).toEqual(new Uint8Array([0x41]));
     expect(base64ToUint8Array(" AQ\tID ")).toEqual(new Uint8Array([1, 2, 3]));
+  });
+});
+
+describe("uint8ArrayToBase64Url", () => {
+  it("matches uint8array-extras urlSafe for a spread of lengths", () => {
+    // 131071 = two full chunks plus one byte
+    for (const length of [0, 1, 2, 3, 4, 31, 32, 33, 4096, 70000, 131071]) {
+      const bytes = randomBytes(length);
+      expect(uint8ArrayToBase64Url(bytes), String(length)).toBe(
+        referenceEncode(bytes, { urlSafe: true }),
+      );
+    }
+  });
+
+  it("encodes all byte values", () => {
+    const bytes = new Uint8Array(256).map((_, i) => i);
+    expect(uint8ArrayToBase64Url(bytes)).toBe(
+      referenceEncode(bytes, { urlSafe: true }),
+    );
+  });
+
+  it("swaps + and / and drops the padding", () => {
+    // standard base64 of these bytes is "+/+/AQ=="
+    const bytes = new Uint8Array([0xfb, 0xff, 0xbf, 0x01]);
+    expect(uint8ArrayToBase64Url(bytes)).toBe("-_-_AQ");
+  });
+
+  it("emits no padding for every remainder length", () => {
+    expect(uint8ArrayToBase64Url(new Uint8Array([0xff]))).toBe("_w");
+    expect(uint8ArrayToBase64Url(new Uint8Array([0xff, 0xff]))).toBe("__8");
+    expect(uint8ArrayToBase64Url(new Uint8Array([0xff, 0xff, 0xff]))).toBe(
+      "____",
+    );
+  });
+
+  it("returns an empty string for empty input", () => {
+    expect(uint8ArrayToBase64Url(new Uint8Array(0))).toBe("");
+  });
+
+  it("round-trips through base64ToUint8Array", () => {
+    for (const length of [0, 1, 2, 3, 32, 70000]) {
+      const bytes = randomBytes(length);
+      expect(base64ToUint8Array(uint8ArrayToBase64Url(bytes))).toEqual(bytes);
+    }
+  });
+
+  it("throws TypeError on non-Uint8Array input", () => {
+    for (const input of [null, undefined, "AQID", [1, 2, 3]]) {
+      expect(() => uint8ArrayToBase64Url(input as never)).toThrow(TypeError);
+    }
   });
 });
