@@ -961,6 +961,40 @@ a [`AuthEntryReadiness`](#authentryreadiness): `ready`, `expired`, and which
 
 **Source:** [src/base/auth.ts:1161](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/auth.ts#L1161)
 
+## deriveContractAddress
+
+Returns the would-be contract ID (`C...` format) of a contract that
+`deployer` deploys with `salt` on a given network.
+
+This is the address that [`Operation.createCustomContract`](/reference/core-transactions/#operationcreatecustomcontract) with the
+same `address` and `salt` deploys to. For the contract of a Stellar asset,
+use [`Asset.contractId`](/reference/core-assets/#assetcontractidnetworkpassphrase) instead.
+
+```ts
+deriveContractAddress(deployer: string | Address, salt: Uint8Array, networkPassphrase: string): string
+```
+
+**Parameters**
+
+- **`deployer`** — `string | Address` (required) — the account (`G...`) or contract (`C...`) that deploys
+     the contract
+- **`salt`** — `Uint8Array` (required) — the 32-byte salt of the deployment
+- **`networkPassphrase`** — `string` (required) — indicates which network the contract ID should
+     refer to, since every network will have a unique ID for the same
+     deployer and salt (see [`Networks`](/reference/core-transactions/#networks) for options)
+
+**Throws**
+
+- TypeError if `deployer` is a muxed, claimable balance or liquidity
+   pool address, or if `salt` is not a 32-byte `Uint8Array`
+- Error if `deployer` is not a valid address
+
+**See also**
+
+- https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/stellar-transaction#contract-id-derivation
+
+**Source:** [src/base/derive_contract_address.ts:53](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/derive_contract_address.ts#L53)
+
 ## humanizeEvents
 
 Converts raw diagnostic or contract events into something with a flatter,

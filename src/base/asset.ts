@@ -11,13 +11,11 @@ import {
   AssetType as XdrAssetType,
   ChangeTrustAsset,
   ContractIdPreimage,
-  HashIdPreimage,
-  HashIdPreimageContractId,
   TrustLineAsset,
 } from "../xdr/index.js";
 import { Keypair } from "./keypair.js";
 import { StrKey } from "./strkey.js";
-import { hash } from "./hashing.js";
+import { contractIdFromPreimage } from "./derive_contract_address.js";
 
 export const AssetType = {
   native: "native",
@@ -207,7 +205,8 @@ export class Asset {
 
   /**
    * Returns the would-be contract ID (`C...` format) for this asset on a given
-   * network.
+   * network. For a contract deployed from an account or a contract, use
+   * {@link deriveContractAddress} instead.
    *
    * @param networkPassphrase - indicates which network the contract
    *    ID should refer to, since every network will have a unique ID for the
@@ -217,17 +216,10 @@ export class Asset {
    * **Warning:** This makes no guarantee that this contract actually *exists*.
    */
   contractId(networkPassphrase: string): string {
-    const networkId = hash(stringToUint8Array(networkPassphrase));
-    const preimage = HashIdPreimage.envelopeTypeContractId(
-      new HashIdPreimageContractId({
-        networkId,
-        contractIdPreimage: ContractIdPreimage.contractIdPreimageFromAsset(
-          this.toXdrObject(),
-        ),
-      }),
+    return contractIdFromPreimage(
+      ContractIdPreimage.contractIdPreimageFromAsset(this.toXdrObject()),
+      networkPassphrase,
     );
-
-    return StrKey.encodeContract(hash(preimage.toXdr()));
   }
 
   /**

@@ -38,7 +38,7 @@ class Asset {
 }
 ```
 
-**Source:** [src/base/asset.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L65)
+**Source:** [src/base/asset.ts:63](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L63)
 
 ### `new Asset(code, issuer)`
 
@@ -51,7 +51,7 @@ constructor(code: string, issuer?: string);
 - **`code`** — `string` (required) — The asset code.
 - **`issuer`** — `string` (optional) — The account ID of the issuer.
 
-**Source:** [src/base/asset.ts:81](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L81)
+**Source:** [src/base/asset.ts:79](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L79)
 
 ### `Asset.compare(assetA, assetB)`
 
@@ -70,7 +70,7 @@ static compare(assetA: Asset, assetB: Asset): -1 | 0 | 1;
 - **`assetA`** — `Asset` (required) — the first asset
 - **`assetB`** — `Asset` (required) — the second asset
 
-**Source:** [src/base/asset.ts:366](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L366)
+**Source:** [src/base/asset.ts:358](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L358)
 
 ### `Asset.fromOperation(assetXdr)`
 
@@ -84,7 +84,7 @@ static fromOperation(assetXdr: Asset): Asset;
 
 - **`assetXdr`** — `Asset` (required) — The asset xdr object.
 
-**Source:** [src/base/asset.ts:129](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L129)
+**Source:** [src/base/asset.ts:127](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L127)
 
 ### `Asset.native()`
 
@@ -94,7 +94,7 @@ Returns an asset object for the native asset.
 static native(): Asset;
 ```
 
-**Source:** [src/base/asset.ts:121](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L121)
+**Source:** [src/base/asset.ts:119](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L119)
 
 ### `asset.code`
 
@@ -104,7 +104,7 @@ The asset code.
 readonly code: string;
 ```
 
-**Source:** [src/base/asset.ts:67](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L67)
+**Source:** [src/base/asset.ts:65](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L65)
 
 ### `asset.issuer`
 
@@ -114,12 +114,13 @@ The account ID of the issuer. Undefined for the native asset.
 readonly issuer: string | undefined;
 ```
 
-**Source:** [src/base/asset.ts:69](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L69)
+**Source:** [src/base/asset.ts:67](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L67)
 
 ### `asset.contractId(networkPassphrase)`
 
 Returns the would-be contract ID (`C...` format) for this asset on a given
-network.
+network. For a contract deployed from an account or a contract, use
+[`deriveContractAddress`](/reference/core-soroban-primitives/#derivecontractaddress) instead.
 
 ```ts
 contractId(networkPassphrase: string): string;
@@ -131,7 +132,7 @@ contractId(networkPassphrase: string): string;
      ID should refer to, since every network will have a unique ID for the
      same contract (see [`Networks`](/reference/core-transactions/#networks) for options)
 
-**Source:** [src/base/asset.ts:219](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L219)
+**Source:** [src/base/asset.ts:218](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L218)
 
 ### `asset.equals(asset)`
 
@@ -145,7 +146,7 @@ equals(asset: Asset): boolean;
 
 - **`asset`** — `Asset` (required) — Asset to compare
 
-**Source:** [src/base/asset.ts:335](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L335)
+**Source:** [src/base/asset.ts:327](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L327)
 
 ### `asset.getAssetType()`
 
@@ -166,7 +167,7 @@ Returns the asset type. Can be one of following types:
  - `credit_alphanum4`,
  - `credit_alphanum12`
 
-**Source:** [src/base/asset.ts:293](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L293)
+**Source:** [src/base/asset.ts:285](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L285)
 
 ### `asset.getCode()`
 
@@ -176,7 +177,7 @@ Returns the asset code
 getCode(): string;
 ```
 
-**Source:** [src/base/asset.ts:270](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L270)
+**Source:** [src/base/asset.ts:262](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L262)
 
 ### `asset.getIssuer()`
 
@@ -186,7 +187,7 @@ Returns the asset issuer
 getIssuer(): string | undefined;
 ```
 
-**Source:** [src/base/asset.ts:277](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L277)
+**Source:** [src/base/asset.ts:269](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L269)
 
 ### `asset.getRawAssetType()`
 
@@ -196,7 +197,7 @@ Returns the raw XDR representation of the asset type
 getRawAssetType(): AssetType;
 ```
 
-**Source:** [src/base/asset.ts:312](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L312)
+**Source:** [src/base/asset.ts:304](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L304)
 
 ### `asset.isNative()`
 
@@ -206,7 +207,7 @@ Returns true if this asset object is the native asset.
 isNative(): boolean;
 ```
 
-**Source:** [src/base/asset.ts:326](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L326)
+**Source:** [src/base/asset.ts:318](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L318)
 
 ### `asset.toChangeTrustXdrObject()`
 
@@ -216,7 +217,7 @@ Returns the xdr.ChangeTrustAsset object for this asset.
 toChangeTrustXdrObject(): ChangeTrustAsset;
 ```
 
-**Source:** [src/base/asset.ts:173](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L173)
+**Source:** [src/base/asset.ts:171](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L171)
 
 ### `asset.toChangeTrustXDRObject()`
 
@@ -227,7 +228,7 @@ Deprecated in version v17.0.0
 toChangeTrustXDRObject(): ChangeTrustAsset;
 ```
 
-**Source:** [src/base/asset.ts:196](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L196)
+**Source:** [src/base/asset.ts:194](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L194)
 
 ### `asset.toString()`
 
@@ -239,7 +240,7 @@ Native assets return `"native"`. Non-native assets return `"code:issuer"`.
 toString(): string;
 ```
 
-**Source:** [src/base/asset.ts:348](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L348)
+**Source:** [src/base/asset.ts:340](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L340)
 
 ### `asset.toTrustLineXdrObject()`
 
@@ -249,7 +250,7 @@ Returns the xdr.TrustLineAsset object for this asset.
 toTrustLineXdrObject(): TrustLineAsset;
 ```
 
-**Source:** [src/base/asset.ts:180](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L180)
+**Source:** [src/base/asset.ts:178](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L178)
 
 ### `asset.toTrustLineXDRObject()`
 
@@ -260,7 +261,7 @@ Deprecated in version v17.0.0
 toTrustLineXDRObject(): TrustLineAsset;
 ```
 
-**Source:** [src/base/asset.ts:204](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L204)
+**Source:** [src/base/asset.ts:202](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L202)
 
 ### `asset.toXdrObject()`
 
@@ -270,7 +271,7 @@ Returns the xdr.Asset object for this asset.
 toXdrObject(): Asset;
 ```
 
-**Source:** [src/base/asset.ts:166](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L166)
+**Source:** [src/base/asset.ts:164](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L164)
 
 ### `asset.toXDRObject()`
 
@@ -281,7 +282,7 @@ Deprecated in version v17.0.0
 toXDRObject(): Asset;
 ```
 
-**Source:** [src/base/asset.ts:188](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L188)
+**Source:** [src/base/asset.ts:186](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L186)
 
 ## AssetType
 
@@ -289,7 +290,7 @@ toXDRObject(): Asset;
 const AssetType: { readonly credit12: "credit_alphanum12"; readonly credit4: "credit_alphanum4"; readonly liquidityPoolShares: "liquidity_pool_shares"; readonly native: "native" }
 ```
 
-**Source:** [src/base/asset.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L22)
+**Source:** [src/base/asset.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L20)
 
 ## Claimant
 
@@ -829,7 +830,7 @@ getLiquidityPoolId(liquidityPoolType: "constant_product", liquidityPoolParameter
 type AssetType = typeof AssetType[keyof typeof AssetType]
 ```
 
-**Source:** [src/base/asset.ts:22](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L22)
+**Source:** [src/base/asset.ts:20](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L20)
 
 ### AssetType.credit12
 
@@ -837,7 +838,7 @@ type AssetType = typeof AssetType[keyof typeof AssetType]
 type credit12 = "credit_alphanum12"
 ```
 
-**Source:** [src/base/asset.ts:35](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L35)
+**Source:** [src/base/asset.ts:33](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L33)
 
 ### AssetType.credit4
 
@@ -845,7 +846,7 @@ type credit12 = "credit_alphanum12"
 type credit4 = "credit_alphanum4"
 ```
 
-**Source:** [src/base/asset.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L34)
+**Source:** [src/base/asset.ts:32](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L32)
 
 ### AssetType.liquidityPoolShares
 
@@ -853,7 +854,7 @@ type credit4 = "credit_alphanum4"
 type liquidityPoolShares = "liquidity_pool_shares"
 ```
 
-**Source:** [src/base/asset.ts:36](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L36)
+**Source:** [src/base/asset.ts:34](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L34)
 
 ### AssetType.native
 
@@ -861,7 +862,7 @@ type liquidityPoolShares = "liquidity_pool_shares"
 type native = "native"
 ```
 
-**Source:** [src/base/asset.ts:33](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L33)
+**Source:** [src/base/asset.ts:31](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/asset.ts#L31)
 
 ### LiquidityPoolParameters
 
