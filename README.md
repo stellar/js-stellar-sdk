@@ -168,9 +168,8 @@ installed:
 1. Find the installed version. Read the `version` field in
    `node_modules/@stellar/stellar-sdk/package.json`, or read your lockfile.
    Your own `package.json` holds a version range, not a version.
-2. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`. This
-   layout starts at v16.0.0. For older versions, read `README.md` at the same
-   tag.
+2. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`. If the
+   docs you need are not there, read `README.md` at the same tag.
 3. If a guide has no code where you expect it, read its raw source. An HTML
    comment there names the file and region in `examples/guides/` at the same
    tag.
