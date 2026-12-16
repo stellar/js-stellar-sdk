@@ -53,13 +53,28 @@ edit that file and rebuild to change either.
 ## Refresh cadence
 
 All three surfaces (bundles, `.md` siblings, robots.txt) are regenerated
-on every release deploy. They reflect the **current SDK major** only —
+on every push to `main`, so they can describe changes that are not released
+yet. They reflect the **current SDK major** only —
 older majors are not bundled (see
 [Versioning and compatibility](/#versioning-and-compatibility) for the
 rationale).
 
-The current SDK version is **15.0.1**, sourced from
-`package.json#version` at build time.
+## Docs for an older SDK version
+
+This site covers the current SDK major only. To match the docs to the version
+a project uses:
+
+1. Find the installed version. Read `version` in
+   `node_modules/@stellar/stellar-sdk/package.json`, or read the lockfile. The
+   project's own `package.json` holds a range, not a version.
+2. Do not use `require("@stellar/stellar-sdk/package.json")`. It throws,
+   because the package does not export that path.
+3. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`.
+   This layout starts at v16.0.0. For older versions, read `README.md` at the
+   same tag.
+4. If a guide has no code where you expect it, read its raw source. An HTML
+   comment there names the file and region in `examples/guides/` at the same
+   tag.
 
 ## Intentionally not implemented
 

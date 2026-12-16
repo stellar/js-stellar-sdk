@@ -161,10 +161,21 @@ currently runs in the `current_protocol_version` field of its Horizon root (for
 example [horizon.stellar.org](https://horizon.stellar.org/) for Mainnet; Testnet
 and Futurenet expose their own).
 
-These docs and the API reference cover the latest version only. To read docs for
-an older version, find its Git tag on the
-[releases page](https://github.com/stellar/js-stellar-sdk/releases) and browse
-the `docs/` directory at that ref on GitHub. The release notes there mark the
+These docs and the API reference follow the `main` branch, so they can describe
+changes that are not released yet. To read the docs for the version you have
+installed:
+
+1. Find the installed version. Read the `version` field in
+   `node_modules/@stellar/stellar-sdk/package.json`, or read your lockfile.
+   Your own `package.json` holds a version range, not a version.
+2. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`. This
+   layout starts at v16.0.0. For older versions, read `README.md` at the same
+   tag.
+3. If a guide has no code where you expect it, read its raw source. An HTML
+   comment there names the file and region in `examples/guides/` at the same
+   tag.
+
+The [release notes](https://github.com/stellar/js-stellar-sdk/releases) mark the
 breaking changes in each version.
 
 ## Usage
