@@ -69,7 +69,8 @@ a project uses:
    project's own `package.json` holds a range, not a version.
 2. Do not use `require("@stellar/stellar-sdk/package.json")`. It throws,
    because the package does not export that path.
-3. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`. If
+3. Open `https://github.com/stellar/js-stellar-sdk/tree/v<version>/docs`.
+   Versions before v16.0.0-rc.1 have no guides there, only reference pages. If
    the docs you need are not there, read `README.md` at the same tag.
 4. If a guide has no code where you expect it, read its raw source. An HTML
    comment there names the file and region in `examples/guides/` at the same
