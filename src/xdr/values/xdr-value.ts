@@ -10,6 +10,16 @@ import {
 import type { XdrType } from "@stellar/js-xdr";
 import { array, Reader, UNBOUNDED_MAX_LENGTH, XdrError } from "@stellar/js-xdr";
 import { walkToJson, walkFromJson } from "./to-json.js";
+import { readNodeEnv, registerSdkCopy } from "./sdk-copies.js";
+
+declare const __PACKAGE_VERSION__: string;
+
+// Runs here because every XDR class extends `XdrValue`, so bundlers keep this
+// module whenever the SDK reads or writes XDR, without a `sideEffects` entry.
+// Runs of `src/` without the build define, such as `tsx` scripts, skip it.
+if (typeof __PACKAGE_VERSION__ === "string") {
+  registerSdkCopy(__PACKAGE_VERSION__, readNodeEnv());
+}
 
 export type XdrFormat = "raw" | "hex" | "base64";
 
