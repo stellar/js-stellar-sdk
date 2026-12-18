@@ -91,7 +91,7 @@ type ContractId = string
 ```ts
 interface Currency {
   anchor_asset?: string;
-  anchor_asset_type?: "fiat" | "crypto" | "nft" | "stock" | "bond" | "commodity" | "realestate" | "other";
+  anchor_asset_type?: "crypto" | "fiat" | "nft" | "stock" | "bond" | "commodity" | "realestate" | "other";
   approval_criteria?: string;
   approval_server?: string;
   attestation_of_reserve?: string;
@@ -114,7 +114,7 @@ interface Currency {
   name?: string;
   redemption_instructions?: string;
   regulated?: boolean;
-  status?: "live" | "dead" | "test" | "private";
+  status?: "test" | "live" | "dead" | "private";
 }
 ```
 
@@ -131,7 +131,7 @@ anchor_asset?: string;
 #### `currency.anchor_asset_type`
 
 ```ts
-anchor_asset_type?: "fiat" | "crypto" | "nft" | "stock" | "bond" | "commodity" | "realestate" | "other";
+anchor_asset_type?: "crypto" | "fiat" | "nft" | "stock" | "bond" | "commodity" | "realestate" | "other";
 ```
 
 **Source:** [src/stellartoml/index.ts:216](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L216)
@@ -315,7 +315,7 @@ regulated?: boolean;
 #### `currency.status`
 
 ```ts
-status?: "live" | "dead" | "test" | "private";
+status?: "test" | "live" | "dead" | "private";
 ```
 
 **Source:** [src/stellartoml/index.ts:209](https://github.com/stellar/js-stellar-sdk/blob/main/src/stellartoml/index.ts#L209)
