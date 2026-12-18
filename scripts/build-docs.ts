@@ -70,13 +70,13 @@ const BUCKET_DESCRIPTIONS: Record<BucketName, string> = {
   "Core / Keys":
     "Public/private keypair handling — generate, sign, verify, and encode keys as Stellar strkeys.",
   "Core / Assets":
-    "Asset and liquidity-pool primitives — native, alphanumeric, claimable balances, and pool IDs.",
+    "Asset and liquidity-pool primitives — native, alphanumeric, claimable balances, and pool IDs. Computing a contract ID does not guarantee the contract exists.",
   "Core / Transactions":
-    "Build, sign, and inspect Stellar transactions with the TransactionBuilder API.",
+    "Build, sign, and inspect Stellar transactions with the TransactionBuilder API. Cloning does not copy Soroban transaction data.",
   "Core / XDR":
     "XDR encoding utilities and hashing helpers used by the SDK internally and re-exported for callers.",
   "Core / Soroban Primitives":
-    "Soroban smart-contract primitives — Address, contract IDs, and ScVal conversion helpers.",
+    "Soroban smart-contract primitives — Address, contract IDs, and ScVal conversion helpers. Deriving a contract address does not guarantee the contract exists.",
   "Network / Horizon":
     "Client for the Stellar Horizon REST API — accounts, payments, paths, offers, and streaming endpoints.",
   "Network / RPC":
@@ -1049,6 +1049,7 @@ interface ExtractedTags {
   deprecated?: SummaryDisplayPart[];
   returns?: SummaryDisplayPart[];
   warning?: SummaryDisplayPart[];
+  remarks?: SummaryDisplayPart[];
   throws: SummaryDisplayPart[][];
   examples: SummaryDisplayPart[][];
   see: SummaryDisplayPart[][];
@@ -1060,6 +1061,7 @@ function extractTags(comment: Comment | undefined): ExtractedTags {
   for (const bt of comment.blockTags ?? []) {
     const content = bt.content ?? [];
     if (bt.tag === "@deprecated") tags.deprecated = content;
+    else if (bt.tag === "@remarks") tags.remarks = content;
     else if (bt.tag === "@returns") tags.returns = content;
     else if (bt.tag === "@warning") tags.warning = content;
     else if (bt.tag === "@throws") tags.throws.push(content);
@@ -1319,6 +1321,7 @@ function renderMemberBlock(
     heading,
     deprecated,
     summary,
+    renderSummary(tags.remarks),
     fence,
     params,
     returns,
@@ -1380,6 +1383,7 @@ function renderSymbolBlock(
       heading,
       deprecated,
       summary,
+      renderSummary(tags.remarks),
       fence,
       params,
       returns,

@@ -204,7 +204,15 @@ function renderLlmsTxt(opts: {
   lines.push("");
   lines.push("## Reference");
   lines.push("");
-  for (const r of opts.reference) lines.push(renderEntryTitleOnly(r));
+  for (const r of opts.reference) {
+    const hasCaution =
+      r.url === "reference/core-assets" ||
+      r.url === "reference/core-transactions" ||
+      r.url === "reference/core-soroban-primitives";
+    lines.push(
+      hasCaution ? renderEntryWithDescription(r) : renderEntryTitleOnly(r),
+    );
+  }
   lines.push("");
   lines.push("## Other");
   lines.push("");

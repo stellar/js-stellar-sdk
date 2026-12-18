@@ -1,6 +1,6 @@
 ---
 title: Core / Soroban Primitives
-description: Soroban smart-contract primitives — Address, contract IDs, and ScVal conversion helpers.
+description: Soroban smart-contract primitives — Address, contract IDs, and ScVal conversion helpers. Deriving a contract address does not guarantee the contract exists.
 ---
 
 # Core / Soroban Primitives

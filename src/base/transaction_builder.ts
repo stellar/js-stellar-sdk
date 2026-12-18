@@ -352,9 +352,9 @@ export class TransactionBuilder {
    * **Warning:** This does not clone the transaction's
    *    {@link xdr.SorobanTransactionData} (if applicable), use
    *    {@link SorobanDataBuilder} and {@link TransactionBuilder.setSorobanData}
-   *    as needed, instead..
+   *    as needed, instead.
    *
-   * **TODO:** This cannot clone {@link FeeBumpTransaction}s, yet.
+   * Fee-bump transactions cannot be cloned.
    *
    * @throws If the transaction's `resourceFee` is below 0 or above 2^50.
    */
@@ -1288,11 +1288,11 @@ export class TransactionBuilder {
    *     see {@link Networks})
    *
    * @remarks
-   * **TODO:** Alongside the next major version bump, this type signature can be
-   *       changed to be less awkward: accept a MuxedAccount as the `feeSource`
-   *       rather than a keypair or string.
-   *
-   * Your fee-bump amount should be `>= 10x` the original fee.
+   * Use {@link TransactionBuilder.feeBumpRates} on the last transaction sent.
+   * `minRate` is the minimum valid inclusion fee rate. Only for replacement
+   * of a queued transaction, use at least `replaceRate`: 10 times the queued
+   * rate, rounded up and never below `minRate`. Both exclude the Soroban
+   * resource fee, which this method adds once.
    * @see  https://developers.stellar.org/docs/glossary/fee-bumps/#replace-by-fee
    *
    * @throws If the inner transaction's `resourceFee` is below 0 or above 2^50.
@@ -1303,6 +1303,7 @@ export class TransactionBuilder {
     innerTx: Transaction,
     networkPassphrase: string,
   ): FeeBumpTransaction {
+    // TODO: Accept a MuxedAccount as feeSource in the next major version.
     const innerOps = innerTx.operations.length;
 
     const minBaseFee = new BigNumber(BASE_FEE);

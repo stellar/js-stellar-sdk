@@ -1,6 +1,6 @@
 ---
 title: Core / Transactions
-description: Build, sign, and inspect Stellar transactions with the TransactionBuilder API.
+description: Build, sign, and inspect Stellar transactions with the TransactionBuilder API. Cloning does not copy Soroban transaction data.
 ---
 
 # Core / Transactions
@@ -2788,6 +2788,12 @@ constructor(sourceAccount: TransactionSource, opts: TransactionBuilderOptions = 
 Builds a [`FeeBumpTransaction`](#feebumptransaction), enabling you to resubmit an existing
 transaction with a higher fee.
 
+Use [`TransactionBuilder.feeBumpRates`](#transactionbuilderfeebumpratestx) on the last transaction sent.
+`minRate` is the minimum valid inclusion fee rate. Only for replacement
+of a queued transaction, use at least `replaceRate`: 10 times the queued
+rate, rounded up and never below `minRate`. Both exclude the Soroban
+resource fee, which this method adds once.
+
 ```ts
 static buildFeeBumpTransaction(feeSource: string | Keypair, baseFee: string, innerTx: Transaction, networkPassphrase: string): FeeBumpTransaction;
 ```
@@ -2825,6 +2831,13 @@ the one it was cloned from will be valid. This is useful in situations
 where you are constructing a transaction in pieces and need to make
 adjustments as you go (for example, when filling out Soroban resource
 information).
+
+**Warning:** This does not clone the transaction's
+   `xdr.SorobanTransactionData` (if applicable), use
+   [`SorobanDataBuilder`](/reference/core-soroban-primitives/#sorobandatabuilder) and [`TransactionBuilder.setSorobanData`](#transactionbuildersetsorobandatasorobandata)
+   as needed, instead.
+
+Fee-bump transactions cannot be cloned.
 
 ```ts
 static cloneFrom(tx: Transaction, opts: Partial<TransactionBuilderOptions> = {}): TransactionBuilder;
@@ -2904,7 +2917,7 @@ static fromXdr(envelope: string | TransactionEnvelope, networkPassphrase: string
       Stellar network (e.g. "Public Global Stellar Network ; September
       2015"), see [`Networks`](#networks).
 
-**Source:** [src/base/transaction_builder.ts:1395](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1395)
+**Source:** [src/base/transaction_builder.ts:1396](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1396)
 
 ### `TransactionBuilder.fromXDR(envelope, networkPassphrase)`
 
@@ -2920,7 +2933,7 @@ static fromXDR(envelope: string | TransactionEnvelope, networkPassphrase: string
 - **`envelope`** — `string | TransactionEnvelope` (required)
 - **`networkPassphrase`** — `string` (required)
 
-**Source:** [src/base/transaction_builder.ts:1414](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1414)
+**Source:** [src/base/transaction_builder.ts:1415](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/transaction_builder.ts#L1415)
 
 ### `transactionBuilder.baseFee`
 

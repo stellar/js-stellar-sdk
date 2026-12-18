@@ -1,6 +1,6 @@
 ---
 title: Core / Assets
-description: Asset and liquidity-pool primitives — native, alphanumeric, claimable balances, and pool IDs.
+description: Asset and liquidity-pool primitives — native, alphanumeric, claimable balances, and pool IDs. Computing a contract ID does not guarantee the contract exists.
 ---
 
 # Core / Assets
@@ -120,6 +120,8 @@ readonly issuer: string | undefined;
 
 Returns the would-be contract ID (`C...` format) for this asset on a given
 network.
+
+**Warning:** This makes no guarantee that this contract actually *exists*.
 
 ```ts
 contractId(networkPassphrase: string): string;
