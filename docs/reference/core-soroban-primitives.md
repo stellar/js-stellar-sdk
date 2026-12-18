@@ -1666,7 +1666,7 @@ Details about a contract creation invocation.
 interface CreateInvocation {
   asset?: string;
   external?: ExternalRefCreateDetails;
-  type: "wasm" | "sac" | "external";
+  type: "external" | "wasm" | "sac";
   wasm?: WasmCreateDetails;
 }
 ```
@@ -1692,7 +1692,7 @@ external?: ExternalRefCreateDetails;
 #### `createInvocation.type`
 
 ```ts
-type: "wasm" | "sac" | "external";
+type: "external" | "wasm" | "sac";
 ```
 
 **Source:** [src/base/invocation.ts:54](https://github.com/stellar/js-stellar-sdk/blob/main/src/base/invocation.ts#L54)

@@ -18,6 +18,7 @@ A breaking change will get clearly marked in this log.
 
   It makes one `getLedgerEntries` call. Only an XLM payment to another account also calls `getLatestLedger`, in parallel, for the base reserve. The result is advisory and does not block submission. For contract transfers, use `simulateTransaction()` ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
 * `minimumBalance(accountEntry, baseReserve)` computes an account's minimum XLM balance in stroops, as a `bigint`. The formula is `(2 + numSubEntries + numSponsoring - numSponsored) * baseReserve`. It reads the sponsorship counts from the entry's extension and makes no network calls. Selling liabilities are not part of the minimum balance ([#1929](https://github.com/stellar/js-stellar-sdk/pull/1929)).
+* The SDK warns once with `console.warn` when two different versions of it load in one runtime. `instanceof` checks and XDR class identity fail across such copies. The warning names both versions and `npm ls @stellar/stellar-sdk`. The check runs only when `NODE_ENV` is `development` or `test`, never under Deno, and it never throws. Copies older than this release do not take part ([#1975](https://github.com/stellar/js-stellar-sdk/pull/1975)).
 
 ### Changed
 * `xdr.ScVal.scvU128()`, `scvI128()`, `scvU256()` and `scvI256()` throw a `TypeError` for a value that is neither a `bigint` nor a parts struct, such as a plain `{ hi, lo }` object ([#1882](https://github.com/stellar/js-stellar-sdk/pull/1882)).
