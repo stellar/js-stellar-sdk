@@ -322,6 +322,182 @@ describe("AssembledTransaction", () => {
     await expectSignedByKeypair(wallet.signTransaction);
   });
 
+  describe("sign() preserves minTime and preconditions", () => {
+    const spec = new contract.Spec([
+      xdr.ScSpecEntry.scSpecEntryFunctionV0(
+        new xdr.ScSpecFunctionV0({
+          doc: "",
+          name: "test",
+          inputs: [],
+          outputs: [xdr.ScSpecTypeDef.scSpecTypeU32()],
+        }),
+      ).toXdr("base64"),
+    ]);
+
+    const simulateSuccessResponse = {
+      id: "1",
+      events: [],
+      latestLedger: 3,
+      minResourceFee: "15",
+      transactionData: new SorobanDataBuilder()
+        .setReadWrite([
+          xdr.LedgerKey.contractData(
+            new xdr.LedgerKeyContractData({
+              contract: Address.fromString(contractId).toScAddress(),
+              key: xdr.ScVal.scvU32(0),
+              durability: xdr.ContractDataDurability.persistent,
+            }),
+          ),
+        ])
+        .build(),
+      results: [{ auth: [], xdr: xdr.ScVal.scvU32(0).toXdr("base64") }],
+      stateChanges: [],
+    };
+
+    const buildTxWithBounds = (
+      minTime: number,
+      maxTime: number,
+      ledgerBounds?: { minLedger: number; maxLedger: number },
+    ) => {
+      const builder = new TransactionBuilder(
+        new Account(keypair.publicKey(), "1"),
+        { fee: "100", networkPassphrase },
+      )
+        .setTimebounds(minTime, maxTime)
+        .addOperation(
+          Operation.invokeContractFunction({
+            contract: contractId,
+            function: "test",
+            args: [],
+          }),
+        );
+      if (ledgerBounds) {
+        builder.setLedgerbounds(ledgerBounds.minLedger, ledgerBounds.maxLedger);
+      }
+      return builder.build();
+    };
+
+    beforeEach(() => {
+      mockPost.mockResolvedValue({
+        data: { result: simulateSuccessResponse },
+      });
+      vi.spyOn(server, "getAccount").mockResolvedValue(
+        new Account(keypair.publicKey(), "1"),
+      );
+    });
+
+    it("keeps minTime and ledgerBounds when loaded via fromXdr", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const minTime = now + 3600;
+      const initialMaxTime = now + 7200;
+      const tx = buildTxWithBounds(minTime, initialMaxTime, {
+        minLedger: 100,
+        maxLedger: 500,
+      });
+
+      const assembled = contract.AssembledTransaction.fromXdr(
+        {
+          ...options,
+          method: "test",
+          timeoutInSeconds: 7200,
+        },
+        tx.toEnvelope().toXdr("base64"),
+        spec,
+      );
+      await assembled.simulate();
+
+      let signedInputXdr = "";
+      const signed = await assembled.sign({
+        force: true,
+        signTransaction: async (txXdr, opts) => {
+          signedInputXdr = txXdr;
+          return wallet.signTransaction(txXdr, opts);
+        },
+      });
+
+      const passedTx = TransactionBuilder.fromXdr(
+        signedInputXdr,
+        networkPassphrase,
+      ) as StellarSdk.Transaction;
+      expect(passedTx.timeBounds?.minTime).toBe(String(minTime));
+      expect(Number(passedTx.timeBounds?.maxTime)).toBeGreaterThanOrEqual(
+        minTime,
+      );
+      expect(passedTx.ledgerBounds).toEqual({ minLedger: 100, maxLedger: 500 });
+      expect(signed.timeBounds?.minTime).toBe(String(minTime));
+      expect(signed.ledgerBounds).toEqual({ minLedger: 100, maxLedger: 500 });
+    });
+
+    it("keeps minTime set on raw.timebounds before simulate()", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const minTime = now + 3600;
+
+      const assembled = await contract.AssembledTransaction.build({
+        ...options,
+        method: "test",
+        args: [],
+        simulate: false,
+        timeoutInSeconds: 7200,
+      });
+      expectDefined(assembled.raw).timebounds = {
+        minTime,
+        maxTime: now + 7200,
+      };
+
+      await assembled.simulate();
+      const signed = await assembled.sign({ force: true });
+
+      expect(expectDefined(assembled.built).timeBounds?.minTime).toBe(
+        String(minTime),
+      );
+      expect(signed.timeBounds?.minTime).toBe(String(minTime));
+    });
+
+    it("throws when timeoutInSeconds ends before an existing minTime", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const minTime = now + 3600;
+      const tx = buildTxWithBounds(minTime, now + 7200);
+
+      const assembled = contract.AssembledTransaction.fromXdr(
+        {
+          ...options,
+          method: "test",
+          timeoutInSeconds: 300,
+        },
+        tx.toEnvelope().toXdr("base64"),
+        spec,
+      );
+      await assembled.simulate();
+
+      await expect(assembled.sign({ force: true })).rejects.toThrow(
+        /timeout ends before min_time/,
+      );
+    });
+
+    it("keeps minTime when timeoutInSeconds is TimeoutInfinite", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const minTime = now + 3600;
+      const tx = buildTxWithBounds(minTime, now + 7200);
+
+      const assembled = contract.AssembledTransaction.fromXdr(
+        {
+          ...options,
+          method: "test",
+          timeoutInSeconds: TimeoutInfinite,
+        },
+        tx.toEnvelope().toXdr("base64"),
+        spec,
+      );
+      await assembled.simulate();
+      const signed = await assembled.sign({ force: true });
+
+      expect(signed.timeBounds).toEqual({
+        minTime: String(minTime),
+        maxTime: "0",
+      });
+    });
+  });
+
   describe("resource fee", () => {
     // the resource fee declared in `restoreTxnData`
     const resourceFee = 52641;

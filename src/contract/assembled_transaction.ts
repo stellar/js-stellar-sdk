@@ -893,9 +893,10 @@ export class AssembledTransaction<T> {
     }
 
     const timeoutInSeconds = this.options.timeoutInSeconds ?? DEFAULT_TIMEOUT;
+    const minTime = this.built!.timeBounds?.minTime;
     // no `fee`: `built.fee` includes the resource fee, which build() adds again
     this.built = TransactionBuilder.cloneFrom(this.built!, {
-      timebounds: undefined,
+      timebounds: minTime ? { minTime, maxTime: 0 } : undefined,
       sorobanData: this.simulationData.transactionData,
     })
       .setTimeout(timeoutInSeconds)
